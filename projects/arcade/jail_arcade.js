@@ -941,6 +941,7 @@ function updateDancers(now) { // a dancing picture above each secret bomb: 15 pi
 
 // ---------------------------------------------------------------- cell games: lasers, no jumping, swimming, and the rewards of cellrewards.nut
 const LASER_ROOM = [[-576, 1040, -704], [-68, 2048, -448]], LASER_BACK = [[-450, 1074, -678, 90], [-194, 1862, -678, 270]]; // both starts: x, y, z, yaw
+const LASER_BODY = { half: 8, feet: 6, head: 2 }; // what a laser can hit: half width, free space under the feet, space above the eyes
 const LASERS = [ // from the 36 beams of the original
     [[-326.0, 1196.0, -663.1], [-574.0, 1196.0, -663.1]], [[-326.0, 1774.0, -631.1], [-574.0, 1774.0, -631.1]], [[-326.0, 1288.0, -658.0], [-574.0, 1288.0, -614.0]], [[-326.0, 1288.0, -614.0], [-574.0, 1288.0, -658.0]],
     [[-326.0, 1288.0, -600.0], [-574.0, 1288.0, -600.0]], [[-326.0, 1372.0, -663.1], [-574.0, 1372.0, -663.1]], [[-326.0, 1426.0, -663.1], [-574.0, 1426.0, -663.1]], [[-326.0, 1774.0, -663.1], [-575.0, 2047.0, -663.1]],
@@ -987,7 +988,8 @@ function updateCells(pawns, now) {
     for (const pawn of pawns) {
         const slot = slotOf(pawn), o = pawn.GetAbsOrigin(); if (o.x > 960) continue; // everything here is west of the hall
         if (!cells.open && touches(pawn, LASER_ROOM)) {
-            const lo = [o.x - 16, o.y - 16, o.z], hi = [o.x + 16, o.y + 16, o.z + height(pawn)], hit = LASERS.find(([a, b]) => boxHitsLine(lo, hi, a, b));
+            // a slim body instead of the 32 wide player box. The eyes give the real height while crouching down or up
+            const lo = [o.x - LASER_BODY.half, o.y - LASER_BODY.half, o.z + LASER_BODY.feet], hi = [o.x + LASER_BODY.half, o.y + LASER_BODY.half, pawn.GetEyePosition().z + LASER_BODY.head], hit = LASERS.find(([a, b]) => boxHitsLine(lo, hi, a, b));
             if (hit) { const [x, y, z, yaw] = LASER_BACK[(hit[0][0] + hit[1][0]) / 2 < -321 ? 0 : 1]; pawn.Teleport({ position: { x, y, z }, angles: { pitch: 0, yaw, roll: 0 }, velocity: STILL }); continue; }
         }
         if (now < (noJump.get(slot) ?? -1)) { const v = pawn.GetAbsVelocity(); if (v.z > 0) pawn.Teleport({ velocity: { x: v.x, y: v.y, z: -20 } }); }
