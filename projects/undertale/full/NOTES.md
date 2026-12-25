@@ -4,7 +4,7 @@
 Load: `map_workshop jail_undertale jb_undertale`. Only on PC felipe. Original map by thorgot, CC BY-NC-ND 4.0: **do not publish without permission**.
 
 ## START HERE: state after the play test of build 9 (2026-12-25)
-Fixed in build 13, **not seen in the game yet**. João's screenshots of build 9: `C:\Joao\undertale_import\playtest_build9\32-41` (PC felipe). The map he played: `C:\Joao\undertale_import\jb_undertale_build9.vpk`.
+Fixed in build 14, **not seen in the game yet**. João's screenshots of build 9: `C:\Joao\undertale_import\playtest_build9\32-41` (PC felipe). The map he played: `C:\Joao\undertale_import\jb_undertale_build9.vpk`.
 - **Armory like the old map** (his words): no frames or names. Angles from the original: rifles upright with the barrel up (`-90 90 0`), pistols flat with the barrel to the left (`0 90 0`). `display()` in `build_full.py`. Sizes 1.1 and 1.4 are my choice, the old first person models could not be measured.
 - The gun models are moved by a bone `weapon_offset`, not by their mesh: `GUN_AT` (read from the model files, agrees with his screenshots). The black piece on the Dual Berettas was their holster, pose `dropped` should hide it, like the speed loader of the revolver.
 - **Pink metal:** one reflection picture served a whole light volume (the one of the armory was taken in a pink room). Now `reflections()` makes about 90 `env_cubemap_box`, one per room or passage.
@@ -12,7 +12,7 @@ Fixed in build 13, **not seen in the game yet**. João's screenshots of build 9:
 - **Light:** `fit_lamps.py` compares every lamp with the light stored in the original and writes `lamps.json`. On purpose different from the original: deep surf rooms (z -5000 to -600) 1.5 times brighter, and the nine lamps of 9 Colors hang higher.
 - The light grid needs points below the lamps: with 96 units it measured (and lit hands and guns) wrongly in the area with 9 Colors, surf start, Simon. Now 48 there (`voxel()`). After changing lamps: quick build `build_all.sh N fast` (about 1 minute of light), `fit_lamps.py`, then `fine`. Run the fit only once per build.
 - The original has no HDR light and no tonemap entity, so it never changed its exposure.
-- No report yet: Draw and guess, revolver at spleef, is the red corridor okay. One ramp had a hard diamond-shaped shadow (36), not changed.
+- No report yet: Draw and guess, revolver at spleef, is the red corridor okay. Hard diamond-shaped shadow on a surf ramp (36): the real ramp stuck out through its light copy; fixed with `lifted()` in build 14, only calculated (blocked light paths 1758 -> 8), not seen in the game.
 
 ## How it is made
 No Valve importer. The map is rebuilt from the original .bsp, and the original entity logic runs inside the script.

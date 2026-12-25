@@ -107,3 +107,6 @@ It happened when CS2 with the tools was opened on the same addon during the buil
 
 ## Something thin is invisible or flickers in front of a wall
 - Check what else is there: a lightmapped copy, decals, a second brush. Paint in Undertale was 0.1 units in front of the canvas, but a copy of the canvas was 0.2 in front.
+
+## Hard diamond-shaped shadow on a slope that nothing can cast (Undertale, 2026-12-25)
+- Cause: the slope is an entity with a slightly bigger copy in the world for the light. The copy was made bigger per axis, away from its middle, so on slopes some corners moved inwards and the entity stuck out through the copy. Fix: move every face straight out along its normal and leave faces against the next piece (`lifted()` in `projects/undertale/full/build_full.py`).

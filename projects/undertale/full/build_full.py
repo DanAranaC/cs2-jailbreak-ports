@@ -134,7 +134,7 @@ def surf_ramps():
         for f in x["f"]:
             P = []
             for p in f["p"]: q = min(move, key=lambda m: max(abs(u - v) for u, v in zip(m, p))); assert max(abs(u - v) for u, v in zip(q, p)) < .3, (i, p, q); P.append(tuple(float(v) for v in move[q])); moved += P[-1] != p
-            f["p"] = P; nn = np.cross(np.subtract(P[1], P[0]), np.subtract(P[2], P[0])); nn = nn / np.linalg.norm(nn); f["n"] = tuple(float(v) for v in (nn if np.dot(nn, f["n"]) > 0 else -nn))
+            f["p"] = P; nn = np.cross(np.subtract(P[1], P[0]), np.subtract(P[2], P[0])); nn = nn / np.linalg.norm(nn); f["n"] = tuple(float(v) for v in (nn if np.dot(nn, f["n"]) > 0 else -nn)); f["d"] = float(np.mean([np.dot(f["n"], p) for p in P]))
         print("joined ramp", i, "step", step, "points moved", moved)
     return set(old)
 
@@ -147,9 +147,10 @@ def build():
     for x in OF[804]:           # floor of backwards course 4: with a nodraw underside the compiler finds no hull for such a wide flat box
         for f in x["f"]: f["m"] = "undertale/ruins_floor_path"
     RAMPS = surf_ramps()
+    SURF = [x for x in OF[0] if x["id"] in RAMPS]
     for x in OF[0]:
         if x["id"] in RAMPS:     # one hull in an entity: the only kind of ramp without bugs (see ../ramp_test/NOTES.md)
-            k = mesh(b, x, "convex_single", hidden=False); b.link(b.brush_entity(dict(classname="func_brush", targetname="surf_ramps", Solidity=0, spawnflags=2, StartDisabled=0, rendercolor="255 255 255", renderamt=255), [k])); n["ramp"] += 1; b.link(mesh(b, grown(x), "none", hidden=False)); continue     # the copy in the world is only for the light: entities have no lightmap
+            k = mesh(b, x, "convex_single", hidden=False); b.link(b.brush_entity(dict(classname="func_brush", targetname="surf_ramps", Solidity=0, spawnflags=2, StartDisabled=0, rendercolor="255 255 255", renderamt=255), [k])); n["ramp"] += 1; b.link(mesh(b, lifted(x, SURF), "none", hidden=False)); continue     # the copy in the world is only for the light: entities have no lightmap
         if x["c"] & 0x20: k = b.mesh(box(*bounds([x])), [FX + "water.vmat"], "none")
         elif is_ladder(x): k = ladder(b, x); n["ladder"] += 1
         else: k = mesh(b, x)
@@ -277,6 +278,18 @@ def flat_sign(i):
     return all(min(h - l for l, h in zip(*bounds([x]))) <= 2 and all(max(map(abs, f["n"])) > .999 for f in x["f"]) for x in OF[i])
 def grown(x, r=.2):
     lo, hi = bounds([x]); c = [(l + h) / 2 for l, h in zip(lo, hi)]; return {**x, "f": [{**f, "p": [tuple(v + math.copysign(r, v - m) for v, m in zip(p, c)) for p in f["p"]], "d": f["d"] + r} for f in x["f"]]}
+def lifted(x, others, r=.25):
+    """Copy of a surf ramp, every face moved straight out, so the real ramp never sticks through it (that made hard diamond-shaped shadows).
+    grown() is wrong for slopes: a corner on the ridge can move into the slope. Faces against the next ramp stay, so no edge sticks out at a joint."""
+    inside = lambda y, p: all(np.dot(f["n"], p) <= f["d"] for f in y["f"]); mv = []
+    for f in x["f"]:
+        P = np.array(f["p"], float); c = P.mean(0); Q = [*(c + (P - c) * .6), c]; mv.append(0. if any(y is not x and any(inside(y, q + np.array(f["n"]) * .5) for q in Q) for y in others) else r)
+    N = np.array([f["n"] for f in x["f"]], float); D = np.array([f["d"] for f in x["f"]], float); mv = np.array(mv); out = []
+    for f, m in zip(x["f"], mv):
+        P = []
+        for p in f["p"]: k = np.abs(N @ np.array(p, float) - D) < .05; P.append(tuple(map(float, np.array(p, float) + np.linalg.lstsq(N[k], mv[k], rcond=None)[0])))
+        out.append({**f, "p": P, "d": f["d"] + float(m)})
+    return {**x, "f": out}
 def voxel(lo, hi):
     """Narrow passages need a fine grid: with 64 all points of one were inside its walls, the light became 0/0 (NaN)."""
     d = [h - l for l, h in zip(lo, hi)]
