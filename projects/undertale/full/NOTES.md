@@ -3,6 +3,29 @@
 **Status 2026-12-25: first complete version. Tested only in the simulator, nobody has played it in the game yet.**
 Load: `map_workshop jail_undertale jb_undertale`. Only on PC felipe. Original map by thorgot, CC BY-NC-ND 4.0: **do not publish without permission**.
 
+## START HERE: open points after play test of build 9 (2026-12-25)
+Nothing below is fixed yet. João had to leave and turned the PC off. State: commit c57a04f = build 9, map and script in the addon are the same. João's screenshots: `C:\Joao\undertale_import\playtest_build9\32-41` (PC felipe, not in the repo), next to them the light measuring scripts `spots.py`, `vols.py`, `flip.py`, `kv3.py`. "Seen" = in the screenshots, "Guess" = not checked.
+
+1. **Armory: João wants it like the OLD MAP** (his words). So take out the frames, plates and name labels from `armory()` in `build_full.py`.
+   - Next step: read position, angles, model and sequence of the 13 gun props from the original .bsp (`shelf()` finds them, they are first person `v_` models) and copy how they stood there. If it is still unclear, ask João for a picture of the old armory. The version before the frames is `C:\Joao\undertale_import\build_full_before8.py`, but he did not like that one either (small, not under the buttons).
+   - Seen (32, 33): SSG 08, AK-47 and M4A1-S sit in their frames. M4A4 and P90 are about half a frame too far right, M4A4 also too high, AUG a little. All pistols sit too high and to the right. Dual Berettas are broken: a very large cut-off piece, and a thin part goes through the button above.
+   - The sizes come out as calculated, the positions do not. Guess: `GUN_BOX` does not fit the pose that the game shows. Do not use it again without checking.
+2. **Metal is magenta** (33, 34): pistols in the hand and on the wall in the armory, purple in the red corridor. The same pistols are normal grey at 9 Colors (35). Guess: wrong or missing reflections (cubemaps) in these rooms. First ask João if `buildcubemaps` was run after loading build 9.
+3. **Paint** (40, 41):
+   - The lines and the text bar work, the face he drew is clean, only a bit angular. Curves could follow the hand more closely (`offLine` limit in `penTo`).
+   - **The paper is not visible.** The canvas stays black, although the color chip says the paper is brown. Guess: `ink9` faces the wrong way or is behind the canvas.
+   - He drew with the eraser (the bar says "Hold E: erase"), so he got the paper color. With a visible paper this explains itself. Still make it clearer, for example go back to the brush after "fill".
+   - Colors on the canvas are much darker than the chip: brown 128 64 24 looks like about 65 18 0. Guess: the color in the `.vmat` is taken as linear. Compare with the wall buttons, those look right.
+   - The frame on the wall buttons stays on red, it does not follow the R menu.
+   - The menu gave him brown, which is only in the R menu, so the menu and the cursor work. Draw and guess: no report yet, ask.
+4. **Surf** (36, 37): the hard surf is too dark (37, hands and walls almost black). On the ramp of 36 there is a hard diamond-shaped shadow and thin dark lines where ramp pieces meet. The world copies for ramp light were new in build 9. The measured ramp light of build 8 was half of the original at the bright end (0.28 against 0.54), build 9 was not measured per spot.
+5. **9 Colors** (35): still too bright in the middle of the tiles: white, yellow and green are fully burnt out. The sign "9 Colors" is dull grey with dark text.
+6. **Lava rooms** (38 stepping stones, 39 lava columns): 39 is very dark, the hands are black. 38 looks fine to me. Compare both with the original light. I do not know the exact places, find them by the pictures.
+7. **Red corridor** (34): darker than before, but a very strong pure red. Measured equal to the original (0.46 against 0.45). Ask João if it is okay now.
+8. No report yet: revolver at spleef (in the armory picture 33 no loose part is visible), cell lamps, end of the backwards race, volleyball sign, wall of the old screenshot 7, end of the dodge course.
+
+Order for next time: read the original armory, fix paper and paint colors, reflections, then light of surf and 9 Colors, and one `fine` build for all of it (`build_all.sh 10 fine`, CS2 closed).
+
 ## How it is made
 No Valve importer. The map is rebuilt from the original .bsp, and the original entity logic runs inside the script.
 
