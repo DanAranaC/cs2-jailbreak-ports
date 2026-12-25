@@ -144,7 +144,7 @@ def surf_ramps():
 # ---------------------------------------------------------------- the map
 def build():
     b = Builder(os.path.join(CS2, "content", "csgo_addons", "addon_template", "maps", "xxx_mapname_xxx.vmap")); E = b.E
-    b.keep({"info_map_parameters", "env_sky", "post_processing_volume", "info_player_start", "team_select", "end_of_match", "counterterrorist_team_intro", "terrorist_team_intro"}); n = collections.Counter()
+    b.keep({"info_map_parameters", "env_sky", "light_environment", "post_processing_volume", "info_player_start", "team_select", "end_of_match", "counterterrorist_team_intro", "terrorist_team_intro"}); n = collections.Counter()
     def pivot(k, i): E[k]["a"]["origin"][1] = pvec(*vec(KV[i].get("origin"))); return k
     def brush(i, nm, meshes, on, solid): b.link(pivot(b.brush_entity(dict(classname="func_brush", targetname=nm, Solidity=solid, spawnflags=2, StartDisabled=int(not on), rendercolor="255 255 255", renderamt=255), meshes), i)); n["brush"] += 1
     for x in OF[804]:           # floor of backwards course 4: with a nodraw underside the compiler finds no hull for such a wide flat box
@@ -216,7 +216,9 @@ def build():
         e = E[i]; c = cls(E, e) if e["t"] == "CMapEntity" else ""
         if c == "info_player_start": set_origin(e, *next(vec(k["origin"]) for k in KV if k["classname"] == c))
         elif c in ("team_select", "end_of_match", "counterterrorist_team_intro", "terrorist_team_intro"): set_origin(e, -3800, 1024, 4 if "intro" in c else 80); set_angles(e, 0, 0, 0)
-        elif c == "env_sky": setp(E, e, "skyname", "materials/skybox/sky_black.vmat")
+        elif c == "env_sky": setp(E, e, "skyname", "materials/editor/toolscene_lighting_sky_dust.vmat")     # never visible here. Sky and light_environment as in the test maps that looked right
+        elif c == "light_environment":
+            for a, v in dict(brightness="0.01", skyintensity="0", directlight="1", bouncescale="0").items(): setp(E, e, a, v)
         elif c == "post_processing_volume": setp(E, e, "minexposure", "0.7"); setp(E, e, "maxexposure", "1.1")
     # light: strength like in the Arcade port (14 lumens per unit of _light)
     OMNI = dict(classname="light_omni2", brightness_units=1, brightness_legacy=1, enabled=1, directlight=1, colormode=0, bouncelight=1, bouncescale="1.0", shape=0, size_params="8.0 24.0 0.15", outer_angle="180.0", inner_angle="180.0", castshadows=2, rendertocubemaps=1, brightnessscale="1.0", showlight=0, fog=0, fogshadows=-1, fogstrength=-5)
@@ -225,12 +227,15 @@ def build():
         if k["classname"] != "light": continue
         r, g, bl, s = (float(x) for x in k["_light"].split()); lum = 14 * s * (2 if k.get("_quadratic_attn") == "0" else 1); o = vec(k["origin"]); lamps.append(o)
         b.point({**OMNI, "color": f"{r:g} {g:g} {bl:g}", "brightness_lumens": round(lum), "range": 160 if s <= 5 else round(min(2400, max(300, 60 * s ** .5)))}, o); n["light"] += 1
-    n["probes"] = len([b.probe(*q, 64 if max(h - l for l, h in zip(*q)) < 1400 else 96) for q in rooms(lamps)])
+    n["probes"] = len([b.probe(*q, voxel(*q)) for q in rooms(lamps)])
     print(dict(n)); print("no closed shape:", bad); print("bytes", b.finish(os.path.join(OUT, "maps", MAP + ".vmap")))
 GUNS = set()
 def display(i):
     """The old map showed the guns of the armory with first person models. Here the normal gun lies flat against the same shelf, muzzle to the side."""
     x, y, z = vec(KV[i]["origin"]); pistol = "pist" in KV[i]["model"]; return ((x, y + (6 if pistol else 10), z - (18 if pistol else 0)), (0, 270, 0))
+def voxel(lo, hi):
+    """Narrow passages need a fine grid: with 64 all points of one were inside its walls, the light became 0/0 (NaN)."""
+    d = [h - l for l, h in zip(lo, hi)]; return 24 if min(d) < 200 and max(d) < 1400 else 48 if min(d) < 200 else 64 if max(d) < 1400 else 96
 def rooms(lamps, S=32):
     """Boxes around the rooms: cells of 32 units that can be reached from a lamp, split until the boxes fit well."""
     from scipy import ndimage

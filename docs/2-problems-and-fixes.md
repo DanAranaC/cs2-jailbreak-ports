@@ -72,3 +72,9 @@ Cause: a big flat box as `convex_single` in a `func_brush` with **nodraw on its 
 
 ## Light build fails at the end: "direct_light_shadows.exr failed", "Light mapper didn't return valid triangles" (Undertale, 2026-12-25)
 It happened when CS2 with the tools was opened on the same addon during the build. Probably both used the folder `_vrad3` (not proven). The last good .vpk stays. Build with the tools closed, or only from Hammer.
+
+## Whole screen pink and black, normal with `mat_fullbright 1` (Undertale, 2026-12-25)
+- Seen: everything is pink, also hands and radar. With fullbright the textures are fine, so the light is broken, not the materials.
+- Found: one probe volume in a narrow passage (112 units wide, `voxel_size` 64) had all its points inside walls. Its light became NaN, also in the atlas shared by the whole map. The map also had no `light_environment`, while the good test maps have one.
+- Changed both in one build: finer voxels in narrow volumes (`voxel()` in `build_full.py`), and the sky and `light_environment` of the test maps with the sun almost off. So it is not known which one caused the pink picture, and the result still has to be seen in the game.
+- Check after every lit build: `python -I tools/check_light.py ADDON` (exit code 1 = broken light numbers).
