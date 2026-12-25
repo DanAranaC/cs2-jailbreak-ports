@@ -63,3 +63,10 @@ Look of textures and light, balls of volleyball (hitting them), Roulette sparks,
 2. **Secrets**, one by one: `!open`, then the `!go` names of the secrets. `secrets.sim.mjs` plays every one from start to reward with only these names and hints, but the game must show if the places, jumps and looks are right (models are not in the simulator, `!go dummy`, `sans`, `flowey`, `dog` stand close to one). Look for `not ported:` in the console after each.
 3. Draw and guess (alone, the painter may guess) and the revolver at spleef.
 4. With more players: volleyball, roulette, shootout, jumprope, winner places.
+
+## Extras: STOPPED HALFWAY (2026-12-25 13:24)
+Wish of João: tutorial, new modes, options and gimmicks for every minigame. Guide: `extras/README.md`.
+- Done, simulator only: `extras/kit.js`, the new screens (`paint_ui.py`), `kit.sim.mjs`. The screens are compiled into the game folder, the script there is still the old one.
+- **Not finished, not reviewed:** runs, climbs, mind, dodge, shoot, arena, art, party (`extras/*.js`). Test files exist only for runs, mind, dodge, party. climbs has no signs.
+- **Do not run `build_full.py` or `build_all.sh` (also not with `--script`) before these are finished:** they put every file of `extras/` into the game. Move unfinished files out of the folder first if a build is needed.
+- Next: finish one group at a time (`ONLY=name`), then all tests, then build 15 and `buildcubemaps`.

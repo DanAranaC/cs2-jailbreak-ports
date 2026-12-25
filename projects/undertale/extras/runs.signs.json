@@ -1,0 +1,8 @@
+[
+  {"id": "surf_rules", "at": [64, 2310, 385], "face": 180, "lines": ["SURF", "Hold F: rounds, modes, records", "Players wait at the start"], "px": 0.1},
+  {"id": "surf_how", "at": [-960, 2650, 330], "face": 0, "lines": ["HOW TO SURF", "Slide on the side of the ramp", "Ramp on your left: hold A", "Ramp on your right: hold D", "Never W or S. Hold F: more"], "px": 0.1},
+  {"id": "strafe_rules", "at": [-3776, 3190, 320], "face": 0, "lines": ["STRAFE JUMP", "Hold F: modes and records"], "px": 0.1},
+  {"id": "strafe_how", "at": [-3776, 2990, 110], "face": 0, "lines": ["HOW TO FALL", "Do not land on the plates", "D + mouse right, A + mouse left", "No W in the air", "Hold F: rounds and records"], "px": 0.1},
+  {"id": "deca_rules", "at": [928, 656, 110], "face": 180, "lines": ["DECATHLON", "Hold F: rounds", "modes, records"], "px": 0.1},
+  {"id": "deca_how", "at": [768, 656, 110], "face": 0, "lines": ["DECATHLON", "Jump over hurdles", "Climb, surf, ski", "In the lava? Use", "the ladder"], "px": 0.1}
+]

@@ -1,0 +1,5 @@
+[
+  { "id": "dodge_guard", "at": [30, 2784, 330], "face": 270, "px": 0.08, "lines": ["DODGE COURSE", "Left button: start", "Right button: stop", "Hold F: modes and help"] },
+  { "id": "dodge_rules", "at": [30, 2786, 330], "face": 90, "px": 0.14, "lines": ["DODGE COURSE", "Stand on the platform", "BLUE wall: stand still", "ORANGE wall: keep moving", "WHITE wall: jump, duck, or find the hole", "Hold F: help and a tour"] },
+  { "id": "rope_help", "at": [64, 2510, 90], "face": 180, "px": 0.08, "lines": ["JUMPROPE", "Jump when the rope comes down", "Small buttons: slow to very fast", "Hold F: modes and help"] }
+]

@@ -1,0 +1,4 @@
+[
+  { "id": "paint", "at": [884, 4088, 400], "face": 90, "lines": ["DRAW AND GUESS", "Press E on a canvas", "Hold E: draw", "R: colors and brush", "Hold F: modes, tricks"], "px": 0.1 },
+  { "id": "piano", "at": [2816, -1036, 126], "face": 180, "lines": ["PIANO", "White keys: 1 to 15, from left to right", "Twinkle: 5 5 9 9 10 10 9   8 8 7 7 6 6 5", "Hold F: tunes and piano games"], "px": 0.08 }
+]

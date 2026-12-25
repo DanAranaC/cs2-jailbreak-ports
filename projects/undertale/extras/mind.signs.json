@@ -1,0 +1,4 @@
+[
+  { "id": "simon", "at": [-2050, 4352, 165], "face": 270, "lines": ["SIMON", "Left: start   Right: stop", "Hold F: rules and modes"], "px": 0.1 },
+  { "id": "colors", "at": [-430, 1568, 80], "face": 90, "lines": ["9 COLORS", "Start and stop: buttons beside", "Hold F: rules and modes"], "px": 0.1 }
+]

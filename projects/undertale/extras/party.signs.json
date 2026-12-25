@@ -1,0 +1,6 @@
+[
+    { "id": "disco_door", "at": [-2049, -1376, 110], "face": 180, "lines": ["DISCO", "Hold F: 6 games"], "px": 0.085 },
+    { "id": "disco_panel", "at": [-3072, -1536, 384], "face": 0, "lines": ["6 SONGS", "Same button again: stop", "Hold F: dance games"], "px": 0.1 },
+    { "id": "armory_door", "at": [-3552, 1156, 128], "face": 180, "lines": ["DOOR", "Closes after 5 seconds"], "px": 0.08 },
+    { "id": "armory_armor", "at": [-3552, 844, 126], "face": 180, "lines": ["ARMOR AND GRENADE", "Press E"], "px": 0.08 }
+]
