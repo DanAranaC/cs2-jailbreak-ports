@@ -20,7 +20,7 @@ def read(path):
 if __name__ == "__main__":
     D = os.path.join(CS2, "game", "csgo_addons", sys.argv[1], "_vrad3"); atlas = os.path.join(D, "lpv_atlas_ambientcube.exr"); newest = os.path.getmtime(atlas); wrong = 0; files = 0
     for f in [os.path.join(D, "irradiance.exr"), os.path.join(D, "directional_irradiance.exr"), atlas] + sorted(glob.glob(os.path.join(D, "lpv_[0-9]*_ambientcube.exr"))):
-        if os.path.getmtime(f) < newest - 900: continue      # left over from an older build
+        if os.path.getmtime(f) < newest - 2400: continue      # left over from an older build
         im = read(f); files += 1; bad = sum(int((~np.isfinite(v)).sum()) for v in im.values()); top = max(float(np.nanmax(np.where(np.isfinite(v), v, 0))) for n, v in im.items() if n != "A")
         if bad or top <= 0: wrong += 1; print("BAD ", os.path.basename(f), "broken numbers", bad, "brightest", round(top, 3))
     print(files, "light files,", wrong, "bad"); sys.exit(bool(wrong))

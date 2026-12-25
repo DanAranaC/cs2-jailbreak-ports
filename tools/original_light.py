@@ -28,7 +28,7 @@ def original(bsp):
 
 def grids(addon, name):
     """the probe volumes in map order: box, voxel size, light[block, x, y, z] with blocks +x +y +z -x -y -z"""
-    A = os.path.join(CS2, "game", "csgo_addons", addon, "_vrad3"); t = os.path.getmtime(os.path.join(A, "lpv_atlas_ambientcube.exr")); files = [f for f in sorted(glob.glob(A + "/lpv_[0-9]*_ambientcube.exr")) if os.path.getmtime(f) > t - 900]
+    A = os.path.join(CS2, "game", "csgo_addons", addon, "_vrad3"); t = os.path.getmtime(os.path.join(A, "lpv_atlas_ambientcube.exr")); files = [f for f in sorted(glob.glob(A + "/lpv_[0-9]*_ambientcube.exr")) if os.path.getmtime(f) > t - 2400]
     boxes = []
     for E, x in ((E, x) for E in vmap.parts(os.path.join(CS2, "content", "csgo_addons", addon, "maps", name + ".vmap")) for x in E):
         if x["t"] == "CMapEntity" and vmap.cls(E, x) == "env_combined_light_probe_volume": o = np.array(vmap.origin(x)); boxes.append((o + [float(q) for q in vmap.getp(E, x, "box_mins").split()], o + [float(q) for q in vmap.getp(E, x, "box_maxs").split()], float(vmap.getp(E, x, "voxel_size"))))

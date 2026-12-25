@@ -1,6 +1,6 @@
 # jb_arcade
 
-**Status 2026-12-25:** all games ported, last full build is `final1`. Installed now: `light8` with rough light, for play test 7 (see there). Not published: Thorgot has to be asked first
+**Status 2026-12-25:** all games ported, last full build is `final1`. Installed now: `light10` for the play test (see "Play test 7"). Not published: Thorgot has to be asked first
 
 ## Original
 - Steam Workshop item 1484815067, version b6 (2020-05-02). The Workshop file is a **zip** with the real 114 MB .bsp inside. VBSP version 21.
@@ -282,4 +282,5 @@ João: the map and the radar work. Light is wrong in places (Colors, dropper, su
 - Built `light9` (2048, quality 1): match 0.85, middle 1.05 of the original (on `light8` the calculation gave 0.66). Built against calculated: 0.88 to 1.33. Then one `refine` round.
 - **Parts that switch** (surf ramps, climbs, doors) had light points 64 to 96 apart and were split over several boxes. `make_piece_boxes.py`: 79 boxes, points 24 to 32 apart, level 1. `flood_fill` 0 everywhere. Not measured, only the game shows it.
 - `rock_dark`, `rock_verydark`, `metal_dark` are dark in the original too. Do not make them brighter.
+- **Installed 2026-12-25: `C:/Joao/arcade_import/light10`** (2048, quality 1, vis, nav of `light8`), 41 minutes, 1845 compiled, 0 failed. Wall light: match 0.87, middle 0.92, half of all places 0.76 to 1.05; climb and CSG.ari.O 0.80. If João finds it too dark: `SCALE` in `fix_light9.py` from 1.08 to 1.17. 254 light files, 0 bad, no black light box. No bot tests on this build.
 - [ ] João looks at: his 9 spots, Dual Berettas and Revolver on the wall, tutorial on inspect.
