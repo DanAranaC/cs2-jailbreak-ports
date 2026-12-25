@@ -229,4 +229,5 @@ Map: `work/arcade/helpers/fix_playtest5.py`, then `fix_lighting.py` (backups in 
 - Check: `node work/arcade/helpers/vis_check.mjs MAP.bsp MAP.vpk 40000` compares random sight lines of the original with the compiled map. It does not know doors, displacements or things we added.
 - Did not help: `visibility_hint` (fine types make it worse), ignoring entities, filling all solid space (177 million cells).
 - **Remove `C:/Joao/arcade_import/visgame` only with `vis_game.py remove`:** it has links to the real game, a normal delete can go through them.
-- **Installed:** the bake with the original sky, 4096 / quality 2, 42m27s, 1855 compiled, 0 failed, same room brightness as the bake before. No reflections until `buildcubemaps` is run in the game. Not looked at in the game yet.
+- **Installed 2026-12-25:** light 4096 / quality 2 + vis + original sky, 46m13s, 1825 compiled, 0 failed. Same geometry (70,170 indices) and same room brightness as the bake without vis. Sight line check: 8 of 1,656,779 wrongly hidden, about 7.5% of the map drawn from an average spot. Spare without vis: `C:/Joao/arcade_import/bake_sky`.
+- **Not looked at in the game yet:** walls or rooms that disappear while turning, FPS, sky direction, laser feel, secrets and cell games. `buildcubemaps` must be run once for reflections. If something disappears, note the place with `getpos`.
