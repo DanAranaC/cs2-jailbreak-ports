@@ -1,0 +1,625 @@
+<!-- dmx encoding keyvalues2 4 format vmap 40 -->
+"$prefix_element$"
+{
+	"id" "elementid" "3216554e-29d0-4d74-9d3a-17fd99f60242"
+	"map_asset_references" "string_array" 
+	[
+		"maps/prefabs/ba_jail_electric_revamp_f3/ba_jail_electric_revamp_f3_audio_prefab.vmap",
+		"maps/prefabs/ba_jail_electric_revamp_f3/ba_jail_electric_revamp_f3_cubemaps_prefab.vmap",
+		"maps/prefabs/ba_jail_electric_revamp_f3/ba_jail_electric_revamp_f3_environment_prefab.vmap",
+		"maps/prefabs/ba_jail_electric_revamp_f3/ba_jail_electric_revamp_f3_gameplay.vmap",
+		"maps/prefabs/ba_jail_electric_revamp_f3/ba_jail_electric_revamp_f3_lighting_prefab.vmap",
+		"maps/prefabs/ba_jail_electric_revamp_f3/ba_jail_electric_revamp_f3_nav_prefab.vmap"
+	]
+	"map_subasset_reference_types" "string_array" 
+	[
+	]
+	"map_subasset_reference_names" "string_array" 
+	[
+	]
+	"map_subasset_reference_counts" "int_array" 
+	[
+	]
+}
+"CMapRootElement"
+{
+	"id" "elementid" "2ad2b11b-d9df-4e68-909a-0af5cb9c1261"
+	"isprefab" "bool" "0"
+	"editorbuild" "int" "10924"
+	"editorversion" "int" "400"
+	"itemFile" "string" ""
+	"defaultcamera" "CStoredCamera"
+	{
+		"id" "elementid" "cc5c171f-ef46-4615-8ba1-6bd2d8a59185"
+		"position" "vector3" "0 -1000 1000"
+		"lookat" "vector3" "0 0 0"
+	}
+
+	"3dcameras" "CStoredCameras"
+	{
+		"id" "elementid" "bf21aff0-f4f2-430e-8eda-07dcdca13f2a"
+		"activecamera" "int" "-1"
+		"cameras" "element_array" 
+		[
+		]
+	}
+
+	"world" "CMapWorld"
+	{
+		"id" "elementid" "ef64e1de-3330-45dc-8dbb-d3f8cfb8f6ab"
+		"nodeID" "int" "1"
+		"referenceID" "uint64" "0x0"
+		"children" "element_array" 
+		[
+			"CMapPrefab"
+			{
+				"id" "elementid" "59983c6b-f678-4795-a9a0-a3efc2bae2a1"
+				"nodeID" "int" "2"
+				"referenceID" "uint64" "0x80cf9bb1a97bb14c"
+				"children" "element_array" 
+				[
+				]
+				"variableTargetKeys" "string_array" 
+				[
+				]
+				"variableNames" "string_array" 
+				[
+				]
+				"relayPlugData" "DmePlugList"
+				{
+					"id" "elementid" "7f267708-242b-4ffc-8491-c84f16f575e3"
+					"names" "string_array" 
+					[
+					]
+					"dataTypes" "int_array" 
+					[
+					]
+					"plugTypes" "int_array" 
+					[
+					]
+					"descriptions" "string_array" 
+					[
+					]
+				}
+
+				"connectionsData" "element_array" 
+				[
+				]
+				"target" "element" ""
+				"variableOverrideNames" "string_array" 
+				[
+				]
+				"variableOverrideValues" "string_array" 
+				[
+				]
+				"origin" "vector3" "0 0 0"
+				"angles" "qangle" "0 0 0"
+				"scales" "vector3" "1 1 1"
+				"transformLocked" "bool" "0"
+				"transformPin" "DmElement"
+				{
+					"id" "elementid" "45a9e5d1-9cb9-4039-8ebb-0cf8c9be7537"
+					"name" "string" "transformPin"
+					"referenceName" "string" ""
+					"targetReferenceID" "uint64" "0x0"
+					"offsetOrigin" "vector3" "0 0 0"
+					"offsetAngles" "qangle" "0 0 0"
+					"pinAngles" "bool" "1"
+					"twoWay" "bool" "0"
+				}
+
+				"force_hidden" "bool" "0"
+				"editorOnly" "bool" "0"
+				"customVisGroup" "string" ""
+				"randomSeed" "int" "1641168314"
+				"tintColor" "color" "255 255 255 255"
+				"visexclude" "bool" "0"
+				"targetMapPath" "string" "maps/prefabs/ba_jail_electric_revamp_f3/ba_jail_electric_revamp_f3_gameplay.vmap"
+				"targetName" "string" ""
+				"fixupEntityNames" "bool" "0"
+				"useTargetNameAsPrefix" "bool" "0"
+				"loadIfNested" "bool" "1"
+				"prefabRuntimeEntity" "bool" "0"
+				"loadAtRuntime" "bool" "0"
+			},
+			"CMapPrefab"
+			{
+				"id" "elementid" "dec60000-a102-402f-bf44-59403c43f504"
+				"nodeID" "int" "3"
+				"referenceID" "uint64" "0x969cbd9c3109d561"
+				"children" "element_array" 
+				[
+				]
+				"variableTargetKeys" "string_array" 
+				[
+				]
+				"variableNames" "string_array" 
+				[
+				]
+				"relayPlugData" "DmePlugList"
+				{
+					"id" "elementid" "4d796c2c-a0f8-4eb7-af46-641a46f44d97"
+					"names" "string_array" 
+					[
+					]
+					"dataTypes" "int_array" 
+					[
+					]
+					"plugTypes" "int_array" 
+					[
+					]
+					"descriptions" "string_array" 
+					[
+					]
+				}
+
+				"connectionsData" "element_array" 
+				[
+				]
+				"target" "element" ""
+				"variableOverrideNames" "string_array" 
+				[
+				]
+				"variableOverrideValues" "string_array" 
+				[
+				]
+				"origin" "vector3" "0 0 0"
+				"angles" "qangle" "0 0 0"
+				"scales" "vector3" "1 1 1"
+				"transformLocked" "bool" "0"
+				"transformPin" "DmElement"
+				{
+					"id" "elementid" "c7bfaac2-aea2-49cc-8793-86b0336eb430"
+					"name" "string" "transformPin"
+					"referenceName" "string" ""
+					"targetReferenceID" "uint64" "0x0"
+					"offsetOrigin" "vector3" "0 0 0"
+					"offsetAngles" "qangle" "0 0 0"
+					"pinAngles" "bool" "1"
+					"twoWay" "bool" "0"
+				}
+
+				"force_hidden" "bool" "0"
+				"editorOnly" "bool" "0"
+				"customVisGroup" "string" ""
+				"randomSeed" "int" "1062923445"
+				"tintColor" "color" "255 255 255 255"
+				"visexclude" "bool" "0"
+				"targetMapPath" "string" "maps/prefabs/ba_jail_electric_revamp_f3/ba_jail_electric_revamp_f3_environment_prefab.vmap"
+				"targetName" "string" ""
+				"fixupEntityNames" "bool" "0"
+				"useTargetNameAsPrefix" "bool" "0"
+				"loadIfNested" "bool" "1"
+				"prefabRuntimeEntity" "bool" "0"
+				"loadAtRuntime" "bool" "0"
+			},
+			"CMapPrefab"
+			{
+				"id" "elementid" "afd9e1eb-9743-4dd1-98e3-8ee867a6a809"
+				"nodeID" "int" "4"
+				"referenceID" "uint64" "0x9be26a87473eb5f5"
+				"children" "element_array" 
+				[
+				]
+				"variableTargetKeys" "string_array" 
+				[
+				]
+				"variableNames" "string_array" 
+				[
+				]
+				"relayPlugData" "DmePlugList"
+				{
+					"id" "elementid" "1931fe2e-b880-47aa-a689-20c3252d5112"
+					"names" "string_array" 
+					[
+					]
+					"dataTypes" "int_array" 
+					[
+					]
+					"plugTypes" "int_array" 
+					[
+					]
+					"descriptions" "string_array" 
+					[
+					]
+				}
+
+				"connectionsData" "element_array" 
+				[
+				]
+				"target" "element" ""
+				"variableOverrideNames" "string_array" 
+				[
+				]
+				"variableOverrideValues" "string_array" 
+				[
+				]
+				"origin" "vector3" "0 0 0"
+				"angles" "qangle" "0 0 0"
+				"scales" "vector3" "1 1 1"
+				"transformLocked" "bool" "0"
+				"transformPin" "DmElement"
+				{
+					"id" "elementid" "078e66af-95a6-4d04-b6cc-7c5e7c9a2d97"
+					"name" "string" "transformPin"
+					"referenceName" "string" ""
+					"targetReferenceID" "uint64" "0x0"
+					"offsetOrigin" "vector3" "0 0 0"
+					"offsetAngles" "qangle" "0 0 0"
+					"pinAngles" "bool" "1"
+					"twoWay" "bool" "0"
+				}
+
+				"force_hidden" "bool" "0"
+				"editorOnly" "bool" "0"
+				"customVisGroup" "string" ""
+				"randomSeed" "int" "1996150481"
+				"tintColor" "color" "255 255 255 255"
+				"visexclude" "bool" "0"
+				"targetMapPath" "string" "maps/prefabs/ba_jail_electric_revamp_f3/ba_jail_electric_revamp_f3_lighting_prefab.vmap"
+				"targetName" "string" ""
+				"fixupEntityNames" "bool" "0"
+				"useTargetNameAsPrefix" "bool" "0"
+				"loadIfNested" "bool" "1"
+				"prefabRuntimeEntity" "bool" "0"
+				"loadAtRuntime" "bool" "0"
+			},
+			"CMapPrefab"
+			{
+				"id" "elementid" "c12de575-dd39-4b70-83d1-26a0fa056a15"
+				"nodeID" "int" "5"
+				"referenceID" "uint64" "0x1fb8d74a1bada4ed"
+				"children" "element_array" 
+				[
+				]
+				"variableTargetKeys" "string_array" 
+				[
+				]
+				"variableNames" "string_array" 
+				[
+				]
+				"relayPlugData" "DmePlugList"
+				{
+					"id" "elementid" "7761fd6b-e860-47bc-aacc-a92fb913d42d"
+					"names" "string_array" 
+					[
+					]
+					"dataTypes" "int_array" 
+					[
+					]
+					"plugTypes" "int_array" 
+					[
+					]
+					"descriptions" "string_array" 
+					[
+					]
+				}
+
+				"connectionsData" "element_array" 
+				[
+				]
+				"target" "element" ""
+				"variableOverrideNames" "string_array" 
+				[
+				]
+				"variableOverrideValues" "string_array" 
+				[
+				]
+				"origin" "vector3" "0 0 0"
+				"angles" "qangle" "0 0 0"
+				"scales" "vector3" "1 1 1"
+				"transformLocked" "bool" "0"
+				"transformPin" "DmElement"
+				{
+					"id" "elementid" "e291fcbb-898b-4466-abdf-d523b380e3db"
+					"name" "string" "transformPin"
+					"referenceName" "string" ""
+					"targetReferenceID" "uint64" "0x0"
+					"offsetOrigin" "vector3" "0 0 0"
+					"offsetAngles" "qangle" "0 0 0"
+					"pinAngles" "bool" "1"
+					"twoWay" "bool" "0"
+				}
+
+				"force_hidden" "bool" "0"
+				"editorOnly" "bool" "0"
+				"customVisGroup" "string" ""
+				"randomSeed" "int" "237562561"
+				"tintColor" "color" "255 255 255 255"
+				"visexclude" "bool" "0"
+				"targetMapPath" "string" "maps/prefabs/ba_jail_electric_revamp_f3/ba_jail_electric_revamp_f3_cubemaps_prefab.vmap"
+				"targetName" "string" ""
+				"fixupEntityNames" "bool" "0"
+				"useTargetNameAsPrefix" "bool" "0"
+				"loadIfNested" "bool" "1"
+				"prefabRuntimeEntity" "bool" "0"
+				"loadAtRuntime" "bool" "0"
+			},
+			"CMapPrefab"
+			{
+				"id" "elementid" "90566732-7302-402d-95d9-26258bf80fc0"
+				"nodeID" "int" "6"
+				"referenceID" "uint64" "0xce186fab14094243"
+				"children" "element_array" 
+				[
+				]
+				"variableTargetKeys" "string_array" 
+				[
+				]
+				"variableNames" "string_array" 
+				[
+				]
+				"relayPlugData" "DmePlugList"
+				{
+					"id" "elementid" "e4d9c890-c1dc-4d90-9c7b-011b28f8c823"
+					"names" "string_array" 
+					[
+					]
+					"dataTypes" "int_array" 
+					[
+					]
+					"plugTypes" "int_array" 
+					[
+					]
+					"descriptions" "string_array" 
+					[
+					]
+				}
+
+				"connectionsData" "element_array" 
+				[
+				]
+				"target" "element" ""
+				"variableOverrideNames" "string_array" 
+				[
+				]
+				"variableOverrideValues" "string_array" 
+				[
+				]
+				"origin" "vector3" "0 0 0"
+				"angles" "qangle" "0 0 0"
+				"scales" "vector3" "1 1 1"
+				"transformLocked" "bool" "0"
+				"transformPin" "DmElement"
+				{
+					"id" "elementid" "32bdd38f-6992-43d6-b07d-8e82b44b3e02"
+					"name" "string" "transformPin"
+					"referenceName" "string" ""
+					"targetReferenceID" "uint64" "0x0"
+					"offsetOrigin" "vector3" "0 0 0"
+					"offsetAngles" "qangle" "0 0 0"
+					"pinAngles" "bool" "1"
+					"twoWay" "bool" "0"
+				}
+
+				"force_hidden" "bool" "0"
+				"editorOnly" "bool" "0"
+				"customVisGroup" "string" ""
+				"randomSeed" "int" "804742233"
+				"tintColor" "color" "255 255 255 255"
+				"visexclude" "bool" "0"
+				"targetMapPath" "string" "maps/prefabs/ba_jail_electric_revamp_f3/ba_jail_electric_revamp_f3_audio_prefab.vmap"
+				"targetName" "string" ""
+				"fixupEntityNames" "bool" "0"
+				"useTargetNameAsPrefix" "bool" "0"
+				"loadIfNested" "bool" "1"
+				"prefabRuntimeEntity" "bool" "0"
+				"loadAtRuntime" "bool" "0"
+			},
+			"CMapPrefab"
+			{
+				"id" "elementid" "5c2c228d-aa37-444c-a684-38ab7a6e706a"
+				"nodeID" "int" "7"
+				"referenceID" "uint64" "0x9bdbd7cc62feb3ad"
+				"children" "element_array" 
+				[
+				]
+				"variableTargetKeys" "string_array" 
+				[
+				]
+				"variableNames" "string_array" 
+				[
+				]
+				"relayPlugData" "DmePlugList"
+				{
+					"id" "elementid" "168b5de0-61e8-474a-989c-0e4b62b9377e"
+					"names" "string_array" 
+					[
+					]
+					"dataTypes" "int_array" 
+					[
+					]
+					"plugTypes" "int_array" 
+					[
+					]
+					"descriptions" "string_array" 
+					[
+					]
+				}
+
+				"connectionsData" "element_array" 
+				[
+				]
+				"target" "element" ""
+				"variableOverrideNames" "string_array" 
+				[
+				]
+				"variableOverrideValues" "string_array" 
+				[
+				]
+				"origin" "vector3" "0 0 0"
+				"angles" "qangle" "0 0 0"
+				"scales" "vector3" "1 1 1"
+				"transformLocked" "bool" "0"
+				"transformPin" "DmElement"
+				{
+					"id" "elementid" "4c4591bd-8d1f-479b-b3b5-1720924f0260"
+					"name" "string" "transformPin"
+					"referenceName" "string" ""
+					"targetReferenceID" "uint64" "0x0"
+					"offsetOrigin" "vector3" "0 0 0"
+					"offsetAngles" "qangle" "0 0 0"
+					"pinAngles" "bool" "1"
+					"twoWay" "bool" "0"
+				}
+
+				"force_hidden" "bool" "0"
+				"editorOnly" "bool" "0"
+				"customVisGroup" "string" ""
+				"randomSeed" "int" "788791652"
+				"tintColor" "color" "255 255 255 255"
+				"visexclude" "bool" "0"
+				"targetMapPath" "string" "maps/prefabs/ba_jail_electric_revamp_f3/ba_jail_electric_revamp_f3_nav_prefab.vmap"
+				"targetName" "string" ""
+				"fixupEntityNames" "bool" "0"
+				"useTargetNameAsPrefix" "bool" "0"
+				"loadIfNested" "bool" "1"
+				"prefabRuntimeEntity" "bool" "0"
+				"loadAtRuntime" "bool" "0"
+			}
+		]
+		"variableTargetKeys" "string_array" 
+		[
+		]
+		"variableNames" "string_array" 
+		[
+		]
+		"relayPlugData" "DmePlugList"
+		{
+			"id" "elementid" "a292fec7-6b2c-494a-a85c-4aa47cb6f969"
+			"names" "string_array" 
+			[
+			]
+			"dataTypes" "int_array" 
+			[
+			]
+			"plugTypes" "int_array" 
+			[
+			]
+			"descriptions" "string_array" 
+			[
+			]
+		}
+
+		"connectionsData" "element_array" 
+		[
+		]
+		"entity_properties" "EditGameClassProps"
+		{
+			"id" "elementid" "57ac7636-6732-4157-8ff1-a043014a35df"
+			"classname" "string" "worldspawn"
+		}
+
+		"nextDecalID" "int" "0"
+		"fixupEntityNames" "bool" "1"
+		"mapUsageType" "string" "standard"
+		"origin" "vector3" "0 0 0"
+		"angles" "qangle" "0 0 0"
+		"scales" "vector3" "1 1 1"
+		"transformLocked" "bool" "0"
+		"transformPin" "DmElement"
+		{
+			"id" "elementid" "29bcda94-6ecd-45be-86f6-7f77ef2539f2"
+			"name" "string" "transformPin"
+			"referenceName" "string" ""
+			"targetReferenceID" "uint64" "0x0"
+			"offsetOrigin" "vector3" "0 0 0"
+			"offsetAngles" "qangle" "0 0 0"
+			"pinAngles" "bool" "1"
+			"twoWay" "bool" "0"
+		}
+
+		"force_hidden" "bool" "0"
+		"editorOnly" "bool" "0"
+		"customVisGroup" "string" ""
+		"randomSeed" "int" "1785364369"
+	}
+
+	"visbility" "CVisibilityMgr"
+	{
+		"id" "elementid" "9add4511-e9f0-48d7-88db-627cd7ba1094"
+		"nodeID" "int" "0"
+		"referenceID" "uint64" "0x0"
+		"children" "element_array" 
+		[
+		]
+		"variableTargetKeys" "string_array" 
+		[
+		]
+		"variableNames" "string_array" 
+		[
+		]
+		"nodes" "element_array" 
+		[
+		]
+		"hiddenFlags" "int_array" 
+		[
+		]
+		"origin" "vector3" "0 0 0"
+		"angles" "qangle" "0 0 0"
+		"scales" "vector3" "1 1 1"
+		"transformLocked" "bool" "0"
+		"transformPin" "DmElement"
+		{
+			"id" "elementid" "17247e36-68d8-4b37-b8ff-9099837f94ad"
+			"name" "string" "transformPin"
+			"referenceName" "string" ""
+			"targetReferenceID" "uint64" "0x0"
+			"offsetOrigin" "vector3" "0 0 0"
+			"offsetAngles" "qangle" "0 0 0"
+			"pinAngles" "bool" "1"
+			"twoWay" "bool" "0"
+		}
+
+		"force_hidden" "bool" "0"
+		"editorOnly" "bool" "0"
+		"customVisGroup" "string" ""
+		"randomSeed" "int" "450701225"
+	}
+
+	"mapVariables" "CMapVariableSet"
+	{
+		"id" "elementid" "129a85ab-0a3b-4806-ae60-450b8064ea31"
+		"variableNames" "string_array" 
+		[
+		]
+		"variableValues" "string_array" 
+		[
+		]
+		"variableTypeNames" "string_array" 
+		[
+		]
+		"variableTypeParameters" "string_array" 
+		[
+		]
+		"variableGroupNames" "string_array" 
+		[
+		]
+		"m_ChoiceGroups" "element_array" 
+		[
+		]
+		"variableAndChoiceOrder" "int_array" 
+		[
+		]
+	}
+
+	"rootSelectionSet" "CMapSelectionSet"
+	{
+		"id" "elementid" "d7c18a29-ec47-44ba-9942-87fcb36780ca"
+		"children" "element_array" 
+		[
+		]
+		"selectionSetName" "string" ""
+		"selectionSetData" "element" ""
+	}
+
+	"m_ReferencedMeshSnapshots" "element_array" 
+	[
+	]
+	"m_bIsCordoning" "bool" "0"
+	"m_bCordonsVisible" "bool" "0"
+	"nodeInstanceData" "element_array" 
+	[
+	]
+}
+

@@ -1,0 +1,18 @@
+@echo off
+rem Builds a map without Hammer. First used for jail_ramp_test on 2026-12-24.
+rem Usage:  BUILD_MAP.bat ADDON MAP          with fast lighting, no visibility
+rem         BUILD_MAP.bat ADDON MAP good     better light: fewer black smudges, slower
+rem         BUILD_MAP.bat ADDON MAP nolight  geometry, collision and entities only
+rem Close the map in Hammer and in the game first. No visibility, nav or cubemaps: use Hammer's Final preset for a finished map.
+setlocal
+if "%~2"=="" ( echo Usage: BUILD_MAP.bat ADDON MAP [good^|nolight] & exit /b 1 )
+set "CSGO=C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"
+set "SRC=%CSGO%\content\csgo_addons\%~1\maps"
+set "RC=%CSGO%\game\bin\win64\resourcecompiler.exe"
+if not exist "%SRC%\%~2.vmap" ( echo Missing "%SRC%\%~2.vmap" & exit /b 1 )
+set "LIGHT=-bakelighting -lightmapMaxResolution 1024 -lightmapVRadQuality 0"
+if /i "%~3"=="nolight" set "LIGHT="
+if /i "%~3"=="good" set "LIGHT=-bakelighting -lightmapMaxResolution 2048 -lightmapVRadQuality 1"
+if exist "%SRC%\scripts\%~2.js" "%RC%" -nop4 -fshallow -i "%SRC%\scripts\%~2.js" || exit /b 1
+"%RC%" -threads 8 -fshallow -maxtextureres 256 -nop4 -world -entities -phys %LIGHT% -i "%SRC%\%~2.vmap" || exit /b 1
+echo BUILD OK: %~1 / %~2

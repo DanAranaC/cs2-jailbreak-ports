@@ -33,6 +33,11 @@ resourcecompiler.exe -threads 5 -fshallow -maxtextureres 256 -quiet -unbufferedi
 - **Vis stuck after "Outside detection" = watch the memory in Task Manager.** On Arcade it was not slow, it needed 37 GB. Test vis alone, without light, and with a memory limit (`work/arcade/helpers/vis_test.py`). `visibility_hint` with a fine type (10, 2) on a big box makes it worse. What solved it: a simple `visblocker` shell instead of the detailed walls, and `BaseVoxelSize 32` in an own copy of gameinfo.gi (`-game`). Details: `projects/arcade/NOTES.md`.
 - Not tried: `-entities -gridnav`.
 
+### Small test maps: `BUILD_MAP.bat` (works, PC felipe, 2026-12-24)
+`templates\BUILD_MAP.bat ADDON MAP [good|nolight]`. `good` = 2048 and quality 1, for fewer black smudges. Tested on `jail_ramp_test` (2026-12-24): 9 s without lighting, 18 s with fast lighting. It leaves out visibility, nav and cubemaps. Not tried yet on a full map, and "Only Entities" was not tried either.
+A map that is loaded in the game is locked: build it under a new name or close the map. Other flags seen inside `hammer.dll`: `-vis -nav -gridnav`, `-lightmapVRadQuality 0|1|2`.
+A map script is **not** inside the map .vpk: it compiles to its own file `maps/scripts/NAME.vjs_c`.
+
 ## Screenshots
 `sv_cheats 1; cl_drawhud 0; r_drawviewmodel 0`. The console still opens with the HUD hidden.
 

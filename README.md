@@ -13,5 +13,7 @@ Everything learned while porting **ba_jail_electric_revamp** to CS2, ready for t
 | `templates/` | starting files for a new map |
 | `sim/` | tests a map script without opening the game |
 | `projects/electric_revamp/` | final script, sounds, map files and history of the first port |
+| `projects/arcade/` | port in progress |
+| `projects/undertale/` | port in progress: minigame list, ramp test, full surf course |
 
 The playable map itself stays in the CS2 addon folder. The songs are not included here.

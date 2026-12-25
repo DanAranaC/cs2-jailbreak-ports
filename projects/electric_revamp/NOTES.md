@@ -9,7 +9,7 @@ GameBanana lists CC BY-NC-ND 4.0 (no modified versions). Credits in the map: "Da
 ## Files here
 - `jail_electric.js`: final script, settings at the top. Installed in `maps\scripts\`.
 - `soundevents_addon.vsndevts`: final sounds. Installed in `soundevents\`.
-- `snapshot\`: final map source files. **This copy (PC joao-victor) is incomplete:** `ba_jail_electric_revamp_f3.vmap` (the main file) and `..._nav_prefab.vmap` exist only on PC felipe, in the same folder. Copy them from there before trying to build.
+- `snapshot\`: final map source files, complete since 2026-12-25 (the main `.vmap` and the nav prefab came from PC felipe). To restore: close Hammer, copy them into the addon's `maps` folder, build. Materials and models are not in here: they are only in the addon on felipe.
 - `history\`: the one-time edit scripts in order. **For reading only:** they use old paths and would apply changes twice.
 
 ## What the script does
