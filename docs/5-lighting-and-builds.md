@@ -33,6 +33,13 @@ State of Undertale after build 14: match 0.90, middle ratio 1.05, half of all pl
 
 How his reports translate: "too bright near a lamp" = lamp close to a surface | "everything pink" = missing file | "hands in the wrong color" = probes | "guns pink" = reflections | "a hard dark shape" = something hidden sticks out of the light copy | "black smudges" = fast quality.
 
+## Better: calculate every lamp (Arcade 2026-12-25)
+First count how the old lamps fade: `_quadratic_attn` 1 = like CS2, the table above works. `_linear_attn` 1 = slower than any CS2 lamp: one factor makes rooms too bright near lamps and too dark far away.
+- `tools/fit_light.py`: rays from 52,000 places to all lamps and to possible fill lamps, light that bounces, then the best strengths against the light in the .bsp. About 45 s to trace, 45 s to solve. Example: `projects/arcade/fit_arcade.py`.
+- Measured rule: light on a wall = 5.6 x lumens x cos / distance^2, walls give back 40%.
+- `tools/baked_light.py` reads the exact wall light of a build. `original_light.py` goes through the light points and is rougher.
+- Do not judge light on a 512 build: its pixels were 43 units wide on Arcade, that alone makes smudges. 2048 / quality 1 took 14 minutes of light.
+
 ## After Valve's importer: fix these before the first lighting build
 1. **Exposure.** The importer wrote `post_processing_volume` with `maxexposure` 3: dark rooms get brightened three times and everything seen through a doorway is pure white. Set `minexposure` 0.7 and `maxexposure` about **1.1** first, then tune lamps. With a high limit, changing lamps hardly shows. **[confirmed]**
 2. **Lamp strength.** Imported `light_omni2` had unusable brightness. With exposure at 1.1, start with **lumens = 14 x the old `_light` brightness**. Jail cells ended at about 10 x and 400 to 520 lumens. (Estimate tuned by eye on Electric Revamp. Measured on Undertale: about 3.2, see above.)
