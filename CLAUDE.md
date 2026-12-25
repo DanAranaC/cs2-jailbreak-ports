@@ -12,7 +12,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | Lighting, reflections, builds, publishing | `docs/5-lighting-and-builds.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
 | Working on Arcade (port in progress) | `projects/arcade/NOTES.md` |
-| Working on Undertale (port in progress, PC felipe) | `projects/undertale/MINIGAMES.md`, then `ramp_test/NOTES.md` and `surf_course/NOTES.md` |
+| Working on Undertale (port in progress, PC felipe) | `projects/undertale/MINIGAMES.md`, then `three_games/NOTES.md` (newest), `ramp_test/NOTES.md`, `surf_course/NOTES.md` |
 
 ## Two PCs: check which one this is first
 Run `hostname`, or look for `CS2\content\csgo_addons\jail_electric_revamp`.
@@ -75,6 +75,7 @@ bash sim/all.sh                                         all script tests side by
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/cs2_windows.ps1     is a map open in Hammer?
 templates\BUILD_MAP.bat ADDON MAP [good|nolight]        build a small test map without Hammer
 node projects/undertale/surf_course/surf_course.sim.mjs Undertale surf (felipe only: reads the test addon)
+node projects/undertale/three_games/three_games.sim.mjs Undertale Simon, 9 Colors, Dodge course (felipe only)
 node sim/run.mjs [SCRIPT.js]                            simulated match for jail_electric.js
 node sim/arcade.test.mjs                                simulated match for jail_arcade.js
 node sim/arcade2.test.mjs                               second match: panels, dodge course, Tapper, disco
