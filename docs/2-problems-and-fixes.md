@@ -66,3 +66,9 @@ Cause: the mesh has the same material twice in its `materials` list. The compile
 
 ## All lamps equally bright after the import (Arcade, 2026-12-24)
 Cause: the importer wrote 1000 lumens (or less for the strongest lamps) instead of the old `_light` value. Fix: match lamps by position with the original `.vmf`, see `work/arcade/helpers/fix_lighting.py`.
+
+## A wide flat floor has no collision, "ExtrudeReplaceHull failed" (Undertale, 2026-12-25)
+Cause: a big flat box as `convex_single` in a `func_brush` with **nodraw on its underside** (seen with 576 x 898 x 16; 576 x 128 x 16 was fine). Splitting it or physics type `default` did not help. Fix: a visible material underneath. Search the build log for `Failed to create physics hulls`.
+
+## Light build fails at the end: "direct_light_shadows.exr failed", "Light mapper didn't return valid triangles" (Undertale, 2026-12-25)
+It happened when CS2 with the tools was opened on the same addon during the build. Probably both used the folder `_vrad3` (not proven). The last good .vpk stays. Build with the tools closed, or only from Hammer.

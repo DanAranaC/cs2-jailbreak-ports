@@ -147,9 +147,8 @@ def build():
     b.keep({"info_map_parameters", "env_sky", "post_processing_volume", "info_player_start", "team_select", "end_of_match", "counterterrorist_team_intro", "terrorist_team_intro"}); n = collections.Counter()
     def pivot(k, i): E[k]["a"]["origin"][1] = pvec(*vec(KV[i].get("origin"))); return k
     def brush(i, nm, meshes, on, solid): b.link(pivot(b.brush_entity(dict(classname="func_brush", targetname=nm, Solidity=solid, spawnflags=2, StartDisabled=int(not on), rendercolor="255 255 255", renderamt=255), meshes), i)); n["brush"] += 1
-    # the floor of backwards course 4: the compiler makes no collision for this one plain box, two halves work
-    x = next(x for x in OF[804] if x["id"] == 2889); (lo, hi), y = bounds([x]), 5193.0; OF[804].remove(x)
-    for old, new in ((hi[1], y), (lo[1], y)): OF[804].append({**x, "f": [{**f, "p": [(p[0], new if abs(p[1] - old) < .01 else p[1], p[2]) for p in f["p"]], "d": f["d"] if not abs(f["n"][1]) > .9 or abs(f["p"][0][1] - old) > .01 else f["n"][1] * new} for f in x["f"]]})
+    for x in OF[804]:           # floor of backwards course 4: with a nodraw underside the compiler finds no hull for such a wide flat box
+        for f in x["f"]: f["m"] = "undertale/ruins_floor_path"
     RAMPS = surf_ramps()
     for x in OF[0]:
         if x["id"] in RAMPS:     # one hull in an entity: the only kind of ramp without bugs (see ../ramp_test/NOTES.md)

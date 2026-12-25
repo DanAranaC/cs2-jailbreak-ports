@@ -27,7 +27,7 @@ Something in the map does the wrong thing: look up the original entity by its nu
 ## Different from the original
 - Simon buttons work as soon as the last color shows (João). Smash sound = metal door, on impact (João).
 - Auto bhop: hold jump, like in Arcade. Surf ramps 545 and 3909 joined, like in the accepted surf test.
-- Ladders are 7 thick instead of 1, because CS2 drops very flat hulls. The floor of backwards course 4 is two halves for a compiler problem.
+- Ladders are 7 thick instead of 1, because CS2 drops very flat hulls. The floor of backwards course 4 has a visible underside: with nodraw there the compiler makes no collision.
 - Crowns and the character items were renamed bombs. Now: walk over one as T to wear it, `!drop` takes it off.
 - Speed effects push the player, because the script can not raise the maximum speed.
 - Left out: small glow sprites, dust, the tactical grenade, the item that only the author could get.
