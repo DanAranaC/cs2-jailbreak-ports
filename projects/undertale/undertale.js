@@ -480,6 +480,7 @@ function screens() {
         const c = canvas.find(q => q.artist === p), inside = quiz.on && p.alive && within(p, PAINT_ROOM); if (p.menu && (!p.alive || !c)) openMenu(p);
         panel(p, "bar", inside); panel(p, "scores", inside); panel(p, "help", !!c && !p.menu); panel(p, "pop", now < (p.popEnd ?? 0)); if (now < (p.popEnd ?? 0)) write(p, "poptext", "pop", p.pop);
         if (c) { DATA.paint.forEach((_, j) => panel(p, "now", j === (c.rubber ? c.paper : c.color), "c" + j)); write(p, "helptext", "help", `Hold E: ${c.rubber ? "erase" : "draw"}     R: colors, brush${quiz.on ? "" : " and game"}`); }
+        if (c && p.menu === "menu") { DATA.paint.forEach((_, j) => panel(p, "col" + j, !c.rubber && j === c.color, "Chosen")); for (let j = 0; j < 4; j++) panel(p, "size" + j, j === c.size, "Chosen"); panel(p, "eraser", c.rubber, "Chosen"); }
         if (!inside) continue; const mine = quiz.artist === p;
         write(p, "time", "time", quiz.state === "show" ? " " : String(Math.max(0, Math.ceil(quiz.end - now)))); write(p, "clue", "clue", quiz.state === "choose" ? "..." : mine || quiz.state === "show" ? answers().join(" / ") : clue());
         write(p, "info", "info", quiz.state === "choose" ? `${playerName(quiz.artist)} picks a word` : quiz.state === "show" ? quiz.result : mine ? "Draw it! Do not write it." : `${playerName(quiz.artist)} draws. Write your guess in the chat!`);

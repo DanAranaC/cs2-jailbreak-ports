@@ -37,7 +37,7 @@ K.list = p => K.ask(p, "GAMES", K.games.filter(g => !g.hidden).slice((kitOf(p).f
 function kitScreens() {
     for (const p of people.values()) {
         const k = kitOf(p), here = p.alive ? K.here(p) : [], g = here[0], card = p.alive && !k.menu && !k.ask && !k.tour && !p.menu && k.cardGame && now < (k.card ?? 0) ? k.cardGame : undefined;
-        panel(p, "k_card", !!card); if (card) { kitText(p, "ctitle", card.title); kitText(p, "cgoal", card.goal); const lines = card.help[0]?.slice(1) ?? []; for (let j = 0; j < 5; j++) kitText(p, "c" + j, lines[j]); kitText(p, "cfoot", `Hold F: ${isGuard(p) ? "modes, options and more help" : "more help"}`); }
+        panel(p, "k_card", !!card); if (card) { kitText(p, "ctitle", card.title); kitText(p, "cgoal", card.goal); const lines = card.help[0]?.slice(1) ?? []; for (let j = 0; j < 5; j++) kitText(p, "c" + j, lines[j]); kitText(p, "cfoot", `Hold: ${isGuard(p) ? "modes, options and more help" : "more help"}`); }
         const show = p.alive ? here.map(q => safely(`${q.id} status`, () => q.status?.(p))).find(Boolean) : undefined; panel(p, "k_status", !!show && !k.tour);
         if (show) { kitText(p, "sbig", show.big); kitText(p, "ssmall", show.small); panel(p, "k_sbar", show.part !== undefined); if (show.part !== undefined) { const n = Math.max(0, Math.min(20, Math.round(show.part * 20))); if (k.width !== n) { if (k.width !== undefined) panel(p, "k_sfill", false, "w" + k.width); k.width = n; } panel(p, "k_sfill", true, "w" + n); } }
         const board = p.alive ? here.map(q => safely(`${q.id} board`, () => q.board?.(p))).find(Boolean) : undefined; panel(p, "k_board", !!board && !k.tour); if (board) { kitText(p, "btitle", board.title); for (let j = 0; j < 8; j++) kitText(p, "b" + j, board.lines[j]); }
@@ -52,18 +52,18 @@ function kitScreens() {
     }
 }
 function kitMenu(p, k, g, here) {
-    const page = g.help[k.page] ?? ["", ""]; kitText(p, "mtitle", g.title); kitText(p, "mgoal", g.goal); kitText(p, "mpage", `${page[0]}   ${g.help.length > 1 ? `(${k.page + 1} of ${g.help.length})` : ""}`); for (let j = 0; j < 8; j++) kitText(p, "l" + j, page[j + 1]);
+    const page = g.help[k.page] ?? ["", ""]; kitText(p, "mtitle", g.title); kitText(p, "mgoal", g.goal); kitText(p, "mpage", `${page[0]}${g.help.length > 1 ? `   ${k.page + 1}/${g.help.length}` : ""}`); for (let j = 0; j < 8; j++) kitText(p, "l" + j, page[j + 1]);
     panel(p, "kit_prev", g.help.length > 1); panel(p, "kit_next", g.help.length > 1); panel(p, "kit_tour", g.tour.length > 0); panel(p, "kit_other", true);
     for (let j = 0; j < 8; j++) { const m = g.modes[j]; panel(p, "kit_m" + j, !!m); if (m) { kitText(p, "m" + j, m.name); panel(p, "kit_m" + j, g.mode === m.id, "Chosen"); } }
     const chosen = g.modes.find(m => m.id === g.mode); kitText(p, "mabout", chosen?.about); panel(p, "k_mhead", g.modes.length > 0);
-    panel(p, "k_ohead", g.options.length > 0); for (let j = 0; j < 6; j++) { const o = g.options[j]; panel(p, "kit_o" + j, !!o); if (o) kitText(p, "o" + j, `${o.name}:  ${o.list.find(v => v[0] === g.opt[o.id])?.[1] ?? "?"}`); }
+    panel(p, "k_ohead", g.options.length > 0); for (let j = 0; j < 6; j++) { const o = g.options[j]; panel(p, "kit_o" + j, !!o); if (o) { kitText(p, "o" + j, o.name); kitText(p, "v" + j, o.list.find(v => v[0] === g.opt[o.id])?.[1] ?? "?"); } }
     for (let j = 0; j < 4; j++) { const a = g.actions[j]; panel(p, "kit_a" + j, !!a); if (a) kitText(p, "a" + j, a.name); }
     const lines = safely(`${g.id} records`, () => g.recordLines?.(p)) ?? []; panel(p, "k_rhead", lines.length > 0); for (let j = 0; j < 4; j++) kitText(p, "r" + j, lines[j]);
     kitText(p, "mfoot", isGuard(p) ? " " : "Only guards can change modes and options. Click one to ask them for it.");
 }
 function kitClick(p, id) {
     const k = kitOf(p), [, what, n] = id.match(/^kit_([a-z]+?)(\d*)$/) ?? [], j = Number(n); noise("click", p.at); if (now < (k.openAt ?? 0) + .15) return;
-    if (what === "close") return K.close(p); if (what === "q") { const a = k.ask; if (!a || a.labels[j] === undefined) return; K.close(p); return a.then(p, j); }
+    if (what === "close" || what === "leave") return K.close(p); if (what === "q") { const a = k.ask; if (!a || a.labels[j] === undefined) return; K.close(p); return a.then(p, j); }
     const g = k.menu; if (!g) return;
     if (what === "next") k.page = (k.page + 1) % g.help.length; else if (what === "prev") k.page = (k.page + g.help.length - 1) % g.help.length;
     else if (what === "tour") { K.close(p); K.startTour(p, g.tour); } else if (what === "other") { const here = K.here(p), at = here.indexOf(g); if (at >= 0 && at + 1 < here.length) K.open(p, here[at + 1]); else K.list(p); }
