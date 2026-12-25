@@ -1,0 +1,34 @@
+== entities (vmf -> cs2)
+  env_combined_light_probe_volume     0 -> 124
+  env_cubemap                       123 -> 0
+  env_particle_glow                   0 -> 2
+  env_sky                             0 -> 1
+  env_sprite                          2 -> 0
+  env_tonemap_controller              1 -> 0
+  func_detail                      1080 -> 0
+  func_dustmotes                      6 -> 0
+  info_overlay                       17 -> 0
+  light                            1039 -> 0
+  light_barn                          0 -> 3
+  light_omni2                         0 -> 1039
+  light_spot                          3 -> 0
+  post_processing_volume              0 -> 1
+  trigger_multiple                   89 -> 88
+  water_lod_control                   1 -> 0
+== names that changed
+  @tonemap                            1 -> 0
+  default_sky                         0 -> 1
+  lightning_trigger                   1 -> 0
+== connections lost
+   env_beam OnTouchedByEntity !self TurnOff x 41
+   env_beam OnTouchedByEntity !self TurnOn x 41
+   func_button OnIn discovent_filter TestActivator x 1
+   func_movelinear OnFullyOpen !self Kill x 1
+   logic_auto OnMapSpawn @tonemap SetAutoExposureMax x 1
+   logic_auto OnMapSpawn @tonemap SetAutoExposureMin x 1
+   logic_auto OnMapSpawn @tonemap SetTonemapRate x 1
+   logic_relay OnTrigger player AddOutput x 1
+   logic_script OnTimer   x 1
+   trigger_multiple OnTrigger lightning_item_template ForceSpawn x 1
+   weapon_sawedoff OnPlayerPickup rocketjump_player AddOutput x 1
+== connections new or renamed

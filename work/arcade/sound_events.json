@@ -1,0 +1,142 @@
+{
+ "arcade.woohoo_1050_10": [
+  "sounds/jb_arcade/woohoo.vsnd",
+  1050.0,
+  1.0
+ ],
+ "arcade.sandstorm_4000_6": [
+  "sounds/jb_arcade/sandstorm.vsnd",
+  4000,
+  0.6
+ ],
+ "arcade.slay_the_spire_boss_1_4000_5": [
+  "sounds/jb_arcade/slay_the_spire_boss_1.vsnd",
+  4000,
+  0.5
+ ],
+ "arcade.slay_the_spire_boss_1_4000_3": [
+  "sounds/jb_arcade/slay_the_spire_boss_1.vsnd",
+  4000,
+  0.3
+ ],
+ "arcade.lightningbolt_1536_10": [
+  "sounds/jb_arcade/lightningbolt.vsnd",
+  1536.0,
+  1.0
+ ],
+ "arcade.bell_normal_500_4": [
+  "sounds/training/bell_normal.vsnd",
+  500,
+  0.4
+ ],
+ "arcade.bastion_build_that_wall_4000_6": [
+  "sounds/jb_arcade/bastion_build_that_wall.vsnd",
+  4000,
+  0.6
+ ],
+ "arcade.daft_punk_tron_legacy_end_title_credits_4000_6": [
+  "sounds/jb_arcade/daft_punk_tron_legacy_end_title_credits.vsnd",
+  4000,
+  0.6
+ ],
+ "arcade.morrowind_theme_4000_6": [
+  "sounds/jb_arcade/morrowind_theme.vsnd",
+  4000,
+  0.6
+ ],
+ "arcade.super_mario_bros_super_show_4000_6": [
+  "sounds/jb_arcade/super_mario_bros_super_show.vsnd",
+  4000,
+  0.6
+ ],
+ "arcade.the_who_pinball_wizard_4000_6": [
+  "sounds/jb_arcade/the_who_pinball_wizard.vsnd",
+  4000,
+  0.6
+ ],
+ "arcade.necrodancer_absoluteion_4000_6": [
+  "sounds/jb_arcade/necrodancer_absoluteion.vsnd",
+  4000,
+  0.6
+ ],
+ "arcade.simpsons_4000_5": [
+  "sounds/jb_arcade/simpsons.vsnd",
+  4000,
+  0.5
+ ],
+ "arcade.worst_climbing_everest_1536_10": [
+  "sounds/jb_arcade/worst_climbing_everest.vsnd",
+  1536.0,
+  1.0
+ ],
+ "arcade.my_eyes_the_goggles_do_nothing_1536_10": [
+  "sounds/jb_arcade/my_eyes_the_goggles_do_nothing.vsnd",
+  1536.0,
+  1.0
+ ],
+ "arcade.doh1_500_10": [
+  "sounds/jb_arcade/doh1.vsnd",
+  500,
+  1.0
+ ],
+ "arcade.doh2_500_10": [
+  "sounds/jb_arcade/doh2.vsnd",
+  500,
+  1.0
+ ],
+ "arcade.doh3_500_10": [
+  "sounds/jb_arcade/doh3.vsnd",
+  500,
+  1.0
+ ],
+ "arcade.doh4_500_10": [
+  "sounds/jb_arcade/doh4.vsnd",
+  500,
+  1.0
+ ],
+ "arcade.doh5_500_10": [
+  "sounds/jb_arcade/doh5.vsnd",
+  500,
+  1.0
+ ],
+ "arcade.woohoo_1536_10": [
+  "sounds/jb_arcade/woohoo.vsnd",
+  1536.0,
+  1.0
+ ],
+ "arcade.ohyeah_1536_10": [
+  "sounds/jb_arcade/ohyeah.vsnd",
+  1536.0,
+  1.0
+ ],
+ "arcade.excellent_1536_10": [
+  "sounds/jb_arcade/excellent.vsnd",
+  1536.0,
+  1.0
+ ],
+ "arcade.haha_768_10": [
+  "sounds/jb_arcade/haha.vsnd",
+  768.0,
+  1.0
+ ],
+ "arcade.concgren_blast1_3000_10": [
+  "sounds/jb_arcade/concgren_blast1.vsnd",
+  3000.0,
+  1.0
+ ],
+ "arcade.zap1_1875_10": [
+  "sounds/jb_arcade/zap1.vsnd",
+  1875.0,
+  1.0
+ ],
+ "arcade.timer_bell_500_4": [
+  "sounds/training/timer_bell.vsnd",
+  500,
+  0.4
+ ],
+ "arcade.crypt_of_the_necrodancer_styx_and_stones_4000_10": [
+  "sounds/jb_arcade/crypt_of_the_necrodancer_styx_and_stones.vsnd",
+  4000,
+  1.0
+ ]
+}

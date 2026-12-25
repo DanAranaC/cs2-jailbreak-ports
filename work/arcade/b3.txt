@@ -1,0 +1,80 @@
+docs/1-port-pipeline.md:8:- [ ] Read `entities.txt` and write down **every minigame and its logic** before touching anything: buttons, timers, `logic_case`, templates, triggers, `game_player_equip`, `point_servercommand`, ambient sounds. This list becomes the 
+docs/1-port-pipeline.md:16:- it must start with `versioninfo` and `viewsettings` blocks (import 1 failed without them)
+docs/1-port-pipeline.md:44:1. gameplay: cells, doors, buttons, teleports, armory, minigames
+docs/2-problems-and-fixes.md:15:| `ambient_generic` | dropped, but **button connections to it survive** with input `PlaySound` | add a `point_soundevent` with the same name and change the input to `StartSound` (`StopSound` is the same) |
+docs/2-problems-and-fixes.md:17:| some button connections | lost on armory buttons | compare with the .vmf and add them again **[confirmed]** |
+docs/2-problems-and-fixes.md:18:| CS:GO sound names (`DoorSound.DefaultMove`, `Buttons.snd9`) | silent | define the same names in `soundevents_addon.vsndevts` **[confirmed]** |
+docs/3-vmap-editing.md:12:    if cls(E, e) == "func_button" and max(abs(a - b) for a, b in zip(origin(e), (-484, -1196, 126))) < 2:
+docs/3-vmap-editing.md:13:        setp(E, e, "use_sound", "Buttons.snd9"); n += 1
+docs/4-scripting.md:7:## Button or trigger to script
+docs/4-scripting.md:8:Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInput` > parameter `give_ak47`. In the script: `Instance.OnScriptInput("give_ak47", ({ activator }) => ...)`.
+projects/electric_revamp/NOTES.md:21:- 42 disco lights run by the script through buttons `show_button` / `show_button_off`
+projects/electric_revamp/NOTES.md:22:- DJ buttons left to right: `ljudb1` to `ljudb4` play `song1` to `song4`, with screens `materials\electric_revamp\jbsongN_color.tga`. Songs: `sounds\disco\songN.mp3`
+projects/electric_revamp/NOTES.md:23:- hinged doors: `metal_door_001` = metal sounds, all others = wooden sounds. Visible wall buttons use `Buttons.snd9`; 8 hidden triggers stay silent on purpose
+== cfg
+docs/1-port-pipeline.md:3:Worked end to end for `ba_jail_electric_revamp_f3` on 2026-12-23/24. Times are from João's PC (RTX 3060).
+docs/1-port-pipeline.md:59:- check whether `sv_airaccelerate` and the tick rules on his server match what the ramps were made for
+docs/5-lighting-and-builds.md:34:`sv_cheats 1; cl_drawhud 0; r_drawviewmodel 0`. The console still opens with the HUD hidden.
+projects/arcade/NOTES.md:32:Server settings of the map: `sv_airaccelerate 300`, round time 10, freeze time 3, start money 10000, `mp_solid_teammates 0`, `sv_disable_immunity_alpha 1`.
+projects/electric_revamp/NOTES.md:1:# ba_jail_electric_revamp_f3
+projects/electric_revamp/NOTES.md:12:- `snapshot\`: final map source files. **This copy (PC joao-victor) is incomplete:** `ba_jail_electric_revamp_f3.vmap` (the main file) and `..._nav_prefab.vmap` exist only on PC felipe, in the same folder. Copy them from th
+projects/electric_revamp/NOTES.md:31:On PC joao-victor start the map with `map_workshop jail_electric_revamp ba_jail_electric_revamp_f3`; plain `map` says invalid.
+== orig
+117:    OnMultiNewMap > servercommand | Command | sm_cvar sv_disable_immunity_alpha 1 | 1 | -1
+118:    OnMultiNewMap > servercommand | Command | sv_disable_immunity_alpha 1 | 0.5 | -1
+1578:[trigger_multiple] colors_jump_trigger @1424 1632 -392 wait=1 StartDisabled=1 spawnflags=4097
+2308:[weapon_sawedoff] rocket_jump_gun @2389.99 1425.25 -481.988 
+2309:    OnPlayerPickup > rocketjump_measure | SetMeasureTarget | rocketjump_player | 0.2 | -1
+2310:    OnPlayerPickup > !activator | AddOutput | targetname rocketjump_player | 0.1 | -1
+2311:    OnPlayerPickup > rocketjump_ui | Activate |  | 0.1 | -1
+2312:    OnPlayerPickup > rocketjump_script | RunScriptCode | SetRocketJumper() | 0 | -1
+2313:    OnPlayerPickup > rocketjump_player | AddOutput | targetname default | 0 | -1
+2314:    OnPlayerPickup > rocketjump_ui | Deactivate |  | 0 | -1
+2315:[env_entity_maker] rocketjump_entity_maker @2400 1424 -480 EntityTemplate=rocketjump_template
+2316:[logic_measure_movement] rocketjump_measure @2483.22 1410.72 -499.72 
+2317:[prop_dynamic_override] rocketjump_origin @2483.22 1410.72 -483.107 
+2318:[logic_script] rocketjump_script @2483.22 1442.72 -504 vscripts=rocketjump.nut
+2319:[ambient_generic] rocketjump_sound @2400 1425 -478 spawnflags=48 message=jb_arcade/woohoo.mp3 health=10
+2320:[info_target] rocketjump_target @2483.22 1410.72 -483.72 
+2321:[point_template] rocketjump_template @2400 1424 -477 Template02=rocketjump_targetname_trigger Template01=rocket_jump_gun spawnflags=2
+2322:[game_ui] rocketjump_ui @2482.96 1458.72 -503.078 
+2323:    PressedAttack > rocketjump_script | RunScriptCode | RocketJump() | 0 | -1
+2528:[point_servercommand] servercommand @2240 16 -504 
+2642:[trigger_teleport] strafe_jump_fail_teleport @1408 -928 -16039.5 target=sj_tp_dest spawnflags=4097
+work/arcade/pak/scripts/vscripts/cell_instructions.nut:36:NOJUMP_AREA_MIN <- Vector(-960.0, 160.0, 0.0);
+work/arcade/pak/scripts/vscripts/cell_instructions.nut:37:NOJUMP_AREA_MAX <- Vector(-572.0, 512.0, 0.0);
+work/arcade/pak/scripts/vscripts/cell_instructions.nut:42:LONGJUMP_AREA_MIN <- Vector(452.0, 508.0, 0.0);
+work/arcade/pak/scripts/vscripts/cell_instructions.nut:43:LONGJUMP_AREA_MAX <- Vector(960.0, 2048.0, 0.0);
+work/arcade/pak/scripts/vscripts/cell_instructions.nut:45:AREA_MIN<-[STRAFE_AREA_MIN, CLIMB_AREA_MIN, ICE_CLIMB_AREA_MIN, WATER_RACE_AREA_MIN, SURF_AREA_MIN, NOJUMP_AREA_MIN, LASERS_AREA_MIN, BHOP_ARE
+work/arcade/pak/scripts/vscripts/cell_instructions.nut:46:AREA_MAX<-[STRAFE_AREA_MAX, CLIMB_AREA_MAX, ICE_CLIMB_AREA_MAX, WATER_RACE_AREA_MAX, SURF_AREA_MAX, NOJUMP_AREA_MAX, LASERS_AREA_MAX, BHOP_ARE
+work/arcade/pak/scripts/vscripts/colors.nut:18:const PLAYER_JUMP_HEIGHT = 64.0;
+work/arcade/pak/scripts/vscripts/colors.nut:810:		EntFire("colors_jump_trigger", "Enable", "0.0", 0.0, null);
+work/arcade/pak/scripts/vscripts/colors.nut:813:		EntFire("colors_jump_trigger", "Disable", "0.0", 0.0, null);
+work/arcade/pak/scripts/vscripts/colors.nut:896:	local zMin = GAME_MIN.z + PLAYER_JUMP_HEIGHT + 1.0;
+work/arcade/pak/maps/cfg/jb_arcade_b6.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_armsrace.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_casual.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_competitive.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_competitive2v2.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_competitive2v2_offline.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_competitive_offline.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_competitive_short.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_competitive_tmm.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_cooperative.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_coopmission.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_custom.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_deathmatch.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_deathmatch_short.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_deathmatch_tmm.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_demolition.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_dm_freeforall.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_new_user_training.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_retakecasual.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_rush.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_rush_offline.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_teamdeathmatch.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamemode_workshop.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/gamestate_integration_logitech.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/perftest.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/server.cfg
+/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/server_default.cfg

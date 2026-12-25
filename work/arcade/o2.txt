@@ -1,0 +1,34 @@
+ok   left knife shoots forward 
+ok   right knife lobs 
+ok   holding A curves left 
+ok   E pops the ball up 
+ok   E can be repeated about every 0.28 s 
+ok   running dribbles 
+ok   CTRL stops the ball 
+ok   header 
+ok   too far away does nothing 
+ok   goal resets the ball even if sounds and texts fail 
+ok   trampoline 
+ok   bed heals 
+ok   weapon cooldown 
+ok   random spawn and knife 
+ok   disco lights two colors 
+ok   new round turns the disco off 
+ok   OnActivate restarts the main loop 
+ok   OnRoundStart restarts the main loop 
+ok   OnPlayerJump restarts the main loop 
+ok   soccer_door pushes the player out before touching 
+ok   armory_door pushes the player out before touching 
+ok   disco_door pushes the player out before touching 
+ok   open pool door leaves the player alone 
+ok   closing pool door moves the player out 
+ok   open pool door leaves the player alone 
+ok   closing pool door moves the player out 
+ok   open pool door leaves the player alone 
+ok   closing pool door moves the player out 
+ok   standing against the closed pool door is fine 
+ok   walking over it while it opens is fine 
+ok   pool door never hurts 
+ok   other damage still works 
+ok   no script errors 
+all passed

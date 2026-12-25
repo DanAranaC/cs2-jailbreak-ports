@@ -1,0 +1,155 @@
+streams [0, 3, 4, 5, 6, 7, 10, 13, 14, 15, 21, 22, 24]
+thread 22772 code 0xc00000fd at 0x7ffabc475ca3 server.dll+0xd05ca3 params ['0x1', '0xa52d211fb8']
+{'rax': '0x0', 'rcx': '0x22e98777400', 'rdx': '0x22e3b165b48', 'rbx': '0x22e98777400', 'rsp': '0xa52d211fc0', 'rbp': '0x7d2', 'rsi': '0x22e8f22a500', 'rdi': '0x22e3b165b48', 'r8': '0x22e8f22dc00', 'r9': '0x22dda000000', 'r10': '0x22dda9d8e60', 'r11': '0x878', 'r12': '0x0', 'r13': '0x22ed44d4578', 'r14': '0x22eaaa7f000', 'r15': '0x22e8f22dc00', 'rip': '0x7ffabc475ca3'}
+memory ranges 1745 6238263
+== stack
+0x000d8 server.dll+0xd05cb8
+0x001b8 server.dll+0xd05cb8
+0x00298 server.dll+0xd05cb8
+0x00378 server.dll+0xd05cb8
+0x00458 server.dll+0xd05cb8
+0x00538 server.dll+0xd05cb8
+0x00618 server.dll+0xd05cb8
+0x006f8 server.dll+0xd05cb8
+0x007d8 server.dll+0xd05cb8
+0x008b8 server.dll+0xd05cb8
+0x00998 server.dll+0xd05cb8
+0x00a78 server.dll+0xd05cb8
+0x00b58 server.dll+0xd05cb8
+0x00c38 server.dll+0xd05cb8
+0x00d18 server.dll+0xd05cb8
+0x00df8 server.dll+0xd05cb8
+0x00ed8 server.dll+0xd05cb8
+0x00fb8 server.dll+0xd05cb8
+0x01098 server.dll+0xd05cb8
+0x01178 server.dll+0xd05cb8
+0x01258 server.dll+0xd05cb8
+0x01338 server.dll+0xd05cb8
+0x01418 server.dll+0xd05cb8
+0x014f8 server.dll+0xd05cb8
+0x015d8 server.dll+0xd05cb8
+0x016b8 server.dll+0xd05cb8
+0x01798 server.dll+0xd05cb8
+0x01878 server.dll+0xd05cb8
+0x01958 server.dll+0xd05cb8
+0x01a38 server.dll+0xd05cb8
+0x01b18 server.dll+0xd05cb8
+0x01bf8 server.dll+0xd05cb8
+0x01cd8 server.dll+0xd05cb8
+0x01db8 server.dll+0xd05cb8
+0x01e98 server.dll+0xd05cb8
+0x01f78 server.dll+0xd05cb8
+0x02058 server.dll+0xd05cb8
+0x02138 server.dll+0xd05cb8
+0x02218 server.dll+0xd05cb8
+0x022f8 server.dll+0xd05cb8
+0x023d8 server.dll+0xd05cb8
+0x024b8 server.dll+0xd05cb8
+0x02598 server.dll+0xd05cb8
+0x02678 server.dll+0xd05cb8
+0x02758 server.dll+0xd05cb8
+0x02838 server.dll+0xd05cb8
+0x02918 server.dll+0xd05cb8
+0x029f8 server.dll+0xd05cb8
+0x02ad8 server.dll+0xd05cb8
+0x02bb8 server.dll+0xd05cb8
+0x02c98 server.dll+0xd05cb8
+0x02d78 server.dll+0xd05cb8
+0x02e58 server.dll+0xd05cb8
+0x02f38 server.dll+0xd05cb8
+0x03018 server.dll+0xd05cb8
+0x030f8 server.dll+0xd05cb8
+0x031d8 server.dll+0xd05cb8
+0x032b8 server.dll+0xd05cb8
+0x03398 server.dll+0xd05cb8
+0x03478 server.dll+0xd05cb8
+0x03558 server.dll+0xd05cb8
+0x03638 server.dll+0xd05cb8
+0x03718 server.dll+0xd05cb8
+0x037f8 server.dll+0xd05cb8
+0x038d8 server.dll+0xd05cb8
+0x039b8 server.dll+0xd05cb8
+0x03a98 server.dll+0xd05cb8
+0x03b78 server.dll+0xd05cb8
+0x03c58 server.dll+0xd05cb8
+0x03d38 server.dll+0xd05cb8
+comment 10 Crash
+Uptime( 1463.721883 )
+Total frames( 47216 )
+Curtime( 1.281250 )
+Realtime( 0.000000 )
+Current Map: 'jb_arcade_b6'
+Addons: jail_arcade
+VPK overrides: 
+SpawnCount: 4
+Command Line: "cs2.exe" -addon jail_arcade -tools -steam -retail -gpuraytracing
+Launch path: C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe
+Build: 10955 (revision 11349698)
+OS: Windows 10 Home (Build: 26300) (UBR: 10253) (Limited User)
+OS type: Windows 11 (21)
+Windows Game DVR: ENABLED
+Windows Game Mode: not active
+App UI Language: brazilian, convar brazilian, localization brazilian
+Windows user default LCID: 0x0416
+Misc: rate 786432 update 64 latency 0 msec
+Net: loopback:1
+Time: Thu Dec 24 04:40:00 2026
+Engine thread pool: 7 thread(s)
+
+Render system:  Vulkan
+Driver Name:  NVIDIA GeForce RTX 4050 Laptop GPU
+Driver Version: 621.47.0.0
+VendorId / DeviceId:  0x10de / 0x28a1
+SubSystem / Rev:  0x0 / 0x0
+DXLevel:  120
+Texture memory:  5,402,263,552
+GPU memory (use / budget): 3,536,306,176 / 5,402,263,552
+Vid:  Desktop-friendly Fullscreen, render at 1920 x 1200, display at 1920 x 1200, refresh rate 0.00Hz (144Hz desktop)
+Version:17, cpu_level:3, gpu_mem_level:3, gpu_level:3, knowndevice:0, recommendedwidth:0, 
+recommendedheight:0, refreshrate_numerator:0, refreshrate_denominator:0, fullscreen:0, 
+coop_fullscreen:1, nowindowborder:1, mat_vsync:1, fullscreen_min_on_focus_loss:0, 
+high_dpi:0, defaultres:1920, defaultresheight:1200, Autoconfig:2, shaderquality:1, 
+r_texturefilteringquality:3, msaa_samples:4, r_csgo_cmaa_enable:0, videocfg_shadow_quality:2, 
+videocfg_dynamic_shadows:1, videocfg_texture_detail:2, videocfg_particle_detail:2, 
+videocfg_ao_detail:2, videocfg_parallax_detail:1, videocfg_hdr_detail:-1, videocfg_fsr_detail:0, 
+monitor_index:0, r_low_latency:1, aspectratiomode:2, 
+Current commit charge: 15161.88 MiB
+Peak commit charge: 16267.47 MiB
+
+System Memory:
+Memory load: 91%
+Total physical memory: 15979.71 MiB
+Free physical memory: 1375.42 MiB
+Total page file: 38086.60 MiB
+Free page file: 6329.38 MiB
+
+Startup HasInsufficientPagefile() detection: false
+Startup HasLowAvailableVirtualMemory() detection: false
+
+ConVars (non-default):
+
+                                               var                            value                          default
+                                snd_mute_losefocus                            false                             true
+                                thread_pool_option                                3                               -1
+                          engine_rendersystem_used                -vulkan (from CL)                                 
+                          engine_rendersystem_init                          -vulkan                                 
+                  engine_rendersystem_shader_model                              120                                0
+                     engine_platform_name_extended                             pc64                                 
+                                     engine_ostype                       Windows 11                                 
+                          engine_cpu_info_extended 12 CPUs (8 cores - 4P/4E), Frequ                                 
+                                       cl_language                        brazilian                          english
+                  engine_frametime_warnings_enable                            false                             true
+                                          tv_delay                              105                              120
+                                        con_enable                             true                            false
+                                          hostname                         Presente                                 
+                                         developer                                1                                0
+                                              name                         Presente                          unnamed
+                                   cl_cq_min_queue                                2                                0
+                        cl_jitter_bad_threshold_up                            41.25                               20
+                                         sv_cheats                             true                            false
+                         r_texturefilteringquality                                3                                1
+                               r_texture_pool_size                             4128                             1600
+                   r_texture_stream_max_resolution                             8192                       2147483647
+                                            hostip                      -1062731282                                0
+                       r_particle_max_detail_level                                2                                3
+ 

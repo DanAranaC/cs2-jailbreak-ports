@@ -1,0 +1,81 @@
+# CS2 Jailbreak map ports
+
+Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**. Minigames must really work. Automatic ports that look fine but play badly are exactly what João wants to avoid. Later he may build his own map.
+
+## Read this first
+| When | File |
+|---|---|
+| Starting a new map | `docs/1-port-pipeline.md` |
+| Something looks, sounds or behaves wrong | `docs/2-problems-and-fixes.md` |
+| Editing `.vmap` files with code | `docs/3-vmap-editing.md` |
+| Minigames, armory, sounds, map logic | `docs/4-scripting.md` |
+| Lighting, reflections, builds, publishing | `docs/5-lighting-and-builds.md` |
+| Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
+| Working on Arcade (port in progress) | `projects/arcade/NOTES.md` |
+
+## Two PCs: check which one this is first
+Run `hostname`, or look for `CS2\content\csgo_addons\jail_electric_revamp`.
+
+| | PC "felipe" (where the port was made) | PC "joao-victor" |
+|---|---|---|
+| This project | `C:\Joao\Programação\cs2-jailbreak-ports` | same path |
+| CS2 | installed, with Workshop Tools | installed, with Workshop Tools |
+| Addon `jail_electric_revamp` | yes, the full source | **partial**: complete compiled map, but only some source files (see below) |
+| Import files and clean backup | `C:\Users\joaoc\Downloads\jail_port` | no |
+| Original .bsp and BSPSource | `C:\Users\joaoc\Downloads` | no |
+
+The project is in a **private** GitHub repo: `JoaoVictor-C/cs2-jailbreak-ports` (since 2026-12-25). `git pull` before working, commit and push after. Keep it private: Electric Revamp may not be published and parts come from other authors.
+**Not in the repo** (see `.gitignore`): original maps and unpacked content (`work/<map>/bsp`, `pak`, `source` ...), songs, and the CS2 addon folders. Those stay on the PC where the map is made, so work on one map on one PC only.
+
+**On joao-victor**, the addon was unpacked on 2026-12-24 from the installed Workshop copy (`steamapps\workshop\content\730\3862083975`), so it can be played. Source exists only for: the script, sound events, the football model and five map prefabs. Script, sound and football changes work here. **Map edits do not:** the main `.vmap`, the nav prefab and the material and model sources are missing, so a map build would fail or overwrite the good map. Compiled files can be decompiled with Source 2 Viewer CLI (ValveResourceFormat); that is how the football source was recovered.
+
+## Paths (same Steam location on both PCs)
+- CS2: `C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive` (called `CS2` below)
+- Addon source: `CS2\content\csgo_addons\<addon>` | compiled: `CS2\game\csgo_addons\<addon>`
+- Script API: `CS2\content\csgo_addons\jail_electric_revamp\maps\scripts\point_script.d.ts`. Check it before using any function.
+- Entity definitions (keys, inputs, outputs): `CS2\game\core\*.fgd` and `CS2\game\csgo\csgo.fgd` (csgo overrides core)
+
+## Rules
+1. **Never run the importer again on an addon that was edited.** It overwrites everything.
+2. **Before changing a `.vmap`, ask João to close the map in Hammer without saving.** Hammer holds its own copy and saving it erases your edit. After the edit he reopens the map and builds.
+3. Back up a file before its first edit, then validate it (`tools/vmap.py check`) and run `sim/run.mjs` for script changes.
+4. Do not edit Valve's files. Work only inside the addon folder.
+5. Look things up instead of guessing: fgd files for entities, `point_script.d.ts` for the script, `tools/vpk.py ls` for sounds that exist in CS2. Wrong guesses cost João a build each time.
+6. Say clearly what was tested and what only the game can show. Do not claim that something looks, sounds or feels right.
+7. Credit original authors. Check the license before anything is published (Electric Revamp may NOT be published, see its notes).
+8. Do not download or supply copyrighted music. João provides the files, this project only wires them up.
+
+## Working with João
+- He builds in Hammer, plays, and reports with screenshots. The AI edits files. Short rounds, several fixes per build.
+- Tell him every time **whether a build is needed** and which preset, then list 3 or 4 things to check.
+- Simple English (he is Brazilian, Portuguese is fine too). He is new to Hammer: name the exact button or preset.
+- He knows how the original maps felt. When he says "the old one did X", believe him and look again: he was right about the door sounds.
+- He likes fun extras (kick-ups by spamming E stayed in), as long as the original gameplay is kept.
+
+## What needs what
+| Changed | Needed |
+|---|---|
+| script `.js`, `.vsndevts`, `.vmat`, texture | nothing: recompiles when saved while Workshop Tools are open. Then `mp_restartgame 1` |
+| mp3 / wav | convert with `resourcecompiler` (`templates/COMPILE_SOUNDS.bat`) |
+| entity keyvalues or connections | F9 > **Only Entities** |
+| geometry, static lights, probe volumes | full build with lighting, plus "Build cubemaps on load" |
+
+## Commands
+```
+python tools/vmap.py info|check|ents|meshes FILE        look inside a prefab
+python tools/compare.py MAP.vmf PREFAB_FOLDER           what did the importer lose?
+python tools/check_io.py PREFAB_FOLDER                  connections and entities that CS2 can not run
+python tools/bsp_info.py MAP.bsp OUT_FOLDER             entities and packed files of the original
+python tools/light_report.py ENV.vmap CUBEMAPS.vmap     lamps too close to walls or without a volume (needs numpy)
+python tools/vpk.py ls FILE TEXT                        find sounds, check a compiled map
+python tools/selftest.py PREFAB_FOLDER                  after changing vmap.py
+bash sim/all.sh                                         all script tests side by side (under a minute)
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/cs2_windows.ps1     is a map open in Hammer?
+node sim/run.mjs [SCRIPT.js]                            simulated match for jail_electric.js
+node sim/arcade.test.mjs                                simulated match for jail_arcade.js
+node sim/arcade2.test.mjs                               second match: panels, dodge course, Tapper, disco
+node sim/arcade3.test.mjs                               third match: agar.io, Tron, Spelling Bee, surf times, secrets, help cards
+node sim/arcade4.test.mjs                               fourth match: button pictures, dropper, low gravity, words, typing, tutorial pages
+node sim/arcade5.test.mjs                               fifth match: winner steps, auto bhop, cell games and rewards, secrets
+```
+Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's importer only: do not use it for these tools.

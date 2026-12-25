@@ -1,0 +1,68 @@
+# Problems and fixes
+
+Marks: **[confirmed]** João saw the fix working in game. **[likely]** applied, no complaint afterwards, but not checked by itself. **[unknown]** open.
+
+## The importer drops or breaks
+| Original | In CS2 | Fix |
+|---|---|---|
+| `game_player_equip` armory | does nothing useful | trigger output > script input `give_<weapon>` **[confirmed]** |
+| `point_template`, `point_servercommand` | logic lost | do it in the script (ball respawn, round rules) |
+| `trigger_hurt` with negative damage (healing) | does not heal | script checks boxes over the beds **[confirmed]** |
+| Triggers thinner than about 4 units (build log: "Flat Hull") | nobody touches them, e.g. no teleport below a surf | make them thicker, downward for floors (Arcade build3, not seen in game yet) |
+| `trigger_hurt` damage from CS:GO | the number is per second, CS:GO dealt half of it per hit | script: use half the number per hit (Arcade build3, not seen in game yet) |
+| `trigger_teleport` input `SetRemoteDestination` | input does not exist | teleport in the script (Arcade build3, not seen in game yet) |
+| Animated props turned by 90 or 180 degrees | idle pose and bind pose differ | compare both poses, turn the prop (Arcade build3, not seen in game yet) |
+| `trigger_push` trampolines | wrong strength | script sets the upward speed **[confirmed]** |
+| `func_illusionary` | dropped or turned into `func_brush` | world mesh with `physicsType` = `none` **[confirmed]** |
+| `func_areaportal` | dropped | not needed |
+| `point_spotlight` | dropped | only decoration, 10 were left out |
+| `ambient_generic` | dropped, but **button connections to it survive** with input `PlaySound` | add a `point_soundevent` with the same name and change the input to `StartSound` (`StopSound` is the same) |
+| `light_spot` | becomes `light_barn` with inputs TurnOn / TurnOff | CS2 lights use **`Enable` / `Disable`** |
+| some button connections | lost on armory buttons | compare with the .vmf and add them again **[confirmed]** |
+| CS:GO sound names (`DoorSound.DefaultMove`, `Buttons.snd9`) | silent | define the same names in `soundevents_addon.vsndevts` **[confirmed]** |
+| decals that CS2 does not have | errors in the log | remove those overlays |
+| Signs and posters are missing | the importer drops every face with displacement data, also flat ones | find `dispinfo` in the original .vmf and add thin boxes (`fix_playtest3.py`, Arcade build4, not seen in game yet) |
+| `point_worldtext` is upside down | wrong roll | roll +90 with the same yaw; the text grows up from its origin (Arcade build4, not seen in game yet) |
+| An animated picture shows all frames at once | CS2 has no animated texture like the old one | one skin per frame on a small model, script sends the input `Skin` (Arcade build4, not seen in game yet) |
+
+## Geometry
+- **Stray copies at the origin (0,0,0):** the import created 34 small duplicate meshes around the origin ("random door in the middle of nowhere"). Delete world meshes that are centred on the origin. **[confirmed]** On Arcade there were 102, and many were NOT centred on the origin (one was a big invisible floor). They sit in one block near the end of the world's child list. Compare each with the original solids, see `work/arcade/helpers/stray_all.py`.
+- **Buildings visible above walls:** CS:GO sky brushes hid what was behind them. CS2 sky brushes do not. Close the view with a wall (`add_box`) or remove the visible parts. Look at faces with `toolsskybox`: they show where something was being hidden. **[confirmed]**
+- **Secret panels with a different color:** `func_brush` is lit by probes, the wall by the lightmap. `lightmapstatic` does not solve it. Turn walk-through panels into world meshes with `physicsType` `none` and `visexclude` on. **[confirmed]** A moving door must stay an entity: give it a small, fine probe volume.
+- **Light leaking through a closed secret door:** set `lightmapstatic` = `1` on the door so it blocks light in the bake. **[likely]**
+
+## Materials
+- **Mirror-like ceilings and floors:** the importer writes roughness textures of about 12/255 for materials that had no reflections. Replace with a constant, e.g. `"TextureLayer1Roughness" "[0.700000 0.700000 0.700000 1.000000]"` (models: `"TextureRoughness"`). Search all `.vmat` for low roughness before the first lighting build. **[confirmed]**
+- **Broken glass or water:** use CS2 materials: `materials/ar_baggage/baggage_glass_clear_01.vmat`, `materials/liquids/nuke_water.vmat`. Entity `func_water_analog` > `func_water`. **[confirmed]**
+- Rename an imported sky `.vmat` that breaks, so CS2's own sky is used.
+
+## Models
+- **Props turned 90 degrees:** skinned CS:GO models import with the bind pose turned by -90 yaw. Animated props (`prop_door_rotating`, `prop_dynamic`) correct themselves, `prop_static` and `prop_physics` do not: add **+90 yaw** (mattresses, Kirby). Leave doors alone. **[confirmed]**
+- **Prop is not solid:** hull names containing `-` or `.` break the physics file. Rename them in the `.dmx` and `.vmdl`. If hulls are lost, build one from the render mesh. **[confirmed]** (fountain, Kirby)
+- `prop_ragdoll` toys: remove the joints, use one hull and `prop_physics_override` with a small mass.
+- Models that fail to compile were fixed by: adding names to `BodyGroupChoice`, removing missing break pieces, fixing skin lists.
+- **Breakable vent shows ERROR pieces:** point the break list to CS2 gibs, e.g. `models/de_cache_s2/newvent/newvent_gib_0N.vmdl`.
+- `w_` weapon models have their origin 35 to 45 units away from the gun. Compute the centre from the mesh when placing them as display.
+- **Ball too heavy:** mass 55 > 3 plus damping. **[confirmed]**
+
+## Doors
+- **A rolling door traps the player:** `func_door` reverses when it touches someone, forever. The script pushes the player out before contact (`updateGates` in `jail_electric.js`).
+- Hinged doors take sounds from `soundmoveoverride`, `soundopenoverride`, `soundcloseoverride`. **There are several door models that look alike:** find the exact one by position before changing "the white door".
+
+## Harmless messages
+`scripts/detail_prop_types.vdata_c` not found: CS2 does not ship it.
+
+## Mistakes made here, do not repeat
+- Said a sound never existed in the original. It did: engine defaults do not appear in the map file.
+- Explained the black knife as "a reflection from another room". In fact no reflections had been baked. **Check the compiled .vpk before explaining.**
+- Fixed the wrong door model because the photo was matched by looks, not by position.
+- Used a CS:GO input name (`TurnOn`) on a CS2 light. Read the fgd.
+
+## Game crashes right after the map loads
+Seen on Arcade: an imported `env_beam` made `server.dll` call itself forever. Remove every class that `tools/check_io.py` marks as excluded **before the first load**. The crash file is `CS2\game\bin\win64\cs2_*_crash.mdmp`; read it with `python -I work/arcade/helpers/dump.py FILE`.
+
+## A picture on a brush does not show, or shows on the wrong side (Arcade, 2026-12-24)
+Cause: the mesh has the same material twice in its `materials` list. The compiler merges doubles and the face numbers shift. Fix: remove the doubles and renumber `faceData.materialindex` (see the first block of `work/arcade/helpers/fix_playtest5.py`). Seen in the compiled model, not in Hammer.
+
+## All lamps equally bright after the import (Arcade, 2026-12-24)
+Cause: the importer wrote 1000 lumens (or less for the strongest lamps) instead of the old `_light` value. Fix: match lamps by position with the original `.vmf`, see `work/arcade/helpers/fix_lighting.py`.
