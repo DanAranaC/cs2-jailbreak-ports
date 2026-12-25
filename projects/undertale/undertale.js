@@ -13,6 +13,35 @@ const PLACES = {                 // !go <name>: for testing alone
     strafe: [-3716, 2990, 240, 180], backwards: [-3073, 4329, 4, 92], spleef: [1440, 4400, 240, 0], arena: [864, 5528, 240, 90], square: [700, 2850, 240, 270], volley: [720, 2850, 240, 270], paint: [884, 4255, 240, 270], rope: [-20, 2500, 4, 180], piano: [2740, -1036, 4, 0],
     climb: [820, -140, 240, 180], decathlon: [840, 1480, 4, 180], basket: [472, -144, 240, 0], disco: [-2560, -1536, 4, 180], credits: [2700, 500, 4, 0], secretdodge: [4550, 3226, -348, 270],
 };
+const SECRETS = {                // !go <name> too, with a hint. The name of the player stays, some secrets need it
+    rocket: [-2000, 4328, 108, 26, "press the hidden button 5 times as T, then !go phrase or !go rocket2"],
+    phrase: [-1842, 4306, 109, 40, "after 5 presses at !go rocket, write: notice me senpai thorgot"],
+    rocket2: [505, 864, 2, 180, "after !go rocket: look up, jump and press E. Then !go rocket3"],
+    rocket3: [-872, 1656, 105, 76, "after !go rocket2: jump against the wall on the left. The gun is at !go phrase"],
+    vampire: [-3998, 570, 1, 270, "after !open, write: the blood is the life"],
+    longjump: [2721, 560, 1, 0, "take the pistols, then jump"],
+    confetti: [2778, -650, 4, 80, "walk over the 6 stones in order, quickly. A door opens"],
+    halo: [2862, 4410, -1750, 0, "you fall through the item, it throws grenades"],
+    pianogun: [2352, -1420, 513, 270, "hold crouch, press E on the button. The gun is at !go piano"],
+    fiveseven: [-2560, 2380, 1, 90, "press E on the button in front, then !go fiveseven2 in 18 seconds"],
+    fiveseven2: [-2476, 3651, 81, 180, "jump forward"],
+    cz: [-664, -1568, 2, 0, "look up, jump and press E on the wall. Then !go cz2"],
+    cz2: [-3047, -1584, 258, 117, "after !go cz: press E on the button on the wall"],
+    temmie: [1487.5, 4360, 400, 0, "you fall past Temmie"],
+    ventgun: [2250, 873, 321, 26, "press E on the button, wait 30 seconds, then !go ventgun2"],
+    ventgun2: [544, 1392, 515, 309, "walk forward, only from 30 to 45 seconds after the button"],
+    deagle: [-57, 2960, 153, 270, "walk forward"],
+    fire: [960, 4040, 507, 10, "press E on the wall, then walk forward in 5 seconds"],
+    scout: [805, 582, 1362, 72, "the scout hangs here"], pistol: [463, -2542, 355, 27, "the pistol hangs here"], glock: [-972, 1538, 513, 63, "the glock hangs here"], taser: [-1278, 297, 215, 90, "you fall through the taser"], taser2: [2799, 304, 295, 0, "the taser is close"],
+    health1: [-3743, 2887, 237, 135, "press E on the button above"], health2: [960, 4040, 507, 10, "press E on the wall"], health3: [1889, 1744, 32, 332, "press E on the button"], health4: [2784, 384, 481, 314, "press E on the button, the climb vent opens too"],
+    corner: [4580, 3150, -350, 320, "press F to inspect your weapon"],
+    cheese: [-1772, 1152, 113, 90, "press F, then !go mouse"], mouse: [-454, 1510, 1, 90, "after !go cheese: press E on the mouse hole"],
+    dog: [22, 2176, 1, 0, "stand until it barks, wait 9 seconds, press F 3 times"], flower: [2340, -531, 1, 0, "walk into the flower"], trash: [-1528, 1504, 237, 38, "press E on the button above"],
+    sans: [-1857, 2644, 1, 53, "nice: stand here 5 seconds. Bad: hit 30 times"], flowey: [411, 1264, 1, 22, "nice: stand here 5 seconds. Bad: hit 20 times"], dummy: [-288, 1590, 237, 24, "nice: stand close 5 seconds. Bad: hit 20 times"],
+    mettaton: [-2106, -1584, 2, 22, "after Mettaton talked: disco button 4 drops the item here"], route: [-2184, 1032, 4, 11, "the item of the route appears here"],
+    ventclimb: [-3897, 574, 1, 270, "press E on the vent"], ventroulette: [-4042, 1473, 79, 108, "press E on the vent"], ventdisco: [-3848, 529, 1, 297, "after !open: press E on the vent door. Lasers inside"], ventstrafe: [-3848, 1519, 1, 63, "after !open: press E on the vent door"],
+    paneldisco: [-3109, -1088, 177, 0, "break the panel, then press E on the door"], panelstrafe: [-3752, 2299, 236, 76, "break the panel, then press E on the door"], hole1: [752, 2630, 240, 270, "break the floor in front"], hole2: [-3744, 3560, 4, 90, "break the floor in front"], hole3: [2256, 1150, 4, 90, "break the floor in front"],
+};
 
 // ---------------------------------------------------------------- small helpers
 const reported = new Set(), RAD = Math.PI / 180;
@@ -658,6 +687,7 @@ function runNades() {
 function explode(g) { for (const e of [...BREAKABLE, ...PROPS]) { if (!e.exists || !e.on) continue; const at = e.brush ? middle(e) : e.o, far = len(sub(at, g.at)); if (far < 350) damageThing(e, 99 * (1 - far / 350), g.by); } }
 
 // ---------------------------------------------------------------- weapons, and things that players wear
+const CAGES = ENTS.filter(e => e?.c === "func_breakable" && e.name.endsWith("_model_cage"));
 const isItem = e => e.c === "weapon_c4";    // in the original a bomb with a model on it. Here: walk over it as T to wear it
 const CLASS_NOW = { weapon_tagrenade: undefined };
 function makeWeapon(e) {
@@ -680,6 +710,7 @@ function runItems() {
     for (const e of WEAPONS) {
         if (!e.exists) continue; if (!isItem(e)) { if (e.weapon && !e.weapon.IsValid()) { e.exists = false; for (const c of ENTS) if (c?.parent === e || c?.parent?.parent === e) { c.exists = false; show(c); } } continue; }
         if (e.owner) continue; if (!e.at3) continue;
+        if (CAGES.some(c => c.exists && meets(boxOf(c), [...e.at3.map((v, i) => v - (i === 2 ? 16 : 0)), ...e.at3]))) { e.fall = 0; continue; }     // an invisible cage under it: nobody can have it yet
         if (e.fall >= 0) { e.fall = Math.min(1000, e.fall + 800 * tickTime); const end = add(e.at3, [0, 0, -e.fall * tickTime - 1]), hit = Instance.TraceLine({ start: xyz(add(e.at3, [0, 0, 1])), end: xyz(end), ignorePlayers: true }); if (hit.didHit) { e.at3 = add(arr(hit.end), [0, 0, 1]); e.fall = 0; } else e.at3 = add(end, [0, 0, 1]); }
         const box = [...e.at3.map(v => v - 6), ...e.at3.map(v => v + 6)]; if (now >= (e.free ?? 0)) for (const p of people.values()) if (p.alive && p.team === 2 && !p.item && meets(p.box, box)) { takeItem(p, e); break; }
     }
@@ -804,7 +835,7 @@ Instance.OnPlayerChat(({ player, text: line }) => safely("chat", () => {
     guess(p, line); if (lower === "!drop") return dropItem(p);
     if (!solo || !lower.startsWith("!")) return; const [word, a, b, ...rest] = lower.split(/\s+/);   // the rest only works alone
     if (word === "!check") return check();
-    if (word === "!go") { const to = PLACES[a]; if (!to) return say(`!go ${Object.keys(PLACES).join(" ")}`); p.name = "default"; return pawn.IsAlive() && movePlayer(p, to.slice(0, 3), [0, to[3]]); }
+    if (word === "!go") { const to = PLACES[a] ?? SECRETS[a]; if (!to) { say(`!go ${Object.keys(PLACES).join(" ")}`); return say(`secrets: !go ${Object.keys(SECRETS).join(" ")}`); } if (PLACES[a]) p.name = "default"; else say(to[4]); return pawn.IsAlive() && movePlayer(p, to.slice(0, 3), [0, to[3]]); }
     if (word === "!open") return post(now, "celldoor", "break", "", p);     // many games only work after the cells are open
     if (word === "!press") { const list = BUTTONS.filter(e => e.name && e.name === a); if (!list.length) return say(`no button ${a}`); return list.forEach(e => { if (!press(e, p)) say(`${a} is locked or waiting`); }); }
     if (word === "!fire" && a && b) return post(now, a, b, rest.join(" "), p);

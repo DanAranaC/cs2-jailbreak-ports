@@ -36,7 +36,7 @@ Only the compile step: `templates\BUILD_MAP.bat jail_undertale jb_undertale good
 Something in the map does the wrong thing: look up the original entity by its number. Pieces in the map are called `e<number>`, the same number as in `script_data.json`.
 
 ## Chat commands (only while just one team has players)
-`!go NAME` (cells armory simon colors dodge dodgetrain surf surfstart strafe backwards spleef arena square volley paint rope piano climb decathlon basket disco credits secretdodge), `!open` breaks the cell doors, `!press BUTTON`, `!fire NAME INPUT VALUE`, `!where`, `!check`. Always: `!drop` takes off a worn item.
+`!go NAME` (cells armory simon colors dodge dodgetrain surf surfstart strafe backwards spleef arena square volley paint rope piano climb decathlon basket disco credits secretdodge), `!open` breaks the cell doors, `!press BUTTON`, `!fire NAME INPUT VALUE`, `!where`, `!check`. **Secrets have `!go` names too** (list `SECRETS` in `undertale.js`, `!go` alone writes them all). The chat then says what to do. These places keep the name of the player, because the two buttons of the CZ75 need it. Always: `!drop` takes off a worn item.
 **The cells must be open** before strafe and some secrets work, that is original.
 
 ## Different from the original
@@ -45,6 +45,7 @@ Something in the map does the wrong thing: look up the original entity by its nu
 - Ladders are 7 thick instead of 1, because CS2 drops very flat hulls. The floor of backwards course 4 has a visible underside: with nodraw there the compiler makes no collision.
 - Crowns and the character items were renamed bombs. Now: walk over one as T to wear it, `!drop` takes it off.
 - Speed effects push the player, because the script can not raise the maximum speed.
+- The Mettaton item stays in its invisible cage until disco button 4 is pressed after he talked. Before 2026-12-25 it fell to the floor at once, because items do not touch player clip (`CAGES` in the script).
 - Left out: small glow sprites, dust, the tactical grenade, the item that only the author could get.
 - Alone in the server: no round end, and a new life after death.
 
@@ -59,6 +60,6 @@ Look of textures and light, balls of volleyball (hitting them), Roulette sparks,
 
 ## Next play test
 1. Armory, paint, light and the first surf ramps (list in "START HERE").
-2. **Secrets**, one by one. The list is in `MINIGAMES.md`. Helpers: `!go`, `!press`, `!fire`, `!open`. Look for `not ported:` in the console after each.
+2. **Secrets**, one by one: `!open`, then the `!go` names of the secrets. `secrets.sim.mjs` plays every one from start to reward with only these names and hints, but the game must show if the places, jumps and looks are right (models are not in the simulator, `!go dummy`, `sans`, `flowey`, `dog` stand close to one). Look for `not ported:` in the console after each.
 3. Draw and guess (alone, the painter may guess) and the revolver at spleef.
 4. With more players: volleyball, roulette, shootout, jumprope, winner places.

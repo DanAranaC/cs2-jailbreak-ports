@@ -51,4 +51,5 @@ CS2 has no `env_texturetoggle`. One `func_brush` per picture and showing one of 
 ## Weapons with special powers and secrets
 - CS2 **erases the entity name of a weapon when somebody takes it** (found in Arcade). Remember the weapon object, not its name. Undertale does it this way too.
 - Secrets hang on chat words, inspecting a weapon, standing in a spot, or hitting things. Give each a direct test (`!press`, `!fire`, `!go`), because nobody finds them by accident.
+- Give every secret a `!go` name with a hint, and let a test play it with only these (`projects/undertale/secrets.sim.mjs`). That found places inside walls and one reward that anyone could take. An older test had even picked that reward up and called it good.
 - **Undertale's secrets are not tested in the game yet.** The list is in `projects/undertale/MINIGAMES.md`.

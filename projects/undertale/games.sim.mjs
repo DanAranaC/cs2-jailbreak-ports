@@ -156,7 +156,7 @@ test("sans, secrets", () => {
     w.put(t, 0, 0, 100); w.take(t, v.id); w.tick(.1); t.hp = 40; w.cb.OnPlayerDamage({ player: w.players[0].pawn, damage: 60, attacker: t.pawn, weapon: v.weapon }); ok(`it heals the shooter (${t.hp})`, t.hp === 50); w.cb.OnPlayerDamage({ player: t.pawn, damage: 60, attacker: w.players[0].pawn, weapon: v.weapon }); clean(w, "secrets");
 });
 test("wearables", () => {
-    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); const items = w.script.ENTS.filter(e => e?.c === "weapon_c4"), here = items.filter(e => e.exists); console.log("   items on the map", here.map(e => e.name || e.id).join(" "), "| made later", items.filter(e => !e.exists).map(e => e.name || e.id).join(" "));
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); w.script.tell(w.ent("mettaton_model_cage"), "break"); w.tick(3); const items = w.script.ENTS.filter(e => e?.c === "weapon_c4"), here = items.filter(e => e.exists); console.log("   items on the map", here.map(e => e.name || e.id).join(" "), "| made later", items.filter(e => !e.exists).map(e => e.name || e.id).join(" "));
     if (here[0]) { const e = here[0]; w.put(ct, ...e.at3); w.tick(.1); ok("a guard can not take it", !e.owner); w.put(ct, 0, 0, 3000); w.put(t, ...e.at3); w.tick(.1); ok(`a prisoner wears ${e.name}`, e.owner?.slot === 1); w.put(t, -2144, 300, 4); w.tick(.1); const at = w.script.place(e).p; ok("it follows", Math.hypot(at[0] - t.p.x, at[1] - t.p.y) < 5); t.pawn.TakeDamage({ damage: 200 }); w.tick(1); ok(`it falls on death and stays on the floor (z ${e.at3[2].toFixed(1)})`, !e.owner && e.at3[2] > -2 && e.at3[2] < 8); } clean(w, "wearables");
 });
 test("special movement", () => {
