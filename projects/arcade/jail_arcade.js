@@ -77,7 +77,7 @@ function updateSettings(now) {
 
 // ---------------------------------------------------------------- picture signs
 // CS2 has no working env_texturetoggle. Every picture is its own thin func_brush, named SIGN__fNUMBER; only one is on.
-// This list is written by work/arcade/helpers/signs.py. first = the picture that is on when the round starts (-1 = none).
+// This list is written by projects/arcade/history/signs.py. first = the picture that is on when the round starts (-1 = none).
 const SIGNS = /*SIGNS*/{
     bee_damage_sign: { frames: 9, first: 0 },
     bee_math: { frames: 2, first: 0 },

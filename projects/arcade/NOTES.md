@@ -86,8 +86,8 @@ In the fgd but **not proven to work**: `env_texturetoggle` (102 of them: every s
 
 ## Import result and repairs (2026-12-24)
 - Pass 2: EXIT CODE 0, 7m37s, `vpk.signatures` restored. Clean, unedited copy: `C:\Joao\arcade_import\addon_backup` (content 1262 files, game 599). **The addon is edited now: never run the importer on it again.**
-- Compare (`work/arcade/compare_after.txt`): nearly all entities and connections survived. All 17 overlays are there (as `CMapStaticOverlay`).
-- Repairs, scripts in `work/arcade/helpers/` (one-time, do not run again):
+- Compare (`projects/arcade/history/compare_after.txt`): nearly all entities and connections survived. All 17 overlays are there (as `CMapStaticOverlay`).
+- Repairs, scripts in `projects/arcade/history/` (one-time, do not run again):
   - 95 materials the importer skipped (blobs, Tron, jukebox, signs, water, sprites) converted with a small gameinfo folder `C:\Joao\arcade_import\mini\csgo`. The folder MUST be called `csgo`, and stdin must be closed.
   - Four textures starting with `{` renamed to `simpsons/arc_*`; the map points to the new names. `toolsskybox2d` replaced by `toolsskybox`.
   - 102 stray meshes removed (56 + 44 + 2). They were NOT all at 0 0 0: one was an invisible floor of 1472 x 1472.
@@ -99,14 +99,14 @@ In the fgd but **not proven to work**: `env_texturetoggle` (102 of them: every s
   - (fixed) w_rif_m4a1_s, v_pist_cz_75, v_pist_revolver did not compile: unnamed `BodyGroupChoice` entries in the .vmdl, now named `part_N`.
 
 ## What was saved from CS:GO (so csgo_legacy is not needed again)
-- `C:\Joao\arcade_import\csgo_keep`: 366 files (56 MB) from `csgo\pak01`: all sound scripts, all `sound/buttons` and `sound/doors`, zap1, `tr.*` bells, exojump / parachute / breach charge / drone gun sounds, and models + materials the importer did not convert. Script: `work/arcade/helpers/csgo_save.py`.
+- `C:\Joao\arcade_import\csgo_keep`: 366 files (56 MB) from `csgo\pak01`: all sound scripts, all `sound/buttons` and `sound/doors`, zap1, `tr.*` bells, exojump / parachute / breach charge / drone gun sounds, and models + materials the importer did not convert. Script: `projects/arcade/history/csgo_save.py`.
 - Built-in sounds the map uses: Doors.Move14 (doors/doormove2), Buttons.snd14 (buttons/lightswitch2), tr.BellNormal, tr.TimerBell, DoSpark, ambient/machines/zap1.wav. **No sound is in the addon yet**: the importer does not handle sounds. The 27 mp3 of the map are in `work/arcade/pak/sound`.
 - Extra models converted with `cs_mdl_import.exe` (dronegun, exojump, parachutepack, dz helmet, v_parachute, breach charge). All 8 compiled, not seen in the game yet.
 - The original map was copied to `CS2\csgo\maps\jb_arcade_b6.bsp` so it can be played in CS:GO as a reference while csgo_legacy is installed.
 
 ## Port, group 1 (2026-12-24): jail base, Extreme Jumprope, Colors
 - Script: `projects/arcade/jail_arcade.js` (copy it to `content/.../jail_arcade/maps/scripts/` after a change). Tests: `node sim/arcade.test.mjs` (jail base, Jumprope, Colors) and `node sim/arcade2.test.mjs` (panels, dodge, Tapper, disco, text game).
-- Map edit: `work/arcade/helpers/signs.py`. It starts from the backup in `C:\Joao\arcade_import\before_signs`, so **do not run it after someone saved the prefabs in Hammer**: it would undo that work. The entity `jail_script` is in the gameplay prefab.
+- Map edit: `projects/arcade/history/signs.py`. It starts from the backup in `C:\Joao\arcade_import\before_signs`, so **do not run it after someone saved the prefabs in Hammer**: it would undo that work. The entity `jail_script` is in the gameplay prefab.
 - `tools/check_io.py PREFAB_FOLDER` lists every connection that CS2 can not run. Run it after each group.
 - **Signs:** `env_texturetoggle` is excluded in csgo.fgd. Each picture is now its own `func_brush` named `SIGN__fNUMBER` (63 signs, 389 pictures), and `SetTextureIndex` became the script input `sign_NAME_NUMBER`. Works for all games already, except the Tapper upgrades and the Bee keyboards.
 - All button outputs `OnIn` were changed to `OnPressed`.
@@ -119,10 +119,10 @@ In the fgd but **not proven to work**: `env_texturetoggle` (102 of them: every s
 - Only the game can show: do the signs switch, does `SetSpeed` turn the rope, does the freeze in the air hold (`SetMoveType NONE`), is alpha 25 visible, does the ladder work.
 - First build: vis did not finish in Hammer, so build with the command in `docs/5-lighting-and-builds.md`. Vis has to be solved before the final build (32,000 unit tall shafts).
 - The build warned about 33 flat pieces without collision: part of `celldoors`, `cell_climb`, the gates, `disco_floor`, `bee_door`, `surf_teleport`, `blob_boost`. Check each one when its game is ported.
-- **First load crashed (2026-12-24):** stack overflow in `server.dll` on `cell_lasers_laser_8`. `env_beam` is excluded in csgo.fgd and must never be in a CS2 map. All 41 were removed (`work/arcade/helpers/beams.py`, backup `C:\Joao\arcade_import\before_beams`); the start and end `info_target`s are still there for the script version. The obsolete `HoldAnimation` key was removed from 59 props. Second build installed, not confirmed in game yet.
-- `work/arcade/helpers/dump.py FILE.mdmp` shows what crashed (function, map, entity names). A hidden `-dedicated` server did not accept the addon map (`invalid map name`), so it can't test maps yet.
+- **First load crashed (2026-12-24):** stack overflow in `server.dll` on `cell_lasers_laser_8`. `env_beam` is excluded in csgo.fgd and must never be in a CS2 map. All 41 were removed (`projects/arcade/history/beams.py`, backup `C:\Joao\arcade_import\before_beams`); the start and end `info_target`s are still there for the script version. The obsolete `HoldAnimation` key was removed from 59 props. Second build installed, not confirmed in game yet.
+- `projects/arcade/dump.py FILE.mdmp` shows what crashed (function, map, entity names). A hidden `-dedicated` server did not accept the addon map (`invalid map name`), so it can't test maps yet.
 - **First play test (2026-12-24, João):** the map loads and **Colors works** (script, Start button and signs). Still to be confirmed: cells, armory, Jumprope.
-- Colors signs were cut out: the alpha of `colors_commands` is only a grey copy of the picture, so alpha test removed frame, arrows and letters. Fixed with `work/arcade/helpers/solid_signs.py` (materials only).
+- Colors signs were cut out: the alpha of `colors_commands` is only a grey copy of the picture, so alpha test removed frame, arrows and letters. Fixed with `projects/arcade/history/solid_signs.py` (materials only).
 - Server settings of the original cfg are now in the script (`RULES`), except `bot_quota 0`.
 - `DEBUG = true` in the script writes every E press and every map input to the console. Turn it off for the final map.
 - Buttons of games that are not ported yet do nothing (they call the old scripts): CSG.ari.O (`blob_*`), Bee (`bee_*`), Tapper (`tapper_*`), Tron (`cycle_*`), damage / winners / recall buttons of Strafe jump, Surf and Decathlon, `changecolor`, `darude_button`, `rogue_button`.
@@ -145,7 +145,7 @@ Fixed in build3 (checked in the simulated match only, João still has to see it 
 - [x] the blackboard used to have art on it
 
 ### How it was fixed
-- Map edit: `work/arcade/helpers/fix_playtest2.py`. It always starts from `C:\Joao\arcade_import\before_playtest2`, so running it again throws away later Hammer edits.
+- Map edit: `projects/arcade/history/fix_playtest2.py`. It always starts from `C:\Joao\arcade_import\before_playtest2`, so running it again throws away later Hammer edits.
 - CS:GO `trigger_hurt` and "damage 120" mean 60 per hit. River: 15 per second by script, the map's own trigger is set to 0.
 - Panels (surf, strafe jump, decathlon): damage 0 to 20, winners 3 to 32, both reset every round. The map teleports to 1st place, the script moves the player to the right step.
 - 53 paper-thin triggers were made thicker (CS2 gives them no collision). The script also sends back anybody who lies at the bottom of the surf.
@@ -180,7 +180,7 @@ Works: blackboard game, Tapper (only its texts are wrong), flying picture.
 - [x] surf best times: upside down and never filled
 
 ### How it was fixed (build4). Checked in the simulated matches only, João still has to see it in the game
-Map edit: `work/arcade/helpers/fix_playtest3.py` (backup `C:\Joao\arcade_import\before_playtest3`). Models, dancing pictures, HUD files: `work/arcade/helpers/make_pieces.py`.
+Map edit: `projects/arcade/history/fix_playtest3.py` (backup `C:\Joao\arcade_import\before_playtest3`). Models, dancing pictures, HUD files: `projects/arcade/make_pieces.py`.
 - **Texts:** every `point_worldtext` had roll -90 (upside down). Now +90: the text grows UP from its origin, as in the original.
 - **Name signs and wall art:** the importer drops every face with displacement data. 74 faces came back as thin boxes with the original texture position.
 - **agar.io, Tron, Spelling Bee and maths:** rewritten in `jail_arcade.js` from the .nut files. Circles and tiles are small models spawned from templates (`piece_disc_maker`, `piece_face_maker`, `piece_tile_maker`), because CS2 can not draw debug shapes. agar.io speed = E, Tron rocket = attack.
@@ -198,7 +198,7 @@ Map edit: `work/arcade/helpers/fix_playtest3.py` (backup `C:\Joao\arcade_import\
 - Powers of the Maggie and Bart bombs, cell games, lasers, lightning, climb winners land on one step, final light.
 
 ## Play test 4 (2026-12-24): build5
-Map edit: `work/arcade/helpers/fix_playtest4.py` (backup `C:\Joao\arcade_import\before_playtest4`). Pictures: `make_pictures4.py`. Script before: `work/arcade/jail_arcade_before_playtest4.js`. Test: `sim/arcade4.test.mjs`.
+Map edit: `projects/arcade/history/fix_playtest4.py` (backup `C:\Joao\arcade_import\before_playtest4`). Pictures: `make_pictures4.py`. Script before: `projects/arcade/history/jail_arcade_before_playtest4.js`. Test: `sim/arcade4.test.mjs`.
 - [x] Easy (dropper, surf) and most Close buttons stayed orange. **Cause not proven.** Wiring, textures and brushes were all right. Fixed for both possible causes: the script always writes the picture again (also 1 s and 3 s after a round starts), and blue pictures lie 0.2 in front of the orange ones.
 - [x] Dropper: a terrorist in the shafts has no knife and alpha 0 (no legs); both come back at the podium, in a new round or anywhere else. Guards keep theirs.
 - [x] "Change Text Color": 9 in the cells are now "Tutorial" (input `tutorial`, panel `page` of the HUD, shows only the game of that cell, `CELLS` in the script, texts and areas from `cell_instructions.nut`), the 2 next to the cells buttons are gone, with their metal posts.
@@ -210,7 +210,7 @@ Map edit: `work/arcade/helpers/fix_playtest4.py` (backup `C:\Joao\arcade_import\
 - [x] Climb: Low Gravity button. `trigger_gravity` only takes whole numbers in CS2, so the script pushes players in the air (40% gravity).
 
 ## Play test 5 (2026-12-24)
-Map: `work/arcade/helpers/fix_playtest5.py`, then `fix_lighting.py` (backups in `C:\Joao\arcade_import\before_playtest5`). Pictures: `make_pictures5.py`. Test: `sim/arcade5.test.mjs`.
+Map: `projects/arcade/fix_playtest5.py`, then `fix_lighting.py` (backups in `C:\Joao\arcade_import\before_playtest5`). Pictures: `make_pictures5.py`. Test: `sim/arcade5.test.mjs`.
 - **Real cause of buttons that never turned blue** (Colors Auto, Decathlon Close, damage number, about 100 pictures): the brush listed `toolsnodraw` twice in its material list. The compiler merges the double and the picture lands on the wrong face. All 328 such meshes repaired. The earlier explanation ("round start puts brushes back") was wrong.
 - **Winners:** climb outputs were `OnEndTouch` > counter > `SetRemoteDestination` (not in CS2). Now `OnStartTouch` > script `climb_winner_*`, one order for all ways up, 4th and later share the last step. Second way without the map: a player who was at a finish line and now stands on the top step.
 - **Auto bhop:** script, always in the surf rooms (`SURF_ROOMS`), climb with the new button `climb_bhop` (off each round). Hold jump.
@@ -218,22 +218,22 @@ Map: `work/arcade/helpers/fix_playtest5.py`, then `fix_lighting.py` (backups in 
 - **Cells:** lasers = one func_brush `cell_lasers_beams` (36 bars), touch test in the script. João found the hitbox too big (2026-12-25): now a 16 wide body from 6 above the feet to 2 above the eyes, `LASER_BODY`. No Jump = `OnPlayerJump`. Water Race = swimming by script (200 u/s). Rewards = port of cellrewards.nut, same odds; the map triggers `cell_vent_tp` / `cell_vent_trigger` start disabled. `cells_opened` ends lasers and rewards.
 - **Secrets:** all by weapon name in `SECRETS` / `POWER`. Changed after the secrets test, see below. Not ported: drone gun.
 - **Lighting:** the importer had thrown away the strength of all 1039 lamps (the 400 ones became the weakest). Now 14 x `_light`, held back near walls, 32 lamps moved to 56 units from the wall, exposure 0.7 / 1.1, 13 more light volumes.
-- **Light baked** (4096, quality 2, 40 minutes, output `C:\Joao\arcade_import\bake_final`) and installed. Dark rooms of the first test bake (`work/arcade/room_light.json`) got up to 2.5 times stronger lamps. Tried and removed: more light for every large room, it burned the bright ones. A new map build with `-nolightmaps` throws the baked light away: bake again after the last map edit. Cubemaps are not built (`buildcubemaps` in the console).
-- **Original sky:** `work/arcade/helpers/make_sky.py` joins the six pictures into `materials/skybox/sky_jb_arcade` (compared face by face with the original).
+- **Light baked** (4096, quality 2, 40 minutes, output `C:\Joao\arcade_import\bake_final`) and installed. Dark rooms of the first test bake (`projects/arcade/data/room_light.json`) got up to 2.5 times stronger lamps. Tried and removed: more light for every large room, it burned the bright ones. A new map build with `-nolightmaps` throws the baked light away: bake again after the last map edit. Cubemaps are not built (`buildcubemaps` in the console).
+- **Original sky:** `projects/arcade/make_sky.py` joins the six pictures into `materials/skybox/sky_jb_arcade` (compared face by face with the original).
 
 ### Vis: works since 2026-12-25 (5.5 minutes, 5.6 GB of memory)
 - Problem: with the detailed world and 8 unit cells it made 1.65 million clusters and needed 37 GB. Memory, not time, is why Hammer "hangs" after "Outside detection".
 - **Fix, both parts are needed:** (1) vis ignores the world meshes (`visexclude`) and uses 696 `visblocker` boxes: a closed shell of 32 unit cells around the rooms, all of it solid in the original BSP (`vis_blocks.mjs`, put in the map by `fix_lighting.py`). (2) `BaseVoxelSize 32` instead of 8. That setting is in gameinfo.gi, so the build uses an own copy: `vis_game.py` makes a stand-in game folder with links, Valve's file is not touched.
 - **Building in Hammer still uses 8 unit cells and hangs: keep Build vis off there.** Use `bash C:/Joao/arcade_import/bake_vis.sh FOLDER 4096 2 8`.
 - If walls move or rooms are added: vis blocks must be made again, and new rooms outside the original BSP must be cut out of them.
-- Check: `node work/arcade/helpers/vis_check.mjs MAP.bsp MAP.vpk 40000` compares random sight lines of the original with the compiled map. It does not know doors, displacements or things we added.
+- Check: `node tools/vis_check.mjs MAP.bsp MAP.vpk 40000` compares random sight lines of the original with the compiled map. It does not know doors, displacements or things we added.
 - Did not help: `visibility_hint` (fine types make it worse), ignoring entities, filling all solid space (177 million cells).
 - **Remove `C:/Joao/arcade_import/visgame` only with `vis_game.py remove`:** it has links to the real game, a normal delete can go through them.
 - **Installed 2026-12-25:** light 4096 / quality 2 + vis + original sky, 46m13s, 1825 compiled, 0 failed. Same geometry (70,170 indices) and same room brightness as the bake without vis. Sight line check: 8 of 1,656,779 wrongly hidden, about 7.5% of the map drawn from an average spot. Spare without vis: `C:/Joao/arcade_import/bake_sky`.
 - **Not looked at in the game yet:** walls or rooms that disappear while turning, FPS, sky direction, laser feel, secrets and cell games. `buildcubemaps` must be run once for reflections. If something disappears, note the place with `getpos`.
 
 ## Secrets test by João (2026-12-25)
-Map: `work/arcade/helpers/fix_playtest6.py`, runs after `fix_playtest5.py` and `fix_lighting.py` (backups in `C:\Joao\arcade_import\before_playtest6`). Models: `make_pieces.py`. Tests: `sim/arcade5.test.mjs`, and in the real engine `work/arcade/helpers/engine_test.sh` with `engine_secrets.js` / `engine_grab.js`. The new script needs the new map (templates `piece_parachute_maker`, `piece_swirl_maker` ...).
+Map: `projects/arcade/fix_playtest6.py`, runs after `fix_playtest5.py` and `fix_lighting.py` (backups in `C:\Joao\arcade_import\before_playtest6`). Models: `make_pieces.py`. Tests: `sim/arcade5.test.mjs`, and in the real engine `projects/arcade/tests/engine_test.sh` with `engine_secrets.js` / `engine_grab.js`. The new script needs the new map (templates `piece_parachute_maker`, `piece_swirl_maker` ...).
 - **Weapon names:** CS2 erases the entity name of a weapon when somebody takes it. That broke the rocket jump, and every secret that was dropped and taken again. The script now remembers the weapon object (`weaponNames`).
 - **Bots:** they could not join because the map had no navigation mesh. Now 15 `point_nav_walkable`, 3483 areas. Building nav takes about 20 minutes ("Approach areas" alone 18). `NAV=1 bash C:/Joao/arcade_import/bake_vis.sh FOLDER 4096 2 8` does light, vis and nav together.
 - **1 Lunge:** Lisa = model with 34 skins, 10 pictures per second. Way in: Terrorists only, touch the purple wall x 1024, y -1601..-1569, z -147..-87, about 300 units above the floor. The bomb falls to the floor there (z -510).

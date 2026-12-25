@@ -1,0 +1,5 @@
+# Makes the edited prefabs of jail_arcade again, always from the same backups (C:\Joao\arcade_import\before_playtest5 and 6). Hammer must be closed: bash projects/arcade/build_prefabs.sh
+# OVERWRITES what was changed in Hammer. After a change made by hand: put it into one of these scripts first.
+cd "$(dirname "$0")/../.."; export PYTHONIOENCODING=utf-8
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/cs2_windows.ps1 | grep -q "not running" || { echo "CS2 or Hammer is open: close it first"; exit 1; }
+for s in fix_playtest5 fix_lighting fix_playtest6; do echo "== $s"; python projects/arcade/$s.py | cut -c1-300 || exit 1; done

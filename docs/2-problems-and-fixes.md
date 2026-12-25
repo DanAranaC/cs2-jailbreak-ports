@@ -40,10 +40,10 @@ Marks: **[confirmed]** João saw the fix working in game. **[likely]** applied, 
 | An animated picture shows all frames at once | CS2 has no animated texture like the old one | one skin per frame on a small model, script sends the input `Skin` (Arcade build4, not seen in game yet) |
 
 ### All lamps equally bright after the import (Arcade, 2026-12-24)
-Cause: the importer wrote 1000 lumens (or less for the strongest lamps) instead of the old `_light` value. Fix: match lamps by position with the original `.vmf`, see `work/arcade/helpers/fix_lighting.py`.
+Cause: the importer wrote 1000 lumens (or less for the strongest lamps) instead of the old `_light` value. Fix: match lamps by position with the original `.vmf`, see `projects/arcade/fix_lighting.py`.
 
 ### A picture on a brush does not show, or shows on the wrong side (Arcade, 2026-12-24)
-Cause: the mesh has the same material twice in its `materials` list. The compiler merges doubles and the face numbers shift. Fix: remove the doubles and renumber `faceData.materialindex` (see the first block of `work/arcade/helpers/fix_playtest5.py`). Seen in the compiled model, not in Hammer.
+Cause: the mesh has the same material twice in its `materials` list. The compiler merges doubles and the face numbers shift. Fix: remove the doubles and renumber `faceData.materialindex` (see the first block of `projects/arcade/fix_playtest5.py`). Seen in the compiled model, not in Hammer.
 
 ## Light and color
 ### Whole screen pink and black, normal with `mat_fullbright 1` (Undertale, 2026-12-25)
@@ -73,7 +73,7 @@ Cause: the mesh has the same material twice in its `materials` list. The compile
 - Cause: the slope is an entity with a slightly bigger copy in the world for the light. The copy was made bigger per axis, away from its middle, so on slopes some corners moved inwards and the entity stuck out through the copy. Fix: move every face straight out along its normal and leave faces against the next piece (`lifted()` in `tools/rooms.py`).
 
 ## Geometry and collision
-- **Stray copies at the origin (0,0,0):** the import created 34 small duplicate meshes around the origin ("random door in the middle of nowhere"). Delete world meshes that are centred on the origin. **[confirmed]** On Arcade there were 102, and many were NOT centred on the origin (one was a big invisible floor). They sit in one block near the end of the world's child list. Compare each with the original solids, see `work/arcade/helpers/stray_all.py`.
+- **Stray copies at the origin (0,0,0):** the import created 34 small duplicate meshes around the origin ("random door in the middle of nowhere"). Delete world meshes that are centred on the origin. **[confirmed]** On Arcade there were 102, and many were NOT centred on the origin (one was a big invisible floor). They sit in one block near the end of the world's child list. Compare each with the original solids, see `projects/arcade/history/stray_all.py`.
 - **Buildings visible above walls:** CS:GO sky brushes hid what was behind them. CS2 sky brushes do not. Close the view with a wall (`add_box`) or remove the visible parts. Look at faces with `toolsskybox`: they show where something was being hidden. **[confirmed]**
 - **Secret panels with a different color:** `func_brush` is lit by probes, the wall by the lightmap. `lightmapstatic` does not solve it. Turn walk-through panels into world meshes with `physicsType` `none` and `visexclude` on. **[confirmed]** A moving door must stay an entity: give it a small, fine probe volume.
 - **Light leaking through a closed secret door:** set `lightmapstatic` = `1` on the door so it blocks light in the bake. **[likely]**
@@ -113,7 +113,7 @@ Cause: a big flat box as `convex_single` in a `func_brush` with **nodraw on its 
 
 ## Builds, crashes, tests
 ### Game crashes right after the map loads
-Seen on Arcade: an imported `env_beam` made `server.dll` call itself forever. Remove every class that `tools/check_io.py` marks as excluded **before the first load**. The crash file is `CS2\game\bin\win64\cs2_*_crash.mdmp`; read it with `python -I work/arcade/helpers/dump.py FILE`.
+Seen on Arcade: an imported `env_beam` made `server.dll` call itself forever. Remove every class that `tools/check_io.py` marks as excluded **before the first load**. The crash file is `CS2\game\bin\win64\cs2_*_crash.mdmp`; read it with `python -I projects/arcade/dump.py FILE`.
 
 ### Light build fails at the end: "direct_light_shadows.exr failed", "Light mapper didn't return valid triangles" (Undertale, 2026-12-25)
 It happened when CS2 with the tools was opened on the same addon during the build. Probably both used the folder `_vrad3` (not proven). The last good .vpk stays. Build with the tools closed, or only from Hammer.
@@ -122,8 +122,8 @@ It happened when CS2 with the tools was opened on the same addon during the buil
 - The map has no navigation mesh. See "Nav = bots" in `5-lighting-and-builds.md`. Check: `python tools/vpk.py ls MAP.vpk nav`, a file under 1 KB is empty.
 
 ### Test a map script in the real engine without the game window (Arcade, 2026-12-25)
-- `cs2.exe -dedicated` can load our maps if it is started from a stand-in game folder (`python work/arcade/helpers/vis_game.py srvgame`) and the map is written as `+map maps/NAME` (just `NAME` says "invalid map name").
-- `work/arcade/helpers/engine_test.sh TEST.js` adds a test to the end of the map script in an own addon (`arcade_enginetest`) and prints the lines with `ETEST`. With a nav mesh, bots can carry the weapons. It proves positions, damage and speed, not how something looks.
+- `cs2.exe -dedicated` can load our maps if it is started from a stand-in game folder (`python projects/arcade/vis_game.py srvgame`) and the map is written as `+map maps/NAME` (just `NAME` says "invalid map name").
+- `projects/arcade/tests/engine_test.sh TEST.js` adds a test to the end of the map script in an own addon (`arcade_enginetest`) and prints the lines with `ETEST`. With a nav mesh, bots can carry the weapons. It proves positions, damage and speed, not how something looks.
 
 ### Harmless messages
 `scripts/detail_prop_types.vdata_c` not found: CS2 does not ship it.

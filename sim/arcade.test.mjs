@@ -52,7 +52,7 @@ const errors = W.log.filter((l) => /problem/.test(l)); check("no script errors",
 }
 
 // map <-> script
-const list = at("../work/arcade/script_inputs.json"); if (existsSync(list)) { const miss = JSON.parse(readFileSync(list)).filter((n) => !W.inputs[n]); check("every input the map sends exists in the script", miss.length === 0, miss); }
+const list = at("../projects/arcade/data/script_inputs.json"); if (existsSync(list)) { const miss = JSON.parse(readFileSync(list)).filter((n) => !W.inputs[n]); check("every input the map sends exists in the script", miss.length === 0, miss); }
 
 check("round time 10, freeze 3, air accelerate 300", W.convars?.mp_roundtime === 10 && W.convars.mp_freezetime === 3 && W.convars.sv_airaccelerate === 300, W.convars);
 
