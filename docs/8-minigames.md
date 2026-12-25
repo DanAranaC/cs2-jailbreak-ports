@@ -14,7 +14,7 @@ From Undertale (U), Arcade (A) and Electric Revamp (E). "Played" = João played 
 |---|---|---|
 | **Simon** (U, played) | original counters and cases | buttons open as soon as the last color shows (João). The original waited 1.1 s |
 | **9 Colors** (U, played) | random order, answer walls switched on, kill box after the time | ladders that appear need 5 or more units of thickness. João likes a visible timer |
-| **Colors with commands** (A, played) | plain math on position, view and speed | pick orders like cards from a shuffled pack: with plain random some never came. João found the original too easy: every order on every level, a cross (two lines at once), and Extreme (always two orders, later the pictures go away after 1.2 s) |
+| **Colors with commands** (A, played) | plain math on position, view and speed | pick orders like cards from a shuffled pack: with plain random some never came. João found the original too easy: every order on every level, a cross (two lines at once), and Extreme (always two orders, later the pictures go away after 2 s; 1.2 s with less time per order was too hard) |
 | **Lightning between players** (A) | small zigzag models of 64 units laid from chest to chest, moved 12 times a second | `env_beam` crashes CS2 |
 | **Dodge course** (U, played) | platform = `func_tracktrain`, players ride it smoothly. Pistons = `func_movelinear` | kill just before the piston arrives, or the engine pushes the player away. Smash sound on impact, from the nearest piston only |
 | **Jumprope** (U, A) | real `func_rotating`, the script reads its angle | a fast rope turns 8 degrees per tick: check the whole way in steps of 2 degrees. One hit per pass |

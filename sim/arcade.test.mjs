@@ -45,14 +45,14 @@ for (const level of [PART]) for (let game = 0; game < 200; game++) {
     if (has(24)) lazy.v = { x: 250, y: 0, z: 0 }; if (has(1) || has(2) || has(26)) { lazy.o.x = target.o.x > 1424 ? 1240 : 1608; lazy.o.y = target.o.y > 1632 ? 1448 : 1816; if (has(1) && flat) lazy.o.x = 1424; if (has(1) && up) lazy.o.y = 1632; if (has(26)) { if (game % 2) { lazy.o.x = up.o.x + 8; lazy.o.y = flat.o.y > 1632 ? 1448 : 1816; } else { lazy.o.y = flat.o.y + 8; lazy.o.x = up.o.x > 1424 ? 1240 : 1608; } } } // cross: on one of the two lines is not enough
     if (pics.includes(4) || pics.some((q) => q in PIC.color)) { const c = pics.filter((q) => q in PIC.color).map((q) => PIC.color[q]); if (c.includes(4)) Object.assign(lazy.o, centre(c.includes(0) ? 8 : 0)); }
     if (jump) { const floor = good.o.z; good.o.z = -455; run(1 / 64); good.o.z = floor; if (good.move === 0) check("jumping does not freeze", false, [level, pics]); }
-    run({ easy: 4.5, medium: 4, hard: 3.5, extreme: 3.5 }[level] + 0.55); both.n++; if (good.hp === 100) both.ok++; else console.log("  good player hurt", level, pics, good.o); if (lazy.hp === 50) both.bad++; else console.log("  lazy player", lazy.hp, level, pics, lazy.o);
+    run({ easy: 4.5, medium: 4, hard: 3.5, extreme: 5 }[level] + 0.55); both.n++; if (good.hp === 100) both.ok++; else console.log("  good player hurt", level, pics, good.o); if (lazy.hp === 50) both.bad++; else console.log("  lazy player", lazy.hp, level, pics, lazy.o);
 }
 check(`Colors: ${both.n} orders, obeying is safe`, both.ok === both.n, both); check("Colors: refusing costs 50", both.bad === both.n, both);
 // a long game: every kind of order comes back often, and on extreme the pictures go away early after 6 orders
 { fire("OnRoundStart"); press("colors_" + level0); press("colors_auto_off"); const p = T(0, 1424, 1632, -512); p.hp = 1e9; join(p); press("colors_start"); const kinds = new Map(), times = []; let was = "", from = 0;
   run(240, () => { const now = ["middle", "left", "right"].map((q) => lit("colors_commands_" + q)[0] ?? 0).join(); if (now === was) return; if (was && was !== "0,0,0") times.push(W.t - from); if (now !== "0,0,0") { from = W.t; for (const q of now.split(",")) if (+q) kinds.set(+q, (kinds.get(+q) ?? 0) + 1); } was = now; });
   const need = { corners: [4], walk: [24], run: [25], cross: [26], "go to": [9, 10, 11, 12] }, few = Object.entries(need).filter(([, l]) => l.reduce((s, q) => s + (kinds.get(q) ?? 0), 0) < 2).map(([k]) => k); check("Colors: corners, walk, run, go to and cross all come in one game", few.length === 0, few);
-  if (level0 === "extreme") check("extreme: first 6 orders stay, later pictures go after 1.2 s", times.slice(0, 6).every((t) => t > 1.9) && times.slice(6).every((t) => t > 1.1 && t < 1.35), times.map((t) => +t.toFixed(2))); } console.log("pictures " + [...seen].join());
+  if (level0 === "extreme") check("extreme: first 10 orders stay, later pictures go after 2 s", times.slice(0, 10).every((t) => t > 3.9) && times.length > 20 && times.slice(10).every((t) => t > 1.9 && t < 2.15), times.map((t) => +t.toFixed(2))); } console.log("pictures " + [...seen].join());
 const errors = W.log.filter((l) => /problem/.test(l)); check("no script errors", errors.length === 0, errors); console.log(failed ? `${failed} FAILED` : "all passed"); process.exit(failed ? 1 : 0);
 }
 

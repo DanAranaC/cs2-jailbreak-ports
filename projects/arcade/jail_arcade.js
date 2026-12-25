@@ -349,8 +349,8 @@ function updateRope(pawns, now) {
 
 // ---------------------------------------------------------------- Colors
 const AREA = { x0: 1232, x1: 1616, y0: 1440, y1: 1824, floor: -513, top: -192 };
-const ROUND_TIME = [4.5, 4, 3.5, 3.5], ROUND_END = 0.5, MIN_ROUND_TIME = 2, ROUNDS_PER_DIFFICULTY = 6, MEMORY_FROM = 6, MEMORY_TIME = 1.2;
-const LINE_WIDTH = [64, 32, 16], RADIUS = [96, 48, 24], LEVEL = ["easy", "medium", "hard", "extreme"], SIZES = LEVEL.slice(0, 3); // extreme uses the lines and circles of hard
+const ROUND_TIME = [4.5, 4, 3.5, 5], ROUND_END = 0.5, MIN_ROUND_TIME = [4.5, 4, 2, 3.5], ROUNDS_PER_DIFFICULTY = 6, MEMORY_FROM = 10, MEMORY_TIME = 2; // extreme was too hard with 3.5 to 2 s, pictures gone after 1.2 s and the shapes of hard (Joao)
+const LINE_WIDTH = [64, 32, 16], RADIUS = [96, 48, 24], LEVEL = ["easy", "medium", "hard", "extreme"], SIZES = LEVEL.slice(0, 3); // extreme uses the lines and circles of medium
 const SIDE_COLORS = [[6, 7, 8], [2, 5, 8], [0, 1, 2], [0, 3, 6]]; // north, east, south, west
 const PIC = { line: 1, circle: 2, ladders: 3, corners: 4, jump: 13, crouch: 14, walk: 24, run: 25, cross: 26, go: [12, 10, 11, 9], face: [8, 6, 7, 5], color: [21, 15, 22, 20, 23, 19, 18, 16, 17] };
 const DAMAGE_PIC = { 0: 0, 5: 1, 10: 2, 15: 3, 20: 4, 25: 5, 50: 6, 75: 7, 100: 8 };
@@ -392,7 +392,7 @@ function pickColors(count) { const all = [0, 1, 2, 3, 4, 5, 6, 7, 8], out = []; 
 
 // Builds one order: { tests: every test must be true for a player, list: colors to stand on, off: entities to switch off again }.
 function giveOrder(kind) {
-    const level = colors.level, size = Math.min(level, 2), order = { kind, tests: [], list: null, off: [], jump: false }, any = (list) => list[random(0, list.length - 1)];
+    const level = colors.level, size = [0, 1, 2, 1][level], order = { kind, tests: [], list: null, off: [], jump: false }, any = (list) => list[random(0, list.length - 1)];
     const show = (name, position) => { if (position) for (const e of Entities.FindByName(name)) e.Teleport({ position }); tell(name, "Enable"); order.off.push(name); };
     const stand = (list) => { order.list = list; order.tests.push((p) => onColors(p, list)); };
     const line = (flat, up) => { // the whole room long, player width counts
@@ -435,7 +435,7 @@ function nextCommand() { // one pack per level
     const pack = (colors.packs[colors.level] ??= []); if (!pack.length) { pack.push(...COMMANDS[colors.level]); for (let i = pack.length - 1; i > 0; i--) { const j = random(0, i); [pack[i], pack[j]] = [pack[j], pack[i]]; } if (pack.at(-1) === colors.last) pack.unshift(pack.pop()); }
     return (colors.last = pack.pop());
 }
-const colorsWait = () => { let t = ROUND_TIME[colors.level]; if (colors.level >= 2) t = Math.max(MIN_ROUND_TIME, t - colors.round * 0.1); return t; };
+const colorsWait = () => { let t = ROUND_TIME[colors.level]; if (colors.level >= 2) t = Math.max(MIN_ROUND_TIME[colors.level], t - colors.round * 0.1); return t; };
 function levelSigns(level) { LEVEL.forEach((n, i) => setSign("colors_" + n, i === level ? 1 : 0)); }
 function setColorsLevel(level) { colors.nextLevel = level; levelSigns(level); if (!colors.on) colors.level = level; }
 function hideColors() { // everything an order can show. The map starts with these hidden, this is for a round that ended in the middle of an order
@@ -470,7 +470,7 @@ function updateColors(pawns, now) {
     if (colors.nextLevel !== colors.level) { colors.level = colors.nextLevel; colors.round = 0; }
     else if (colors.round >= ROUNDS_PER_DIFFICULTY && colors.auto && colors.level < LEVEL.length - 1) { colors.round = 0; colors.level++; setColorsLevel(colors.level); }
     else {
-        const wait = colorsWait(); giveOrder(nextCommand()); colors.hideAt = colors.level === 3 && colors.round >= MEMORY_FROM ? now + MEMORY_TIME : 0; // extreme, after 6 orders: remember the pictures
+        const wait = colorsWait(); giveOrder(nextCommand()); colors.hideAt = colors.level === 3 && colors.round >= MEMORY_FROM ? now + MEMORY_TIME : 0; // extreme, after 10 orders: remember the pictures
         colors.checkAt = now + wait; colors.endAt = now + wait + ROUND_END; colors.next = now + wait + ROUND_END + 0.1; colors.round++; return;
     }
     colors.next = now + colorsWait() + ROUND_END + 0.1; // a new difficulty takes one empty turn, as in the original
@@ -1059,7 +1059,11 @@ function dropSecret(kind, c) {
 }
 function newTarget() { const [x0, y0, x1, y1] = ROOMS[random(0, ROOMS.length - 1)]; secret.target = { x: x0 + Math.random() * (x1 - x0), y: y0 + Math.random() * (y1 - y0) }; }
 function enemiesNear(from, reach, team, skip = []) { return alivePawns().filter((p) => p.GetTeamNumber() !== team && !skip.some((s) => same(s, p)) && distance(from, p.GetAbsOrigin()) <= reach).sort((a, b) => distance(from, a.GetAbsOrigin()) - distance(from, b.GetAbsOrigin())); }
-function strike(pawn, damage, attacker) { pawn.TakeDamage({ damage, damageTypes: CSDamageTypes.GENERIC, attacker }); }
+function strike(pawn, damage, attacker) { // always the whole damage: armor or a protection right after the spawn would eat it. Gives back the health that was lost
+    const before = pawn.GetHealth(); pawn.TakeDamage({ damage, damageTypes: CSDamageTypes.GENERIC, damageFlags: CSDamageFlags.IGNORE_ARMOR, attacker });
+    if (isPlayer(pawn) && pawn.GetHealth() > before - damage) { if (before > damage) pawn.SetHealth(before - damage); else pawn.Kill(); }
+    return Math.min(before, damage);
+}
 function throwPlayer(pawn, dir, speed) { pawn.Teleport({ velocity: { x: dir.x * speed, y: dir.y * speed, z: dir.z * speed + 10 } }); }
 const CAR_SPEED = 380; // walking is 250, the original car 350
 // Lightning bolt: pieces of 64 units from one player to the other, laid again 12 times a second so that it flickers. env_beam crashes CS2.
@@ -1110,9 +1114,9 @@ const POWER = {
     lightning(c, now) {
         if (c.charging && now >= c.next) { c.next = now + 0.5; if (now >= c.ready) c.charging = false; say(c.pawn, c.charging ? `${Math.ceil(c.ready - now)}s until lightning ready` : "Lightning ready! Left click", 2); }
         if (!c.pawn.WasInputJustPressed(CSInputs.ATTACK) || now < c.ready) return; const team = c.pawn.GetTeamNumber(), [victim] = enemiesNear(c.pawn.GetAbsOrigin(), 1024, team); if (!victim) { say(c.pawn, "No enemy is close enough for lightning", 2); return; }
-        c.ready = now + 10; c.charging = true; c.next = now + 2; const more = enemiesNear(victim.GetAbsOrigin(), 512, team, [victim]).slice(0, 4); playAt("lightning_sound1", c.pawn); playAt("lightning_sound2", victim);
+        c.ready = now + 10; c.charging = true; c.next = now + 3; const more = enemiesNear(victim.GetAbsOrigin(), 512, team, [victim]).slice(0, 4); playAt("lightning_sound1", c.pawn); playAt("lightning_sound2", victim);
         addBolt(c.pawn, victim, now); for (const p of more) addBolt(victim, p, now);
-        for (const p of [victim, ...more]) { say(p, "You were hit by lightning!", 2); strike(p, p === victim ? 20 : 10, c.pawn); } say(c.pawn, `You hit ${more.length + 1} players with lightning!`, 2);
+        let total = 0; for (const p of [victim, ...more]) { const lost = strike(p, p === victim ? 20 : 10, c.pawn); total += lost; if (isPlayer(p)) say(p, `You were hit by lightning! -${lost} health`, 2); } say(c.pawn, `Lightning hit ${more.length + 1} player${more.length ? "s" : ""}: ${total} damage`, 3);
     },
     // Faster, and the car goes with the player. CS2 has no player_speedmod. The push must be complete every tick: a part of it was eaten by the ground friction.
     // A pushed player counts as in the air for a tick and can not climb steps: when the car hardly moved, normal walking gets 0.2 seconds.
@@ -1446,7 +1450,7 @@ function updateBee(pawns, now) {
 const near = (x, y, z, wide = 160) => (pawn) => { const o = pawn.GetAbsOrigin(); return Math.abs(o.x - x) < wide && Math.abs(o.y - y) < wide && Math.abs(o.z - z) < 100; };
 const HELP = [
     { title: "Colors", inside: (p) => inColors(p, 40), lines: ["Do what the pictures on the wall show. Two pictures = do both.", "GO TO + face: stand on the 3 squares next to that face.", "LOOK AT + face: turn to that face on the wall.", "A color: stand on it. Jump: one jump is enough.", "Wrong when the pictures go away = you lose health.", "All pictures are explained on the wall outside."] },
-    { title: "Colors (guard)", inside: (p) => touches(p, [[1153, 1870, -170], [1290, 2060, -60]], 0), lines: ["Start / Stop: begins and ends the orders.", "Easy, Med, Hard: less time and harder orders.", "Extreme: always two orders. Later the pictures", "go away after a second: remember them!", "Auto On: gets harder by itself every 6 orders.", "Auto Off: stays on the difficulty you picked.", "Damage: health a prisoner loses for a mistake."] },
+    { title: "Colors (guard)", inside: (p) => touches(p, [[1153, 1870, -170], [1290, 2060, -60]], 0), lines: ["Start / Stop: begins and ends the orders.", "Easy, Med, Hard: less time and harder orders.", "Extreme: always two orders. Later the pictures", "go away after 2 seconds: remember them!", "Auto On: gets harder by itself every 6 orders.", "Auto Off: stays on the difficulty you picked.", "Damage: health a prisoner loses for a mistake."] },
     { title: "Extreme Jumprope", inside: (p) => touches(p, ROPE_AREA), lines: ["Jump over the rope. Two hits and you are dead.", "With COLORS on: look at the color on the wall", "and stand on the floor of that color in time.", "The last one alive wins."] },
     { title: "CSG.AR.IO", inside: inBlob, busy: () => blob.on && blob.left < blob.time - 5, lines: ["Look DOWN and run: you are the circle under the glass.", "Eat green dots and smaller players to grow.", "Red dots make you lose mass.", "Press E for speed: costs some mass.", "If you are eaten you turn blue and come back in 5s.", "Most mass at the end wins. Pick a face at the edge!"] },
     { title: "Tron", inside: (p) => { const o = p.GetAbsOrigin(); return o.x > 1336 && o.x < 1662 && o.y > -1968 && o.y < -1880 && o.z < -420; }, lines: ["Stand in a booth and look at the black wall.", "W A S D turns your light cycle.", "Attack (left mouse) fires a rocket that makes a hole.", "Do not hit a line or the border.", "The last one alive wins."] },
