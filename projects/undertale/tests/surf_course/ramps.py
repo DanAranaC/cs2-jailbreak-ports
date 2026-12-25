@@ -31,7 +31,7 @@ class Ramp:
         a, b = self.ridge(); s, e = a[self.axis], b[self.axis]
         for f in self.faces:
             for p in f["p"]: p[2] += dz * (e - p[self.axis]) / (e - s)
-        import sys; sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools")); from vmap import normal
+        import sys; sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "..", "tools")); from vmap import normal
         for f in self.faces:
             n = normal([tuple(p) for p in f["p"]]); f["n"] = n if sum(x * y for x, y in zip(n, f["n"])) > 0 else [-x for x in n]
 

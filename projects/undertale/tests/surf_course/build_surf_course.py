@@ -2,7 +2,7 @@
     python build_surf_course.py      then  templates\\BUILD_MAP.bat jail_ramp_test surf_course2 good
 Ramps are the original pieces as convex hulls in func_brush entities (see ../ramp_test/NOTES.md). Rewrites the .vmap: close it in Hammer first."""
 import json, math, os, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, "..", "..", "..", "tools")]
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, "..", "..", "..", "..", "tools")]
 from meshgen import *; from ramps import *
 CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; ADDON, MAP = "jail_ramp_test", "surf_course2"
 SRC = os.path.join(CS2, "content", "csgo_addons", "addon_template"); C = os.path.join(CS2, "content", "csgo_addons", ADDON, "maps")

@@ -2,7 +2,7 @@
     python build_three_games.py      then  templates\\BUILD_MAP.bat jail_ramp_test three_games good
 Also writes the script, colors and sounds of the map. Rewrites the .vmap: close it in Hammer first. With --script only the script, colors and sounds are written: no build needed."""
 import json, math, os, re, struct, sys, wave
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, "..", "..", "..", "tools")]
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, "..", "..", "..", "..", "tools")]
 from meshgen import *
 CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; ADDON, MAP = "jail_ramp_test", "three_games"
 OUT = os.path.join(CS2, "content", "csgo_addons", ADDON); C = os.path.join(OUT, "maps")

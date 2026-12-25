@@ -5,14 +5,16 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 ## Read this first
 | When | File |
 |---|---|
-| Starting a new map | `docs/1-port-pipeline.md` |
+| Starting a new map: choose the way | `docs/6-hand-conversion.md` (**João prefers it**) or `docs/1-port-pipeline.md` (Valve's importer) |
 | Something looks, sounds or behaves wrong | `docs/2-problems-and-fixes.md` |
 | Editing `.vmap` files with code | `docs/3-vmap-editing.md` |
 | Minigames, armory, sounds, map logic | `docs/4-scripting.md` |
 | Lighting, reflections, builds, publishing | `docs/5-lighting-and-builds.md` |
+| Surf ramps, bhop, gravity, push | `docs/7-surf-and-movement.md` |
+| How each minigame was made | `docs/8-minigames.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
 | Working on Arcade (port in progress) | `projects/arcade/NOTES.md` |
-| Working on Undertale (port in progress, PC felipe) | `projects/undertale/full/NOTES.md` (the whole map, newest), then `MINIGAMES.md`, and the tests `three_games`, `ramp_test`, `surf_course` (each has a NOTES.md) |
+| Working on Undertale (all games built, waiting for a play test, PC felipe) | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |
 
 ## Two PCs: check which one this is first
 Run `hostname`, or look for `CS2\content\csgo_addons\jail_electric_revamp`.
@@ -38,7 +40,7 @@ The project is in a **private** GitHub repo: `JoaoVictor-C/cs2-jailbreak-ports` 
 - Entity definitions (keys, inputs, outputs): `CS2\game\core\*.fgd` and `CS2\game\csgo\csgo.fgd` (csgo overrides core)
 
 ## Rules
-1. **Never run the importer again on an addon that was edited.** It overwrites everything.
+1. **Never run the importer again on an addon that was edited.** It overwrites everything. The same goes for `build_full.py` of Undertale after an edit in Hammer.
 2. **Before changing a `.vmap`, ask João to close the map in Hammer without saving.** Hammer holds its own copy and saving it erases your edit. After the edit he reopens the map and builds.
 3. Back up a file before its first edit, then validate it (`tools/vmap.py check`) and run `sim/run.mjs` for script changes.
 4. Do not edit Valve's files. Work only inside the addon folder.
@@ -71,15 +73,17 @@ python tools/bsp_info.py MAP.bsp OUT_FOLDER             entities and packed file
 python tools/light_report.py ENV.vmap CUBEMAPS.vmap     lamps too close to walls or without a volume (needs numpy)
 python tools/check_files.py ADDON MAP                   files the map uses but the addon does not have (pink screen)
 python -I tools/check_light.py ADDON                    after a lit build: broken numbers in the light?
+python -I tools/bsp_extract.py MAP.bsp WORK              hand conversion: shapes and entities of the original
+python tools/original_light.py MAP.bsp ADDON MAP        after a lit build: as bright as the original?
 python tools/vpk.py ls FILE TEXT                        find sounds, check a compiled map
 python tools/selftest.py PREFAB_FOLDER                  after changing vmap.py
 bash sim/all.sh                                         all script tests side by side (under a minute)
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/cs2_windows.ps1     is a map open in Hammer?
 templates\BUILD_MAP.bat ADDON MAP [good|nolight]        build a small test map without Hammer
-node projects/undertale/surf_course/surf_course.sim.mjs Undertale surf (felipe only: reads the test addon)
-node projects/undertale/three_games/three_games.sim.mjs Undertale Simon, 9 Colors, Dodge course (felipe only)
-bash projects/undertale/full/build_all.sh N fine         Undertale: generate, compile and check the whole map (felipe only, CS2 closed)
-bash projects/undertale/full/all_sims.sh                 Undertale, all games of the whole map (felipe only)
+node projects/undertale/tests/surf_course/surf_course.sim.mjs   Undertale surf (felipe only: reads the test addon)
+node projects/undertale/tests/three_games/three_games.sim.mjs   Undertale Simon, 9 Colors, Dodge course (felipe only)
+bash projects/undertale/build_all.sh N fine              Undertale: generate, compile and check the whole map (felipe only, CS2 closed)
+bash projects/undertale/all_sims.sh                      Undertale, all games of the whole map (felipe only)
 node sim/run.mjs [SCRIPT.js]                            simulated match for jail_electric.js
 node sim/arcade.test.mjs                                simulated match for jail_arcade.js
 node sim/arcade2.test.mjs                               second match: panels, dodge course, Tapper, disco
@@ -88,3 +92,8 @@ node sim/arcade4.test.mjs                               fourth match: button pic
 node sim/arcade5.test.mjs                               fifth match: winner steps, auto bhop, cell games and rewards, secrets
 ```
 Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's importer only: do not use it for these tools.
+
+## Next
+Arcade is being finished separately (2026-12-25): pull first, and leave its files alone when the task is about another map.
+
+When Arcade is finished, its lessons and Undertale's are put together for the next maps. Open for then: compare both ways, make a general script engine and generator out of `undertale.js` and `build_full.py`, and sort `work/arcade` (keep reusable helpers in `tools/`).

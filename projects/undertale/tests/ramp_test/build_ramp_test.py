@@ -7,7 +7,7 @@ Lane 4  like lane 2, but the curve turns 1 degree at a time
 Lane 5  like lane 4, but convex hulls inside a func_brush
 Rewrites the .vmap: close the map in Hammer first."""
 import json, math, os, shutil, struct, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "..", "tools"))
 from vmap import *
 CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"
 ADDON, MAP = "jail_ramp_test", "ramp_test2"

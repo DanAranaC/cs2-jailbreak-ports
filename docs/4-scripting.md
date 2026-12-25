@@ -2,6 +2,8 @@
 
 A `point_script` entity named `jail_script` with `cs_script` = `maps/scripts/NAME.vjs`. Source is `content/.../maps/scripts/NAME.js`. Start from `templates/map_script.template.js`. The finished example is `projects/electric_revamp/jail_electric.js`.
 
+Two styles: write each game new (Electric Revamp, Arcade), or run the original entity logic as data (Undertale, `6-hand-conversion.md`). How each game was made: `8-minigames.md`.
+
 **Why a script:** most Jailbreak logic in CS:GO maps leans on entities CS2 no longer has. One tested script was more reliable than rebuilding entity chains.
 
 ## Button or trigger to script
@@ -37,6 +39,6 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 `node sim/run.mjs` runs a simulated match against a small stand-in for the engine. For a new map copy `sim/electric_revamp.test.mjs`. It finds logic errors, not feel.
 
 ## Own screens and menus: `custom_hud_layout`
-Example by Valve: addon `cs_script_demo` (`welcome.xml`, `welcome.css`, `setup.js`). Ours: `projects/undertale/full/paint_ui.py` and the paint part of `undertale.js` (not yet seen in game).
+Example by Valve: addon `cs_script_demo` (`welcome.xml`, `welcome.css`, `setup.js`). Ours: `projects/undertale/paint_ui.py` and the paint part of `undertale.js` (menu and drawing work in the game, Draw and guess not reported yet).
 - Files: `panorama/layout/custom_game/NAME.xml` and `panorama/styles/custom_game/NAME.css`. The entity points to `panorama/layout/custom_game/NAME.vxml`. Compile both with `resourcecompiler -i`.
 - Only Panel, Label, Image and Button. Text: `text="{s:NAME}"` + `SetDialogVariableStringForPlayer`. Show and hide with a css class. `SetInputCaptureEnabled(slot, true)` gives the player a cursor and stops walking, `OnCustomHudClicked` gives the id of the button. The script never learns the mouse position.

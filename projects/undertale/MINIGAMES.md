@@ -1,6 +1,6 @@
 # jb_undertale: minigames and logic (test plan)
 
-Read from the entities and packed scripts of `jb_undertale_v1c.bsp`. This is the research from before the port. **State of the port: `full/NOTES.md`.** Marks: **[?]** = a guess or not fully traced.
+Read from the entities and packed scripts of `jb_undertale_v1c.bsp`. This is the research from before the port. **State of the port: `NOTES.md`.** Marks: **[?]** = a guess or not fully traced.
 
 ## Source
 - Author: thorgot. Extra textures and brushes: Prussia. https://gamebanana.com/mods/79520
@@ -81,9 +81,10 @@ Rewards, in finishing order with some random: armory vent, then a random spot on
 - Surf and bhop speed settings: servers usually set their own, so the map only needs sensible defaults.
 
 ## Progress
-- [x] Surf: test map `surf_course2`, played (`surf_course/NOTES.md`)
-- [x] Simon, 9 Colors, Dodge course: test map `three_games`, played (`three_games/NOTES.md`)
-- [ ] everything else, then all games together in the real map with the original look
+- [x] Surf: test map `surf_course2`, played (`tests/surf_course/NOTES.md`)
+- [x] Simon, 9 Colors, Dodge course: test map `three_games`, played (`tests/three_games/NOTES.md`)
+- [x] all games together in the real map with the original look. João played build 9: works
+- [ ] secrets and routes: built, **not tested in the game**
 
 ## Suggested order
 1. One surf ramp in a small test map, João surfs it.

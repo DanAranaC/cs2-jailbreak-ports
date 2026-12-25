@@ -1,10 +1,12 @@
-"""Reads the original jb_undertale_v1c.bsp (not in the repo) into WORK/map.pkl: every brush with its texture positions, and all entities in order.
-    python -I extract.py      paths are at the top"""
-import collections, lzma, os, pickle, re, struct
-BSP = r"C:\Users\joaoc\Downloads\jb_undertale\bsp\jb_undertale_v1c.bsp"; WORK = r"C:\Joao\undertale_import"
+"""Reads a Source 1 map (.bsp version 21, CS:GO) into WORK/map.pkl: every brush with its texture positions, and all entities in order. Step 1 of docs/6-hand-conversion.md.
+    python -I tools/bsp_extract.py MAP.bsp WORK_FOLDER
+map.pkl = dict(brushes=[dict(id, ent = number of its entity (0 = world), c = contents, f = faces: n d normal and distance, p points, m texture, u v tw th texture position, vis = is it seen)],
+               ents=[[(key, value), ...]])      outputs of an entity are in there too, the parts of their value are split by character 27.
+Displacements are not read: the number of them is printed."""
+import collections, lzma, os, pickle, re, struct, sys
 
-def main():
-    d = open(BSP, "rb").read()
+def main(BSP, WORK):
+    d = open(BSP, "rb").read(); os.makedirs(WORK, exist_ok=True)
     def lump(i):
         o, l = struct.unpack_from("<ii", d, 8 + 16 * i); b = d[o:o + l]
         if b[:4] == b"LZMA": s, z = struct.unpack_from("<II", b, 4); b = lzma.decompress(b[12:17] + struct.pack("<Q", s) + b[17:17 + z], format=lzma.FORMAT_ALONE)
@@ -66,5 +68,8 @@ def main():
     pickle.dump(dict(brushes=out, ents=ents), open(os.path.join(WORK, "map.pkl"), "wb"))
     print(len(out), "brushes of", len(brushes), "| without owner or shape:", lost, "|", len(ents), "entities")
     print("world faces", sum(len(b["f"]) for b in out if not b["ent"]), "drawn", sum(f["vis"] for b in out if not b["ent"] for f in b["f"]), "| faces in the original", wn)
-    print("contents", {hex(k): v for k, v in collections.Counter(b["c"] for b in out).most_common()})
-main()
+    print("contents", {hex(k): v for k, v in collections.Counter(b["c"] for b in out).most_common()}, "| displacements left out", len(lump(26)) // 176)
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3: sys.exit(__doc__)
+    main(*sys.argv[1:])

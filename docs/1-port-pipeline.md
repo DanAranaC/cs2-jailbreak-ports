@@ -1,4 +1,10 @@
-# Port pipeline (CS:GO .bsp to CS2)
+# Port pipeline with Valve's importer (CS:GO .bsp to CS2)
+
+**Choose the way first.** There are two:
+- **By hand** (`6-hand-conversion.md`): a program writes the CS2 map from the .bsp, the original logic runs in the script. Used for Undertale. **João prefers it**, start here for maps made of brushes and entity logic.
+- **With the importer** (this page): used for Electric Revamp and Arcade. Better for maps with terrain (displacements) or many animated models, and when he wants to edit the map in Hammer.
+
+Steps 0, 6 and 7 are the same for both. For surf read `7-surf-and-movement.md`, for games `8-minigames.md`.
 
 Worked end to end for `ba_jail_electric_revamp_f3` on 2026-12-23/24. Times are from João's PC (RTX 3060).
 
@@ -51,9 +57,3 @@ Order that worked:
 
 ## 7. Finish
 Final build (`5-lighting-and-builds.md`), walk the whole map looking for walls that disappear (visibility errors), test with several real players, then pack or publish.
-
-## Next map: jb_undertale
-João wants it redone from scratch because existing ports have bad **surf ramps**. Nothing about surf was tested in the first port. Before promising anything:
-- research how CS2 handles surf ramps now, and what current surf mappers do for ramp geometry and collision
-- build **one ramp in a small test map** and let João surf it before porting the rest
-- check whether `sv_airaccelerate` and the tick rules on his server match what the ramps were made for

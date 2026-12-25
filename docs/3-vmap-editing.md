@@ -32,7 +32,7 @@ save_checked(m, f)
 Texture scale of the imported brick walls: 128 units per repeat (`measure_uv` returns it for any face).
 
 ## Making new geometry **[compiles; ramps tested in game]**
-`tools/meshgen.py` makes closed meshes, brush entities, lamps, probe volumes and world text from Valve's template. Example: `projects/undertale/surf_course/build_surf_course.py`.
+`tools/meshgen.py` makes closed meshes, brush entities, lamps, probe volumes and world text from Valve's template. Small example: `projects/undertale/tests/surf_course/build_surf_course.py`. Whole map: `projects/undertale/build_full.py` and `6-hand-conversion.md`.
 
 ## Surf ramps **[confirmed in game, 2026-12-24]**
-Use the original pieces as separate `convex_single` meshes inside a `func_brush`. One welded clip mesh (`physicsType` `mesh`) stopped players dead at the joints: 15 of 160 launches, 30 of 160 with a finer curve, against 0 of 160 for separate pieces. Details: `projects/undertale/ramp_test/NOTES.md`.
+Use the original pieces as separate `convex_single` meshes inside a `func_brush`. One welded clip mesh (`physicsType` `mesh`) stopped players dead at the joints: 15 of 160 launches, 30 of 160 with a finer curve, against 0 of 160 for separate pieces. All about surf: `7-surf-and-movement.md`.

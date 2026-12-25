@@ -28,4 +28,4 @@ No dead stop. The 7 losses were 26 to 94 units/s at about 1300 to 1500 (2 to 7 p
 Light: fine, but black smudges on the walls. That was the fast setting (1024, quality 0). `surf_course2` uses `BUILD_MAP.bat ... good` (2048, quality 1).
 
 ## Files
-`ramps.py` pieces, riding direction, joints | `build_surf_course.py` writes the map | `surf_course.js` script | `surf_course.sim.mjs` its test | `../../../tools/meshgen.py` makes meshes
+`ramps.py` pieces, riding direction, joints | `build_surf_course.py` writes the map | `surf_course.js` script | `surf_course.sim.mjs` its test | `tools/meshgen.py` makes meshes

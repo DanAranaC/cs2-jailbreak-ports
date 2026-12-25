@@ -1,11 +1,17 @@
-"""Converts the textures, models and sounds packed in the original map into addon jail_undertale (CS2 formats, not compiled yet).
-    python assets.py      reads PAK, writes materials, models, sounds and WORK/assets.json"""
+"""Converts textures, materials, models and sounds packed in a CS:GO map into CS2 source files (not compiled yet). Step 2 of docs/6-hand-conversion.md.
+Used as a module, example: projects/undertale/assets.py
+    setup(PAK, OUT, FOLDER)      first
+    materials()                  every .vmt -> .vmat + .png, and a second one with _glow for signs that shine. Fills MATS (size, see-through or not, number of pictures)
+    model(path, name, choose)    one .mdl -> .obj + .vmdl in its first pose, with all skins. No animations. Fills MODELS
+    sounds()                     every sound file as it is, returns their names"""
 import collections, io, json, math, os, re, struct, sys, zipfile
 import numpy as np
 from PIL import Image
-PAK = r"C:\Users\joaoc\Downloads\jb_undertale\info\pak.zip"; WORK = r"C:\Joao\undertale_import"
-CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; ADDON = "jail_undertale"; OUT = os.path.join(CS2, "content", "csgo_addons", ADDON)
-Z = zipfile.ZipFile(PAK); NAMES = {n.lower().replace("\\", "/"): n for n in Z.namelist()}; read = lambda n: Z.read(NAMES[n])
+Z, NAMES, OUT, FOLDER = None, {}, "", ""
+def setup(pak, out, folder):
+    """pak: zip file with the files that are packed in the .bsp (its lump 40). out: content folder of the addon. folder: models go to models/<folder>"""
+    global Z, OUT, FOLDER; Z = zipfile.ZipFile(pak); OUT = out; FOLDER = folder; NAMES.clear(); NAMES.update({n.lower().replace("\\", "/"): n for n in Z.namelist()})
+read = lambda n: Z.read(NAMES[n])
 def put(rel, data):
     p = os.path.join(OUT, *rel.split("/")); os.makedirs(os.path.dirname(p), exist_ok=True)
     if isinstance(data, str): data = data.encode("utf8")
@@ -76,12 +82,6 @@ def materials():
             s = SURF.get(d.get("$surfaceprop", "").lower(), "")
             put(f + ".vmat", vmat("csgo_vertexlitgeneric.vfx" if model else "csgo_lightmappedgeneric.vfx", f + "_color.png", f + "_trans.png", mode, s, False))
             if not model: put(f + "_glow.vmat", vmat("csgo_unlitgeneric.vfx", f + "_color.png", f + "_trans.png", mode, s, True))
-    key = "effects/combineshield/comshieldwall3"; MATS[key] = dict(frames=1, mode="blend", w=256, h=256); f = f"materials/{key}"     # 31 frames of moving noise: a plain see-through purple instead
-    put(f + "_color.png", png(np.full((16, 16, 3), (170, 80, 200), np.uint8), False)); put(f + "_trans.png", png(np.full((16, 16), 90, np.uint8), False))
-    for g in (False, True): put(f"{f}{'_glow' if g else ''}.vmat", vmat("csgo_unlitgeneric.vfx" if g else "csgo_lightmappedgeneric.vfx", f + "_color.png", f + "_trans.png", "blend", "", g))
-    for key, c in {"cs_italy/black": (.004,) * 3, "cs_havana/white": (.8,) * 3}.items():
-        MATS[key] = dict(frames=1, mode="solid", w=64, h=64); a = np.full((16, 16, 3), round(255 * c[0] ** (1 / 2.2)), np.uint8); put(f"materials/{key}_color.png", png(a, False))
-        for g in (False, True): put(f"materials/{key}{'_glow' if g else ''}.vmat", vmat("csgo_unlitgeneric.vfx" if g else "csgo_lightmappedgeneric.vfx", f"materials/{key}_color.png", "", "solid", "", g))
 
 # ---------------------------------------------------------------- models
 def quat_m(q):
@@ -142,18 +142,14 @@ def model(path, name, choose, solid=False):
         for (x, y, z), (nx, ny, nz), (u, w) in t: o += [f"v {y:.4f} {z:.4f} {x:.4f}", f"vt {u:.5f} {1 - w:.5f}", f"vn {ny:.4f} {nz:.4f} {nx:.4f}"]; lo, hi = np.minimum(lo, (x, y, z)), np.maximum(hi, (x, y, z))
         F[ref].append(f"f {k}/{k}/{k} {k + 1}/{k + 1}/{k + 1} {k + 2}/{k + 2}/{k + 2}"); k += 3
     for r in sorted(F): o += [f"usemtl m{r}"] + F[r]
-    put(f"models/undertale/{name}.obj", "\n".join(o) + "\n"); full = lambda s: f"materials/{s}.vmat"
+    put(f"models/{FOLDER}/{name}.obj", "\n".join(o) + "\n"); full = lambda s: f"materials/{s}.vmat"
     groups = '{ _class = "DefaultMaterialGroup" remaps = [ ' + "".join(f'{{ from = "m{r}.vmat" to = "{full(skins[0][r])}" }}, ' for r in sorted(F)) + '] use_global_default = false global_default_material = "" },\n'
     for i, s in enumerate(skins[1:], 1): groups += f'{{ _class = "MaterialGroup" name = "skin{i}" remaps = [ ' + "".join(f'{{ from = "{full(a)}" to = "{full(b)}" }}, ' for a, b in dict((skins[0][r], s[r]) for r in sorted(F)).items() if a != b) + "] },\n"
     phys = '   { _class = "PhysicsShapeList" children = [ { _class = "PhysicsHullFromRender" parent_bone = "" surface_prop = "default" collision_prop = "default" recenter_on_parent_bone = false offset_origin = [ 0.0, 0.0, 0.0 ] offset_angles = [ 0.0, 0.0, 0.0 ] faceMergeAngle = 10.0 maxHullVertices = 32 } ] },\n' if solid else ""
-    put(f"models/undertale/{name}.vmdl", '<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:modeldoc28:version{fb63b6ca-f435-4aa0-a2c7-c66ddc651dca} -->\n{\n rootNode =\n {\n  _class = "RootNode"\n  children =\n  [\n   { _class = "MaterialGroupList" children = [\n' + groups + f' ] }},\n{phys}   {{ _class = "RenderMeshList" children = [ {{ _class = "RenderMeshFile" name = "piece" filename = "models/undertale/{name}.obj" import_scale = 1.0 }} ] }},\n  ]\n }}\n}}\n')
+    put(f"models/{FOLDER}/{name}.vmdl", '<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:modeldoc28:version{fb63b6ca-f435-4aa0-a2c7-c66ddc651dca} -->\n{\n rootNode =\n {\n  _class = "RootNode"\n  children =\n  [\n   { _class = "MaterialGroupList" children = [\n' + groups + f' ] }},\n{phys}   {{ _class = "RenderMeshList" children = [ {{ _class = "RenderMeshFile" name = "piece" filename = "models/{FOLDER}/{name}.obj" import_scale = 1.0 }} ] }},\n  ]\n }}\n}}\n')
     MODELS[name] = dict(src=path, tris=len(tris), skins=len(skins), lo=[round(float(a), 1) for a in lo], hi=[round(float(a), 1) for a in hi])
 
-if __name__ == "__main__":
-    materials(); print(len(MATS), "materials", collections.Counter(m["mode"] for m in MATS.values()), {k: m["frames"] for k, m in MATS.items() if m["frames"] > 1})
-    for p, n, ch, s in [("brewstersmodels/undertale/napstablook", "napstablook", {}, 0), ("fn_gooddummy", "gooddummy", {}, 1), ("fn_maddummy", "maddummy", {}, 1), ("humin/snowdin/annoyingdog/standing", "dog_standing", {}, 1), ("humin/snowdin/annoyingdog/sleeping", "dog_sleeping", {}, 1),
-                        ("props/jb_undertale/mettaton", "mettaton", {}, 1), ("undertale/flowey_bodygroups", "flowey", {}, 1), ("undertale/flowey_bodygroups", "flowey_face1", {0: 1}, 1)] + [(f"props/jb_undertale/pillar{i}", f"pillar{i}", {}, 1) for i in ("", 2, 3, 4)]: model(f"models/{p}.mdl", n, ch, bool(s))
-    for n, m in MODELS.items(): print(n, m)
+def sounds():
     S = [n for n in NAMES if n.startswith("sound/")]
     for n in S: put("sounds/" + n[6:], read(n))
-    json.dump(dict(mats=MATS, models=MODELS, sounds=[n[6:] for n in S]), open(os.path.join(WORK, "assets.json"), "w")); print(len(S), "sounds")
+    return [n[6:] for n in S]

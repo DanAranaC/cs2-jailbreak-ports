@@ -1,12 +1,14 @@
-"""Rebuilds the whole jb_undertale map as a CS2 .vmap from WORK/map.pkl (extract.py) and WORK/assets.json (assets.py).
+"""Rebuilds the whole jb_undertale map as a CS2 .vmap from WORK/map.pkl (tools/bsp_extract.py) and WORK/assets.json (assets.py).
     python build_full.py            map + sounds + script. Close the map in Hammer first: the .vmap is rewritten
     python build_full.py --script   only script, sounds and small models: no build needed
 Every original entity keeps its number: the CS2 entity is called e<number>, frame n of a changing picture e<number>_f<n>.
 The logic itself is not in the map. It goes as data into undertale.js, which runs it like the old engine did."""
 import collections, fnmatch, json, math, os, pickle, re, shutil, sys
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "..", "tools"))
 from meshgen import *
+import rooms
+from rooms import bounds, grown, lifted
 import paint_ui
 CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; ADDON, MAP, WORK = "jail_undertale", "jb_undertale", r"C:\Joao\undertale_import"
 OUT = os.path.join(CS2, "content", "csgo_addons", ADDON); SCRIPT_ONLY = "--script" in sys.argv
@@ -14,7 +16,6 @@ D = pickle.load(open(os.path.join(WORK, "map.pkl"), "rb")); A = json.load(open(o
 cl = lambda i: KV[i]["classname"]; vec = lambda s: tuple(float(x) for x in (s or "0 0 0").split()[:3]); name = lambda i: KV[i].get("targetname", "").lower()
 OF = collections.defaultdict(list)
 for x in B: OF[x["ent"]].append(x)
-def bounds(xs): P = [p for x in xs for f in x["f"] for p in f["p"]]; return tuple(min(p[a] for p in P) for a in range(3)), tuple(max(p[a] for p in P) for a in range(3))
 
 # ---------------------------------------------------------------- materials
 CLIP = 0x10000; TOOL = re.compile(r"tools"); NODRAW, INVIS, PCLIP = (f"materials/tools/{n}.vmat" for n in ("toolsnodraw", "toolsinvisible", "toolsplayerclip")); FX = "materials/undertale_fx/"
@@ -124,7 +125,7 @@ def pieces(i): return [x for x in OF[i] if not (all(TOOL.match(f["m"]) and "blac
 def ladder(b, x):
     """Original ladders are 1 unit thick. CS2 drops the collision of such flat pieces, so they get 3 more on both sides."""
     lo, hi = map(list, bounds([x])); a = min(range(3), key=lambda q: hi[q] - lo[q]); lo[a] -= 3; hi[a] += 3; return b.mesh(box(lo, hi), [LADDER], "convex_single")
-sys.path.insert(0, os.path.join(HERE, "..", "surf_course"))
+sys.path.insert(0, os.path.join(HERE, "tests", "surf_course"))
 def surf_ramps():
     """Ids of the surf ramps. Ramps with a small step between them are joined, like in the test map that João accepted."""
     from ramps import load_ramps
@@ -149,7 +150,7 @@ def build():
     RAMPS = surf_ramps()
     SURF = [x for x in OF[0] if x["id"] in RAMPS]
     for x in OF[0]:
-        if x["id"] in RAMPS:     # one hull in an entity: the only kind of ramp without bugs (see ../ramp_test/NOTES.md)
+        if x["id"] in RAMPS:     # one hull in an entity: the only kind of ramp without bugs (see tests/ramp_test/NOTES.md)
             k = mesh(b, x, "convex_single", hidden=False); b.link(b.brush_entity(dict(classname="func_brush", targetname="surf_ramps", Solidity=0, spawnflags=2, StartDisabled=0, rendercolor="255 255 255", renderamt=255), [k])); n["ramp"] += 1; b.link(mesh(b, lifted(x, SURF), "none", hidden=False)); continue     # the copy in the world is only for the light: entities have no lightmap
         if x["c"] & 0x20: k = b.mesh(box(*bounds([x])), [FX + "water.vmat"], "none")
         elif is_ladder(x): k = ladder(b, x); n["ladder"] += 1
@@ -226,19 +227,19 @@ def build():
         elif c == "light_environment":
             for a, v in dict(brightness="0.01", skyintensity="0", directlight="1", bouncescale="0").items(): setp(E, e, a, v)
         elif c == "post_processing_volume": setp(E, e, "minexposure", "0.8"); setp(E, e, "maxexposure", "1.0")     # never brighter than the original: the game hardly counts red light, so with 2.0 the red tunnels were glaring
-    # light: lumens per unit of _light, measured against the light stored in the original bsp (compare_light.py). 14 like in the Arcade port was 4.4 times too much
+    # light: lumens per unit of _light, measured against the light stored in the original bsp (tools/original_light.py). 14 like in the Arcade port was 4.4 times too much
     OMNI = dict(classname="light_omni2", brightness_units=1, brightness_legacy=1, enabled=1, directlight=1, colormode=0, bouncelight=1, bouncescale="1.0", shape=0, size_params="16.0 24.0 0.15", outer_angle="180.0", inner_angle="180.0", castshadows=2, rendertocubemaps=1, brightnessscale="1.0", showlight=0, fog=0, fogshadows=-1, fogstrength=-5)
     lamps = []; FIT = json.load(open(os.path.join(HERE, "lamps.json"))); used = set()     # lamps.json: correction per lamp, from fit_lamps.py
     for k in KV:
         if k["classname"] != "light": continue
-        r, g, bl, s = (float(x) for x in k["_light"].split()); flat = float(k.get("_constant_attn", 0) or 0) > 0; lum = s * (42 if flat else 28 if k.get("_quadratic_attn") == "0" else 2.0 if s <= 5 else 2.35 if s == 400 else 3.2); at = vec(k["origin"]); key = " ".join(f"{q:g}" for q in at); used.add(key); o = off_wall(at); lamps.append(o)
+        r, g, bl, s = (float(x) for x in k["_light"].split()); flat = float(k.get("_constant_attn", 0) or 0) > 0; lum = s * (42 if flat else 28 if k.get("_quadratic_attn") == "0" else 2.0 if s <= 5 else 2.35 if s == 400 else 3.2); at = vec(k["origin"]); key = " ".join(f"{q:g}" for q in at); used.add(key); o = rooms.off_wall(at, WALLS); lamps.append(o)
         lum *= min(1.1 if s <= 5 else 1.8, max(.5, FIT[key])) * (1.5 if -5000 < at[2] < -600 else 1)     # the deep surf rooms are brighter than the original on purpose
         if NINE(at): o = (o[0], o[1], 130.); lum = 160; lamps[-1] = o     # 9 Colors: the old lamps lost light slowly and hung 45 above the tiles. Here that burns the tiles, so they hang higher
         b.point({**OMNI, "color": f"{r:g} {g:g} {bl:g}", "brightness_lumens": round(lum), "range": 900 if flat else 160 if s <= 5 else round(min(2400, max(300, 60 * s ** .5)))}, o); n["light"] += 1
     for o, lum in (((4180, 3384, -180), 1680), ((800, 1900, 640), 900)):     # end of the dodge course (the old lamps there never got weaker with distance) and the dark room above the fence
         b.point({**OMNI, "color": "255 255 255", "brightness_lumens": lum, "range": 900}, o); lamps.append(o); n["extra light"] += 1
-    n["probes"] = len([b.probe(*q, voxel(*q)) for q in rooms(lamps)])
-    assert used == set(FIT), "lamps.json does not fit"; n["reflections"] = reflections(b, lamps)
+    n["probes"] = len([b.probe(*q, rooms.voxel(*q)) for q in rooms.rooms(OF[0], lamps, BOX)])
+    assert used == set(FIT), "lamps.json does not fit"; n["reflections"] = rooms.reflections(b, OF[0] + [x for i in OF if i and "door" in cl(i) for x in OF[i]], lamps, BOX)
     print(dict(n)); print("no closed shape:", bad); print("bytes", b.finish(os.path.join(OUT, "maps", MAP + ".vmap")))
 GUNS = set(); NINE = lambda o: abs(o[0] + 640) < 140 and abs(o[1] - 2300) < 140 and abs(o[2] - 45.35) < 1
 # size of the CS2 gun models in their own directions (barrel +x, up +z): lowest and highest point, read from the model files
@@ -259,91 +260,13 @@ def display(i):
     return (x, y - s * (x0 + x1) / 2, 66 - s * (z0 + z1) / 2), (0, 90, 0), s
 
 # ---------------------------------------------------------------- light
-WORLD = [(np.array([f["n"] for f in x["f"]], float), np.array([f["d"] for f in x["f"]], float)) for x in OF[0] if not x["c"] & 0x30020]
-def off_wall(o, want=44):
-    """A lamp close to a wall burns a spot into it in CS2 (light falls with the square of the distance; the old map stored at most 'white'). Moves it away from the nearest wall, as far as there is room."""
-    p = np.array(o, float); gap = lambda q: min(((float((n @ q - d).max()), n[int((n @ q - d).argmax())]) for n, d in WORLD), key=lambda t: t[0])
-    for _ in range(12):
-        g, n = gap(p)
-        if g >= want or g <= 0: break
-        q = p + 4 * n
-        if gap(q)[0] <= g + .5: break
-        p = q
-    return tuple(map(float, p))
+WALLS = rooms.planes(OF[0]); BOX = (-4128, -2624, -12352), (4672, 8000, 2112)
 def flat_sign(i):
     """signs: at most 2 units thick, always there, never changing. An entity gets its light from the probes, which is wrong right in front of a wall, so these get a copy that is part of the world"""
     if cl(i) not in ("func_button", "func_brush") or frames(i) > 1 or KV[i].get("parentname") or name(i) in MADE or KV[i].get("StartDisabled", "0") == "1" or KV[i].get("renderamt", "255") != "255": return False
     if name(i) and any(fnmatch.fnmatch(name(i), v.split("\x1b")[0].lower()) and v.split("\x1b")[1].lower() in ("kill", "disable", "enable", "toggle", "alpha", "color", "addoutput", "break") for e in ENTS for _, v in e if "\x1b" in v): return False
     if any(A["mats"].get(f["m"], {}).get("mode") == "blend" for x in OF[i] for f in x["f"]): return False     # see-through things would be drawn twice
     return all(min(h - l for l, h in zip(*bounds([x]))) <= 2 and all(max(map(abs, f["n"])) > .999 for f in x["f"]) for x in OF[i])
-def grown(x, r=.2):
-    lo, hi = bounds([x]); c = [(l + h) / 2 for l, h in zip(lo, hi)]; return {**x, "f": [{**f, "p": [tuple(v + math.copysign(r, v - m) for v, m in zip(p, c)) for p in f["p"]], "d": f["d"] + r} for f in x["f"]]}
-def lifted(x, others, r=.25):
-    """Copy of a surf ramp, every face moved straight out, so the real ramp never sticks through it (that made hard diamond-shaped shadows).
-    grown() is wrong for slopes: a corner on the ridge can move into the slope. Faces against the next ramp stay, so no edge sticks out at a joint."""
-    inside = lambda y, p: all(np.dot(f["n"], p) <= f["d"] for f in y["f"]); mv = []
-    for f in x["f"]:
-        P = np.array(f["p"], float); c = P.mean(0); Q = [*(c + (P - c) * .6), c]; mv.append(0. if any(y is not x and any(inside(y, q + np.array(f["n"]) * .5) for q in Q) for y in others) else r)
-    N = np.array([f["n"] for f in x["f"]], float); D = np.array([f["d"] for f in x["f"]], float); mv = np.array(mv); out = []
-    for f, m in zip(x["f"], mv):
-        P = []
-        for p in f["p"]: k = np.abs(N @ np.array(p, float) - D) < .05; P.append(tuple(map(float, np.array(p, float) + np.linalg.lstsq(N[k], mv[k], rcond=None)[0])))
-        out.append({**f, "p": P, "d": f["d"] + float(m)})
-    return {**x, "f": out}
-def voxel(lo, hi):
-    """Narrow passages need a fine grid: with 64 all points of one were inside its walls, the light became 0/0 (NaN)."""
-    d = [h - l for l, h in zip(lo, hi)]
-    if d[2] <= 800 and min(d) >= 200: return 48     # rooms with low lamps: with 96 there was no point between the lamps and the floor, so hands and guns got the light from above the lamps
-    return 24 if min(d) < 200 and max(d) < 1400 else 48 if min(d) < 200 else 64 if max(d) < 1400 else 96
-def air_cells(lamps, S=32, doors=False):
-    """the cells of 32 units that can be reached from a lamp. doors: closed doors count as walls"""
-    from scipy import ndimage
-    lo = np.array([-4128, -2624, -12352]); size = np.ceil((np.array([4672, 8000, 2112]) - lo) / S).astype(int); solid = np.zeros(size, bool)
-    for x in OF[0] + [x for i in OF if doors and i and "door" in cl(i) for x in OF[i]]:
-        if x["c"] & 0x30020: continue
-        l, h = (np.array(q) for q in bounds([x])); a, z = np.maximum(0, np.floor((l - lo) / S)).astype(int), np.minimum(size, np.ceil((h - lo) / S)).astype(int); g = np.stack(np.meshgrid(*[lo[q] + S * (np.arange(a[q], z[q]) + .5) for q in range(3)], indexing="ij"), -1); s = np.ones(g.shape[:3], bool)
-        for f in x["f"]: s &= g @ np.array(f["n"]) <= f["d"] + S * .5 * np.abs(f["n"]).sum()     # any touch counts, so thin walls stay closed
-        solid[a[0]:z[0], a[1]:z[1], a[2]:z[2]] |= s
-    lab, _ = ndimage.label(~solid); ids = {lab[tuple(((np.array(o) - lo) // S).astype(int))] for o in lamps} - {0, lab[0, 0, 0]}; air = np.isin(lab, list(ids)); return lo, size, lab, air
-def reflections(b, lamps, S=32, big=250, small=16, fill=.3):
-    """One reflection picture per room, taken at a free place inside it. Before, one picture served all rooms of a big light volume: guns in the blue armory looked pink."""
-    from scipy import ndimage
-    lo, size, _, air = air_cells(lamps, S, True); wide = ndimage.binary_opening(air, np.ones((3, 3, 3))); free = ndimage.distance_transform_edt(np.pad(air, 1))[1:-1, 1:-1, 1:-1]; count = 0
-    for part, least in ((wide, big), (air & ~ndimage.binary_dilation(wide, np.ones((3, 3, 3))), small)):     # rooms, then narrow passages
-        lab, _ = ndimage.label(part); todo = [(j + 1, s) for j, s in enumerate(ndimage.find_objects(lab))]
-        while todo:
-            j, s = todo.pop(); m = lab[s] == j; c = int(m.sum())
-            if c < least: continue
-            if c / m.size < fill and c > 2 * least or max(m.shape) > 90:     # not a box: cut the longest side
-                ax = int(np.argmax(m.shape)); cut = m.shape[ax] // 2
-                for part_ in (slice(0, cut), slice(cut, m.shape[ax])):
-                    q = m[tuple(part_ if a == ax else slice(None) for a in range(3))]
-                    if q.any(): r = [np.flatnonzero(q.any(tuple(a for a in range(3) if a != k))) for k in range(3)]; todo.append((j, tuple(slice(s[k].start + (part_.start if k == ax else 0) + int(r[k][0]), s[k].start + (part_.start if k == ax else 0) + int(r[k][-1]) + 1) for k in range(3))))
-                continue
-            I = np.argwhere(m); mid = (np.array(m.shape) - 1) / 2; best = I[np.argmax(np.minimum(free[s][m], 5) - .15 * np.linalg.norm(I - mid, axis=1))]; o = lo + S * (np.array([q.start for q in s]) + best + .5)
-            l, h = lo + S * np.array([q.start for q in s]) - S, lo + S * np.array([q.stop for q in s]) + S; b.cubemap(o, l, h, 1 if c > 2000 else 2); count += 1
-    return count
-def rooms(lamps, S=32):
-    """Boxes around the rooms, split until the boxes fit well."""
-    lo, size, lab, air = air_cells(lamps, S); out = []
-    def shrink(a, z):
-        s = air[a[0]:z[0], a[1]:z[1], a[2]:z[2]]
-        if not s.any(): return None
-        r = [np.flatnonzero(s.any(tuple(q for q in range(3) if q != ax))) for ax in range(3)]; return [a[q] + r[q][0] for q in range(3)], [a[q] + r[q][-1] + 1 for q in range(3)], s.sum()
-    todo = [shrink([0] * 3, list(size))]
-    while todo:
-        a, z, c = max(todo, key=lambda t: np.prod(np.subtract(t[1], t[0])) - t[2]); todo.remove((a, z, c)); vol = np.prod(np.subtract(z, a))
-        if c / vol > .6 or len(todo) + len(out) > 70 or vol < 300: out.append((a, z)); continue
-        best = None
-        for ax in range(3):
-            step = max(1, (z[ax] - a[ax]) // 40)
-            for cut in range(a[ax] + 2, z[ax] - 1, step):
-                m, w = list(z), list(a); m[ax] = w[ax] = cut; p = [q for q in (shrink(a, m), shrink(w, z)) if q]; v = sum(np.prod(np.subtract(q[1], q[0])) for q in p)
-                if best is None or v < best[0]: best = v, p
-        if best is None or best[0] > vol * .97: out.append((a, z))
-        else: todo += best[1]
-    print("rooms: lamps outside a room", sum(lab[tuple(((np.array(o) - lo) // S).astype(int))] in (0, lab[0, 0, 0]) for o in lamps), "| boxes", len(out)); return [(tuple(float(v) for v in lo + S * np.array(a) - 24), tuple(float(v) for v in lo + S * np.array(z) + 24)) for a, z in out]
-
 if __name__ == "__main__":
     for i in range(len(KV)):
         if cl(i) == "ambient_generic": sound_event(i)

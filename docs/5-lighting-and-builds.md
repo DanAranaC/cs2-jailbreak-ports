@@ -1,8 +1,41 @@
 # Lighting, reflections, builds, publishing
 
-## Fix these before the first lighting build
+## How CS2 light works, in five lines
+- **Walls and floors** use the lightmap: exact, baked in the build.
+- **Everything that moves** (hands, guns, players, doors, every entity) uses **light probes**: a 3D grid of points in an `env_combined_light_probe_volume`.
+- **Metal** shows a **reflection picture**. It is made by `buildcubemaps` or "Build cubemaps on load", again after **every** build.
+- **Exposure** then makes the whole picture brighter or darker (`post_processing_volume`).
+- So "walls fine, guns wrong" is never the lamp. It is the probes or the reflection picture.
+
+## Light as in the original (hand conversion, Undertale 2026-12-25)
+Light was the part that needed the most rounds. In this order it should take fewer:
+1. **Exposure first.** `minexposure` 0.8, `maxexposure` **1.0**. The original had no HDR light and never changed its exposure. Higher values make red rooms glare, because the game hardly counts red. Without the file `basic_linear_post.vpost` in the addon the screen turns pink.
+2. **Lumens per unit of the old `_light` brightness**, measured against the original. `light_omni2` falls with the square of the distance:
+
+   | Old lamp | Factor |
+   |---|---|
+   | normal (`_quadratic_attn` 1) | **3.2** |
+   | very weak ones (5 and less) | 2.0 |
+   | `_quadratic_attn` 0 (falls slowly) | 28 |
+   | `_constant_attn` set (does not fall) | 42 |
+
+   A factor of 14, as after the importer, was 4.4 times too bright here.
+3. **Lamps at least 44 units away from walls** (`rooms.off_wall`), or they burn a spot. Lamps that hung low over a floor go higher and get weaker.
+4. **Light volumes from the rooms themselves** (`rooms.rooms`: 32 for Undertale), `flood_fill` 0. Distance of the points (`rooms.voxel`): 24 in narrow passages, 48 in rooms with low lamps, 64 to 96 only in big halls. Too coarse = no point between lamp and floor, or all points inside walls (broken numbers).
+5. **One reflection box per room** (`rooms.reflections`: 93 for Undertale). 240 were too many.
+6. Signs and other thin entities on walls get a lightmapped copy, surf ramps too (`7-surf-and-movement.md`).
+7. **Compare with the original instead of guessing.** The .bsp still holds its finished light:
+   `python tools/original_light.py ORIGINAL.bsp ADDON MAP` prints how bright each room is (ratio 1 = same). First check a few places you know.
+8. **Correct every lamp from that** (`projects/undertale/fit_lamps.py` writes `lamps.json`). Once per build. Limits on the correction are needed, or a wrongly measured lamp explodes. Quick build (`fast`, 1 minute of light) > correct > final build (`fine`, 5.5 minutes).
+9. Then João looks. **Same as the original is not always what he wants:** deep surf rooms are 1.4 times brighter on purpose.
+
+State of Undertale after build 14: match 0.90, middle ratio 1.05, half of all places between 0.93 and 1.35. João has not seen builds 10 to 14 yet.
+
+How his reports translate: "too bright near a lamp" = lamp close to a surface | "everything pink" = missing file | "hands in the wrong color" = probes | "guns pink" = reflections | "a hard dark shape" = something hidden sticks out of the light copy | "black smudges" = fast quality.
+
+## After Valve's importer: fix these before the first lighting build
 1. **Exposure.** The importer wrote `post_processing_volume` with `maxexposure` 3: dark rooms get brightened three times and everything seen through a doorway is pure white. Set `minexposure` 0.7 and `maxexposure` about **1.1** first, then tune lamps. With a high limit, changing lamps hardly shows. **[confirmed]**
-2. **Lamp strength.** Imported `light_omni2` had unusable brightness. With exposure at 1.1, start with **lumens = 14 x the old `_light` brightness**. Jail cells ended at about 10 x and 400 to 520 lumens. (Estimate tuned by eye on one map.)
+2. **Lamp strength.** Imported `light_omni2` had unusable brightness. With exposure at 1.1, start with **lumens = 14 x the old `_light` brightness**. Jail cells ended at about 10 x and 400 to 520 lumens. (Estimate tuned by eye on Electric Revamp. Measured on Undertale: about 3.2, see above.)
 3. **Lamps near walls** burn white circles. Keep `lumens / distance^2` below about 0.25: `python tools/light_report.py`. Move the light away from the wall or lower it.
 4. **Map-wide probe volume.** The importer placed `env_combined_light_probe_volume` (level -2) with world coordinates in boxes that are **relative to the origin**, so half the map had no light data. Symptoms: black knife, sunlight and player shadows on indoor doors. Subtract the origin from `box_mins` / `box_maxs`.
 5. **One volume per room** (`add_probe_volume`, voxel 24 small rooms, 48 large, `indoor_outdoor_level` 1, yards 0). The position is also the reflection camera: keep it in open air. Boxes may reach a few units into the walls so doors are included.
@@ -35,7 +68,7 @@ resourcecompiler.exe -threads 5 -fshallow -maxtextureres 256 -quiet -unbufferedi
 - **Nav = bots.** Without a navigation mesh no bot can join, and the game does not say why. `-nav` alone is not enough: the log then says `NAVGEN: Skipped... no walkable seeds present`. Put at least one `point_nav_walkable` on the floor of every separate area (spawns, main rooms).
 
 ### Small test maps: `BUILD_MAP.bat` (works, PC felipe, 2026-12-24)
-`templates\BUILD_MAP.bat ADDON MAP [good|fine|nolight]`. `fine` = 4096 and quality 1, for shadows without stairs (Undertale 5.5 minutes, `good` 2m40s). `good` = 2048 and quality 1, for fewer black smudges. Tested on `jail_ramp_test` (2026-12-24): 9 s without lighting, 18 s with fast lighting. It leaves out visibility, nav and cubemaps. Not tried yet on a full map, and "Only Entities" was not tried either.
+`templates\BUILD_MAP.bat ADDON MAP [good|fine|nolight]`. `fine` = 4096 and quality 1, for shadows without stairs (Undertale 5.5 minutes, `good` 2m40s). `good` = 2048 and quality 1, for fewer black smudges. Any other word, e.g. `fast`, = quick light for measuring. Tested on `jail_ramp_test` (2026-12-24): 9 s without lighting, 18 s with fast lighting. It leaves out visibility, nav and cubemaps. The whole Undertale map is built this way (visibility is still missing there); "Only Entities" was not tried either.
 A map that is loaded in the game is locked: build it under a new name or close the map. Other flags seen inside `hammer.dll`: `-vis -nav -gridnav`, `-lightmapVRadQuality 0|1|2`.
 A map script is **not** inside the map .vpk: it compiles to its own file `maps/scripts/NAME.vjs_c`.
 

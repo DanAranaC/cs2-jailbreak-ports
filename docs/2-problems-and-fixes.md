@@ -2,6 +2,20 @@
 
 Marks: **[confirmed]** João saw the fix working in game. **[likely]** applied, no complaint afterwards, but not checked by itself. **[unknown]** open.
 
+## Find it by what you see
+| You see | Look at |
+|---|---|
+| Whole screen pink and black | Light and color: missing `basic_linear_post.vpost` |
+| Pink or wrong colored guns, walls are fine | Light and color: hands and guns (light probes), then metal (reflections) |
+| Black knife indoors | reflections were not built: `5-lighting-and-builds.md` |
+| Burnt white spot, or a room much too bright or dark | Light and color: lamp close to a surface, compare with the original |
+| Hard shadow that nothing can cast | Light and color: diamond-shaped shadow |
+| Walking or falling through something | Geometry and collision, flat pieces |
+| Sign shows all pictures, the wrong side, or nothing | The importer drops or breaks |
+| Thing missing in the game although it is in the map | Models: `prop_dynamic_override` |
+| Crash after loading | Builds, crashes, tests: `env_beam` |
+| Bots do not join | Builds, crashes, tests: navigation mesh |
+
 ## The importer drops or breaks
 | Original | In CS2 | Fix |
 |---|---|---|
@@ -25,11 +39,50 @@ Marks: **[confirmed]** João saw the fix working in game. **[likely]** applied, 
 | `point_worldtext` is upside down | wrong roll | roll +90 with the same yaw; the text grows up from its origin (Arcade build4, not seen in game yet) |
 | An animated picture shows all frames at once | CS2 has no animated texture like the old one | one skin per frame on a small model, script sends the input `Skin` (Arcade build4, not seen in game yet) |
 
-## Geometry
+### All lamps equally bright after the import (Arcade, 2026-12-24)
+Cause: the importer wrote 1000 lumens (or less for the strongest lamps) instead of the old `_light` value. Fix: match lamps by position with the original `.vmf`, see `work/arcade/helpers/fix_lighting.py`.
+
+### A picture on a brush does not show, or shows on the wrong side (Arcade, 2026-12-24)
+Cause: the mesh has the same material twice in its `materials` list. The compiler merges doubles and the face numbers shift. Fix: remove the doubles and renumber `faceData.materialindex` (see the first block of `work/arcade/helpers/fix_playtest5.py`). Seen in the compiled model, not in Hammer.
+
+## Light and color
+### Whole screen pink and black, normal with `mat_fullbright 1` (Undertale, 2026-12-25)
+- Seen: the map starts okay, then everything turns pink, also hands and radar. With fullbright it looks normal.
+- Found: the `post_processing_volume` uses `postprocess/basic_linear_post.vpost`, and the addon did not have that file. It is part of `addon_template`, not of CS2 itself. The map fades to it in 1 second (`fadetime`). Fix: copy it from `addon_template` into the addon and compile it. Confirmed in the game by João.
+- Check: `python tools/check_files.py ADDON MAP` lists every missing file. The build itself says "OK" even when one is missing.
+- Not the cause, but a real fault found on the way: a probe volume in a narrow passage (112 units wide, `voxel_size` 64) had all its points inside walls and its light became NaN. Fix: finer voxels in narrow volumes. Check after a lit build: `python -I tools/check_light.py ADDON`.
+
+### Light much brighter or darker than the original
+- The original .bsp still has its own light. `tools/original_light.py` compares it with the last build at the same places. Undertale: 14 lumens per unit of `_light` was 4.4 times too much, about 3.2 is right for normal lamps (`_quadratic_attn` 1).
+
+### Red rooms are glaring although the baked light is right (Undertale, 2026-12-25)
+- The automatic exposure judges by brightness as the eye sees it, and red counts only 21%. So it turns red rooms up to `maxexposure`. Fix: `maxexposure 1.0` in the `post_processing_volume`.
+
+### Hands, guns and models have the light of another room (Undertale, 2026-12-25)
+- Seen: dark red hands and guns in a blue armory, while the walls look right. Walls use the lightmap, everything that moves uses the light probes.
+- Found: `env_combined_light_probe_volume` has `flood_fill` ("Ignore Unreachable Space"), on by default. In the baked grid every room behind a closed door was marked as not valid, and got the light of the room next to it. `meshgen.py` now writes `flood_fill 0`. Not needed when every room has its own volume.
+- Signs that are entities (`func_button`, `func_brush`) also use the probes, and right in front of a wall those are wrong. Fix: a copy as normal world geometry, 0.2 units larger (`flat_sign` in `build_full.py`).
+
+### Metal has the color of another room (Undertale, 2026-12-25)
+- Seen: pink guns in a blue armory, normal in other rooms, and `buildcubemaps` changes nothing. Cause: an `env_combined_light_probe_volume` takes one reflection picture at its own position. A big volume over several rooms gives all of them the picture of one room. Fix: one `env_cubemap_box` per room, with its position inside that room (`reflections()` in `tools/rooms.py`). The pictures can be checked: `env_cubemap_array.vtex_c` in the map .vpk is BC6H, 256 x 256, 6 sides per place.
+
+### A lamp close to a surface burns a spot
+- Old lamps with `_linear_attn` lose light slowly and can hang close to a floor. `light_omni2` loses it with the square of the distance. Hang it higher and make it weaker.
+
+### Hard diamond-shaped shadow on a slope that nothing can cast (Undertale, 2026-12-25)
+- Cause: the slope is an entity with a slightly bigger copy in the world for the light. The copy was made bigger per axis, away from its middle, so on slopes some corners moved inwards and the entity stuck out through the copy. Fix: move every face straight out along its normal and leave faces against the next piece (`lifted()` in `tools/rooms.py`).
+
+## Geometry and collision
 - **Stray copies at the origin (0,0,0):** the import created 34 small duplicate meshes around the origin ("random door in the middle of nowhere"). Delete world meshes that are centred on the origin. **[confirmed]** On Arcade there were 102, and many were NOT centred on the origin (one was a big invisible floor). They sit in one block near the end of the world's child list. Compare each with the original solids, see `work/arcade/helpers/stray_all.py`.
 - **Buildings visible above walls:** CS:GO sky brushes hid what was behind them. CS2 sky brushes do not. Close the view with a wall (`add_box`) or remove the visible parts. Look at faces with `toolsskybox`: they show where something was being hidden. **[confirmed]**
 - **Secret panels with a different color:** `func_brush` is lit by probes, the wall by the lightmap. `lightmapstatic` does not solve it. Turn walk-through panels into world meshes with `physicsType` `none` and `visexclude` on. **[confirmed]** A moving door must stay an entity: give it a small, fine probe volume.
 - **Light leaking through a closed secret door:** set `lightmapstatic` = `1` on the door so it blocks light in the bake. **[likely]**
+
+### A wide flat floor has no collision, "ExtrudeReplaceHull failed" (Undertale, 2026-12-25)
+Cause: a big flat box as `convex_single` in a `func_brush` with **nodraw on its underside** (seen with 576 x 898 x 16; 576 x 128 x 16 was fine). Splitting it or physics type `default` did not help. Fix: a visible material underneath. Search the build log for `Failed to create physics hulls`.
+
+### Something thin is invisible or flickers in front of a wall
+- Check what else is there: a lightmapped copy, decals, a second brush. Paint in Undertale was 0.1 units in front of the canvas, but a copy of the canvas was 0.2 in front.
 
 ## Materials
 - **Mirror-like ceilings and floors:** the importer writes roughness textures of about 12/255 for materials that had no reflections. Replace with a constant, e.g. `"TextureLayer1Roughness" "[0.700000 0.700000 0.700000 1.000000]"` (models: `"TextureRoughness"`). Search all `.vmat` for low roughness before the first lighting build. **[confirmed]**
@@ -45,11 +98,34 @@ Marks: **[confirmed]** João saw the fix working in game. **[likely]** applied, 
 - `w_` weapon models have their origin 35 to 45 units away from the gun. Compute the centre from the mesh when placing them as display.
 - **Ball too heavy:** mass 55 > 3 plus damping. **[confirmed]**
 
-## Doors
+### Models with a weapon model are missing (Undertale, 2026-12-25)
+- `prop_dynamic` with a model that has prop data (all `weapons/models/...`) removes itself when the map loads. The build says nothing. Use `prop_dynamic_override` (its description in `base.fgd` says so). The `!check` command of the map script finds missing pieces.
+
+### Loose part next to a weapon model (Undertale, 2026-12-25, not yet seen in game)
+- The revolver has its speed loader as an own bone. A prop without a pose shows it floating. Fix: `use_animgraph 0`, `StartingAnim` and `IdleAnim` = `dropped`.
+
+## Doors and movement
 - **A rolling door traps the player:** `func_door` reverses when it touches someone, forever. The script pushes the player out before contact (`updateGates` in `jail_electric.js`).
 - Hinged doors take sounds from `soundmoveoverride`, `soundopenoverride`, `soundcloseoverride`. **There are several door models that look alike:** find the exact one by position before changing "the white door".
 
-## Harmless messages
+### trigger_push feels too weak
+- CS:GO adds the push to the player's own speed (running 250 + push 650 = 900). Do not just raise the speed to the push value.
+
+## Builds, crashes, tests
+### Game crashes right after the map loads
+Seen on Arcade: an imported `env_beam` made `server.dll` call itself forever. Remove every class that `tools/check_io.py` marks as excluded **before the first load**. The crash file is `CS2\game\bin\win64\cs2_*_crash.mdmp`; read it with `python -I work/arcade/helpers/dump.py FILE`.
+
+### Light build fails at the end: "direct_light_shadows.exr failed", "Light mapper didn't return valid triangles" (Undertale, 2026-12-25)
+It happened when CS2 with the tools was opened on the same addon during the build. Probably both used the folder `_vrad3` (not proven). The last good .vpk stays. Build with the tools closed, or only from Hammer.
+
+### bot_add does nothing (Arcade, 2026-12-25)
+- The map has no navigation mesh. See "Nav = bots" in `5-lighting-and-builds.md`. Check: `python tools/vpk.py ls MAP.vpk nav`, a file under 1 KB is empty.
+
+### Test a map script in the real engine without the game window (Arcade, 2026-12-25)
+- `cs2.exe -dedicated` can load our maps if it is started from a stand-in game folder (`python work/arcade/helpers/vis_game.py srvgame`) and the map is written as `+map maps/NAME` (just `NAME` says "invalid map name").
+- `work/arcade/helpers/engine_test.sh TEST.js` adds a test to the end of the map script in an own addon (`arcade_enginetest`) and prints the lines with `ETEST`. With a nav mesh, bots can carry the weapons. It proves positions, damage and speed, not how something looks.
+
+### Harmless messages
 `scripts/detail_prop_types.vdata_c` not found: CS2 does not ship it.
 
 ## Mistakes made here, do not repeat
@@ -57,63 +133,7 @@ Marks: **[confirmed]** João saw the fix working in game. **[likely]** applied, 
 - Explained the black knife as "a reflection from another room". In fact no reflections had been baked. **Check the compiled .vpk before explaining.**
 - Fixed the wrong door model because the photo was matched by looks, not by position.
 - Used a CS:GO input name (`TurnOn`) on a CS2 light. Read the fgd.
-
-## Game crashes right after the map loads
-Seen on Arcade: an imported `env_beam` made `server.dll` call itself forever. Remove every class that `tools/check_io.py` marks as excluded **before the first load**. The crash file is `CS2\game\bin\win64\cs2_*_crash.mdmp`; read it with `python -I work/arcade/helpers/dump.py FILE`.
-
-## A picture on a brush does not show, or shows on the wrong side (Arcade, 2026-12-24)
-Cause: the mesh has the same material twice in its `materials` list. The compiler merges doubles and the face numbers shift. Fix: remove the doubles and renumber `faceData.materialindex` (see the first block of `work/arcade/helpers/fix_playtest5.py`). Seen in the compiled model, not in Hammer.
-
-## All lamps equally bright after the import (Arcade, 2026-12-24)
-Cause: the importer wrote 1000 lumens (or less for the strongest lamps) instead of the old `_light` value. Fix: match lamps by position with the original `.vmf`, see `work/arcade/helpers/fix_lighting.py`.
-
-## A wide flat floor has no collision, "ExtrudeReplaceHull failed" (Undertale, 2026-12-25)
-Cause: a big flat box as `convex_single` in a `func_brush` with **nodraw on its underside** (seen with 576 x 898 x 16; 576 x 128 x 16 was fine). Splitting it or physics type `default` did not help. Fix: a visible material underneath. Search the build log for `Failed to create physics hulls`.
-
-## Light build fails at the end: "direct_light_shadows.exr failed", "Light mapper didn't return valid triangles" (Undertale, 2026-12-25)
-It happened when CS2 with the tools was opened on the same addon during the build. Probably both used the folder `_vrad3` (not proven). The last good .vpk stays. Build with the tools closed, or only from Hammer.
-
-## Whole screen pink and black, normal with `mat_fullbright 1` (Undertale, 2026-12-25)
-- Seen: the map starts okay, then everything turns pink, also hands and radar. With fullbright it looks normal.
-- Found: the `post_processing_volume` uses `postprocess/basic_linear_post.vpost`, and the addon did not have that file. It is part of `addon_template`, not of CS2 itself. The map fades to it in 1 second (`fadetime`). Fix: copy it from `addon_template` into the addon and compile it. Confirmed in the game by João.
-- Check: `python tools/check_files.py ADDON MAP` lists every missing file. The build itself says "OK" even when one is missing.
-- Not the cause, but a real fault found on the way: a probe volume in a narrow passage (112 units wide, `voxel_size` 64) had all its points inside walls and its light became NaN. Fix: finer voxels in narrow volumes. Check after a lit build: `python -I tools/check_light.py ADDON`.
-
-## Models with a weapon model are missing (Undertale, 2026-12-25)
-- `prop_dynamic` with a model that has prop data (all `weapons/models/...`) removes itself when the map loads. The build says nothing. Use `prop_dynamic_override` (its description in `base.fgd` says so). The `!check` command of the map script finds missing pieces.
-
-## Light much brighter or darker than the original
-- The original .bsp still has its own light. `projects/undertale/full/compare_light.py` compares it with the last build at the same places. Undertale: 14 lumens per unit of `_light` was 4.4 times too much, about 3.2 is right for normal lamps (`_quadratic_attn` 1).
-
-## trigger_push feels too weak
-- CS:GO adds the push to the player's own speed (running 250 + push 650 = 900). Do not just raise the speed to the push value.
-
-## Hands, guns and models have the light of another room (Undertale, 2026-12-25)
-- Seen: dark red hands and guns in a blue armory, while the walls look right. Walls use the lightmap, everything that moves uses the light probes.
-- Found: `env_combined_light_probe_volume` has `flood_fill` ("Ignore Unreachable Space"), on by default. In the baked grid every room behind a closed door was marked as not valid, and got the light of the room next to it. `meshgen.py` now writes `flood_fill 0`. Not needed when every room has its own volume.
-- Signs that are entities (`func_button`, `func_brush`) also use the probes, and right in front of a wall those are wrong. Fix: a copy as normal world geometry, 0.2 units larger (`flat_sign` in `build_full.py`).
-
-## Red rooms are glaring although the baked light is right (Undertale, 2026-12-25)
-- The automatic exposure judges by brightness as the eye sees it, and red counts only 21%. So it turns red rooms up to `maxexposure`. Fix: `maxexposure 1.0` in the `post_processing_volume`.
-
-## Loose part next to a weapon model (Undertale, 2026-12-25, not yet seen in game)
-- The revolver has its speed loader as an own bone. A prop without a pose shows it floating. Fix: `use_animgraph 0`, `StartingAnim` and `IdleAnim` = `dropped`.
-
-## Metal has the color of another room (Undertale, 2026-12-25)
-- Seen: pink guns in a blue armory, normal in other rooms, and `buildcubemaps` changes nothing. Cause: an `env_combined_light_probe_volume` takes one reflection picture at its own position. A big volume over several rooms gives all of them the picture of one room. Fix: one `env_cubemap_box` per room, with its position inside that room (`reflections` in Undertale's `build_full.py`). The pictures can be checked: `env_cubemap_array.vtex_c` in the map .vpk is BC6H, 256 x 256, 6 sides per place.
-
-## A lamp close to a surface burns a spot
-- Old lamps with `_linear_attn` lose light slowly and can hang close to a floor. `light_omni2` loses it with the square of the distance. Hang it higher and make it weaker.
-
-## Something thin is invisible or flickers in front of a wall
-- Check what else is there: a lightmapped copy, decals, a second brush. Paint in Undertale was 0.1 units in front of the canvas, but a copy of the canvas was 0.2 in front.
-
-## Hard diamond-shaped shadow on a slope that nothing can cast (Undertale, 2026-12-25)
-- Cause: the slope is an entity with a slightly bigger copy in the world for the light. The copy was made bigger per axis, away from its middle, so on slopes some corners moved inwards and the entity stuck out through the copy. Fix: move every face straight out along its normal and leave faces against the next piece (`lifted()` in `projects/undertale/full/build_full.py`).
-
-## bot_add does nothing (Arcade, 2026-12-25)
-- The map has no navigation mesh. See "Nav = bots" in `5-lighting-and-builds.md`. Check: `python tools/vpk.py ls MAP.vpk nav`, a file under 1 KB is empty.
-
-## Test a map script in the real engine without the game window (Arcade, 2026-12-25)
-- `cs2.exe -dedicated` can load our maps if it is started from a stand-in game folder (`python work/arcade/helpers/vis_game.py srvgame`) and the map is written as `+map maps/NAME` (just `NAME` says "invalid map name").
-- `work/arcade/helpers/engine_test.sh TEST.js` adds a test to the end of the map script in an own addon (`arcade_enginetest`) and prints the lines with `ETEST`. With a nav mesh, bots can carry the weapons. It proves positions, damage and speed, not how something looks.
+- Chained "move files" and "delete the old folder" in one command. The move failed, the delete ran anyway. Only git saved the files. Delete in an own step, after looking at the result.
+- Corrected the lamps twice from the same build, which counts double. `fit_lamps.py` refuses that now.
+- Judged light with a grid that was too coarse, and made good lamps wrong. **Check the measuring tool on places you know before you trust it.**
+- Improved the armory with frames and names. João wanted the old one. Ask before changing the look of something he remembers.

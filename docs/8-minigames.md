@@ -1,0 +1,54 @@
+# Minigames: how each kind was made
+
+From Undertale (U), Arcade (A) and Electric Revamp (E). "Played" = João played that game and said so. On 2026-12-25 he also said that in Undertale everything works except the light, and that the secrets are not tested; games marked "not reported" were never mentioned one by one. For script basics see `4-scripting.md`.
+
+## Before writing one
+1. Read the entities **and** ask João how it felt. He was right every time he said "the old one did X".
+2. Keep the original times, chances and damage. Write down each wanted difference (list in the map's NOTES).
+3. The script decides who lives and when. The map only shows, hides and moves things.
+4. Reset everything at round start, also when a round ends in the middle of a game.
+5. Test with 1 player too: João tests alone. Undertale turns off the round end and gives a new life while only one team has players.
+
+## The games
+| Game | How | Watch out |
+|---|---|---|
+| **Simon** (U, played) | original counters and cases | buttons open as soon as the last color shows (João). The original waited 1.1 s |
+| **9 Colors** (U, played) | random order, answer walls switched on, kill box after the time | ladders that appear need 5 or more units of thickness. João likes a visible timer |
+| **Colors with commands** (A, played) | plain math on position, view and speed | |
+| **Dodge course** (U, played) | platform = `func_tracktrain`, players ride it smoothly. Pistons = `func_movelinear` | kill just before the piston arrives, or the engine pushes the player away. Smash sound on impact, from the nearest piston only |
+| **Jumprope** (U, A) | real `func_rotating`, the script reads its angle | a fast rope turns 8 degrees per tick: check the whole way in steps of 2 degrees. One hit per pass |
+| **Spleef** (U, played) | tiles are `func_brush`, life counted in the script, bullets found with the hit point | all tiles back at round start. Low gravity by script |
+| **Volleyball** (U) | `func_physbox`, box of the ball follows it for the triggers | not reported by itself, ask how hitting feels |
+| **Soccer** (E, played) | physics ball with mass 3, kicks by script | numbers in `4-scripting.md` |
+| **Roulette** (U) | original logic | not reported by itself |
+| **Grenade shootout** (U) | script watches grenades, damage 99 falling to 0 at 350 units | not reported by itself |
+| **Lasers** (U, A) | thin brush, line against the player's box every tick | never keep `env_beam`, it crashes CS2 |
+| **Backwards, strafe, climbs, decathlon** (U) | original triggers and winner places | see `7-surf-and-movement.md` |
+| **Piano, disco** (U) | original logic, `point_soundevent` | music stays local, never in the repo |
+| **Paint, Draw and guess** (U, paint played) | see below | |
+
+## Buttons
+- Undertale has no button entity. On E the script checks where the player looks, the distance and whether a wall is between. That also works for buttons on moving things.
+- Tell the player that it worked: click sound, light or text.
+
+## Signs and pictures
+CS2 has no `env_texturetoggle`. One `func_brush` per picture and showing one of them works everywhere (102 toggles in Arcade, all signs of Undertale). For quick animations use one small model with many skins and the input `Skin`.
+
+## Paint: the parts that can be reused
+- A line = two model pieces of the same length, one from each end, so any length fits with few entities. Limit 1500 per canvas.
+- Take a point every 0.014 s, only if it is far enough from the last one, and leave out points on a straight line.
+- Layers need real distance: canvas 0, its lightmapped copy 0.2, paper 0.6, the first line 0.1 in front of it, then each line 0.005 further out.
+- Colors in a `.vmat` are normal colors. Do not apply the 2.2 power.
+- Menu with cursor: `custom_hud_layout` (`paint_ui.py`). The wall buttons must follow the menu and the other way round.
+- Party games work with chat: accept English and Portuguese, ignore accents.
+
+## Armory
+- One gun per button with a wait (5 s in Electric Revamp), the old gun of that slot is removed.
+- **Show guns like the original map did.** Frames with names looked worse to João than the simple old wall.
+- Read the size and the bone `weapon_offset` from the model file, then place the gun by its middle. Revolver and Dual Berettas need the pose `dropped`, or loose parts show (not yet seen in the game).
+- Give the armory its own reflection picture, or the guns have the color of another room.
+
+## Weapons with special powers and secrets
+- CS2 **erases the entity name of a weapon when somebody takes it** (found in Arcade). Remember the weapon object, not its name. Undertale does it this way too.
+- Secrets hang on chat words, inspecting a weapon, standing in a spot, or hitting things. Give each a direct test (`!press`, `!fire`, `!go`), because nobody finds them by accident.
+- **Undertale's secrets are not tested in the game yet.** The list is in `projects/undertale/MINIGAMES.md`.

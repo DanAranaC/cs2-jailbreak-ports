@@ -1,6 +1,7 @@
 # The whole map: jb_undertale (addon `jail_undertale`)
 
-**Status 2026-12-25: first complete version. Tested only in the simulator, nobody has played it in the game yet.**
+**Status 2026-12-25: the whole map with all games is built (build 14).** João played build 9 and said: almost everything worked the first time, only the light caused problems.
+**Not tested in the game yet:** the secrets, and everything that changed after build 9 (light, armory, paint fixes, surf shadow). General lessons: `docs/6-hand-conversion.md`, `7-surf-and-movement.md`, `8-minigames.md`, light in `5-lighting-and-builds.md`.
 Load: `map_workshop jail_undertale jb_undertale`. Only on PC felipe. Original map by thorgot, CC BY-NC-ND 4.0: **do not publish without permission**.
 
 ## START HERE: state after the play test of build 9 (2026-12-25)
@@ -19,16 +20,19 @@ No Valve importer. The map is rebuilt from the original .bsp, and the original e
 
 | File | Does |
 |---|---|
-| `extract.py` | .bsp -> `C:\Joao\undertale_import\map.pkl` (brushes with texture positions, all entities) |
-| `assets.py`, then `compile_assets.sh` | textures, 12 models, 50 sounds into the addon |
+| `tools/bsp_extract.py BSP WORK` | .bsp -> `C:\Joao\undertale_import\map.pkl` (brushes with texture positions, all entities) |
+| `assets.py` (with `tools/source1_assets.py`), then `compile_assets.sh` | textures, 12 models, 50 sounds into the addon |
 | `build_full.py` | writes the .vmap, sound events, `script_data.json` and the finished script. **Overwrites the .vmap: never after editing it in Hammer** |
 | `build_full.py --script` | only script and sounds: no build needed, `mp_restartgame 1` in the game |
 | `undertale.js` | the script. Relays, counters, cases, timers, filters, triggers, buttons ... work like in the old engine, with the original names |
 | `dump_world.py` | walls of the map for the simulator (after a new extract) |
 | `all_sims.sh` | plays all games in the simulator, a few seconds. `node games.sim.mjs "spleef"` = one of them |
 | `places.mjs` | are the `!go` places free? |
+| `build_all.sh N fine` | everything: generate, compile, all checks. N = number of the build, the next one is **15** |
+| `fit_lamps.py` | corrects the lamps after a lit build, writes `lamps.json`. Only once per build |
+| `tests/` | the small test maps from before (`ramp_test`, `surf_course`, `three_games`). `build_full.py` still uses `tests/surf_course/ramps.py` |
 
-Build: `templates\BUILD_MAP.bat jail_undertale jb_undertale good` (with light) or `nolight`.
+Only the compile step: `templates\BUILD_MAP.bat jail_undertale jb_undertale good` (with light) or `nolight`.
 Something in the map does the wrong thing: look up the original entity by its number. Pieces in the map are called `e<number>`, the same number as in `script_data.json`.
 
 ## Chat commands (only while just one team has players)
@@ -52,5 +56,9 @@ Look of textures and light, balls of volleyball (hitting them), Roulette sparks,
 - The game: everybody in the paint room plays, on the left canvas. The painter picks 1 of 3 words, 80 seconds, guesses go in the normal chat, English and Portuguese both count, accents do not matter. Guesser 5-10 points (faster = more), painter 5. First to 50 wins. A free letter after half and three quarters of the time. Needs 2 players, alone it can be tested (then the painter may guess).
 - A line is two model pieces of the same length (`ink0`-`ink8`, `ink9` = paper), one from each end, so it is exact with few entities. At most 1500 pieces per canvas.
 - `paint_ui.py` writes the screens and pieces, the words are in `undertale.js`.
-## Armory
-- Frames with the gun, its name and one size rule (`display`, `armory` in `build_full.py`). Sizes in `GUN_BOX` were read from the CS2 model files.
+
+## Next play test
+1. Armory, paint, light and the first surf ramps (list in "START HERE").
+2. **Secrets**, one by one. The list is in `MINIGAMES.md`. Helpers: `!go`, `!press`, `!fire`, `!open`. Look for `not ported:` in the console after each.
+3. Draw and guess (alone, the painter may guess) and the revolver at spleef.
+4. With more players: volleyball, roulette, shootout, jumprope, winner places.
