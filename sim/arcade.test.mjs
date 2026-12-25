@@ -19,6 +19,7 @@ const source = readFileSync(at("../projects/arcade/jail_arcade.js"), "utf8"); co
 const brush = {}; for (const [n, s] of Object.entries(SIGNS)) for (let i = 0; i < s.frames; i++) { const e = new Ent({ name: `${n}__f${i}`, classname: "func_brush" }); e.last = i === s.first ? "Enable" : "Disable"; brush[e.k.name] = e; W.ents.push(e); }
 const lit = (n) => Array.from({ length: SIGNS[n].frames }, (_, i) => i).filter((i) => brush[`${n}__f${i}`].last === "Enable");
 const thing = (name) => { const e = new Ent({ name }); W.ents.push(e); return e; };
+for (const k of ["parachute", "exojump", "helmet", "swirl"]) { const e = new Ent({ name: `piece_${k}_maker`, makes: "piece_" + k }); W.ents.push(e); }
 const rope = thing("rope"); for (const l of ["easy", "medium", "hard"]) for (const k of ["line_%_horizontal", "line_%_vertical", "circle_%", "ladder_brush_%"]) thing("colors_" + k.replace("%", l)); const ladder = thing("colors_ladder");
 const T = (slot, x, y, z) => { const p = new Player(slot); p.team = 2; p.o = { x, y, z }; p.w = {}; return p; };
 let players = []; const join = (...ps) => { players = ps; W.ctrl = ps.map((p) => ({ GetPlayerPawn: () => p, GetPlayerSlot: () => p.slot, GetMoneySpendableNow: () => p.money ?? 10000, AddMoneySpendableNow: (n) => { p.money = (p.money ?? 10000) + n; } })); };

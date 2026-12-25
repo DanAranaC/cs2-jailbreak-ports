@@ -883,7 +883,7 @@ function updateSurfTimes(pawns, now) {
 
 // ---------------------------------------------------------------- secret bombs: whoever carries one gets decoys with a power
 const POWERS = { secret_teleportation_c4: "teleport", secret_concussion_c4: "blast" }, DEAGLE_SPOT = { x: 4728, y: 2384 };
-const DANCERS = [["secret_teleportation", 16, 110], ["secret_concussion", 10, 110], ["secret_flight", 12, 110], ["secret_grab", 20, 60]];
+const DANCERS = [["secret_teleportation", 16, 110], ["secret_concussion", 10, 110], ["secret_flight", 12, 110], ["secret_grab", 20, 60], ["secret_lunge", 34, 110, 10]]; // name, pictures, height above the bomb, pictures per second
 const powers = { has: new Map(), decoys: [], next: 0, dance: 0, blast: false };
 function resetPowers() { powers.has.clear(); powers.decoys = []; powers.next = 0; powers.blast = false; }
 function givePower(pawn, power) {
@@ -891,7 +891,12 @@ function givePower(pawn, power) {
     mine.add(power); powers.has.set(slot, mine); powers.next = 0;
     setStatus(slot, power === "teleport" ? "Secret power: your decoys teleport you" : "Secret power: your decoys blast players away"); later(8, () => setStatus(slot));
 }
-Instance.OnWeaponPickup(({ weapon }) => safely("pickup", () => { const name = weapon?.GetEntityName(), power = POWERS[name], other = SECRETS[name], pawn = weapon?.GetOwner(); if (!isPlayer(pawn)) return; if (power) givePower(pawn, power); if (other) takeSecret(other[0], other[1], pawn, weapon); }));
+// CS2 erases the name of a weapon when somebody takes it (measured). Remember it, so a dropped secret still works for the next player.
+const weaponNames = new Map();
+Instance.OnWeaponPickup(({ weapon }) => safely("pickup", () => {
+    if (!weapon?.IsValid()) return; const own = weapon.GetEntityName(); if (POWERS[own] || SECRETS[own]) weaponNames.set(weapon, own);
+    const name = weaponNames.get(weapon), power = POWERS[name], other = SECRETS[name], pawn = weapon?.GetOwner(); if (!isPlayer(pawn)) return; if (power) givePower(pawn, power); if (other) takeSecret(other[0], other[1], pawn, weapon);
+}));
 Instance.OnGrenadeThrow(({ weapon, projectile }) => safely("decoy", () => {
     const pawn = weapon?.GetOwner(); if (!isPlayer(pawn) || !/decoy/.test(projectile.GetClassName()) || !powers.has.has(slotOf(pawn))) return;
     powers.decoys.push({ pawn, projectile, thrown: Instance.GetGameTime(), still: 0 });
@@ -930,13 +935,14 @@ function updatePowers(pawns, now) {
     }
 }
 function updateDancers(now) { // a dancing picture above each secret bomb: 15 pictures per second, turning slowly
-    const frame = Math.floor(now * 15), step = frame !== powers.dance; powers.dance = frame;
-    for (const [name, frames, up] of DANCERS) {
+    for (const [name, frames, up, rate = 15] of DANCERS) {
+        const frame = Math.floor(now * rate), step = frame !== Math.floor(powers.dance * rate);
         const picture = Entities.FindByName(name + "_character")[0]; if (!picture?.IsValid()) continue;
-        const bomb = Entities.FindByName(name === "secret_grab" ? "secret_grab_item" : name + "_c4")[0]; if (!bomb?.IsValid()) { picture.Remove(); continue; }
+        const bomb = Entities.FindByName(name === "secret_grab" || name === "secret_lunge" ? name + "_item" : name + "_c4")[0]; if (!bomb?.IsValid()) { picture.Remove(); continue; }
         const o = bomb.GetAbsOrigin(); picture.Move({ position: { x: o.x, y: o.y, z: o.z + up }, angles: { pitch: 0, yaw: now * 100 % 360, roll: 0 } });
         if (step) picture.FireInput({ input: "Skin", value: frame % frames });
     }
+    powers.dance = now;
 }
 
 // ---------------------------------------------------------------- cell games: lasers, no jumping, swimming, and the rewards of cellrewards.nut
@@ -1014,22 +1020,27 @@ const SECRETS = {
     secret_compass_c4: ["compass", "Follow the arrow and stand on the spot for 3 seconds"], secret_car_item: ["car", "Drive!"], poison_item: ["poison", "Left click: poison the nearest enemy"], lightning_item: ["lightning", "Left click: lightning on nearby enemies"],
     rocket_jump_gun: ["rocket", "Shoot the floor: rocket jump"], secret_sj_item: ["glow", "You glow"], fidgetspinner_item: ["fidget", "Run to spin it"],
 };
-const carry = new Map(), poisoned = new Map(), gear = new Map(), exo = new Set(), secret = { lightning: 0, compass: false, spin: 0, next: 0 };
+const carry = new Map(), poisoned = new Map(), gear = new Map(), exo = new Set(), secret = { lightning: 0, compass: false, spin: 0, next: 0, taken: new Set(), models: [], swirls: {} };
 const ROOMS = [[1152, -612, 3648, 800], [-564, -564, 448, 504], [1536, -2287, 3072, -800], [3712, -736, 5760, 800], [4000, 864, 4736, 2400], [1152, 2528, 3136, 4512], [1152, 864, 3936, 2400], [3712, -2848, 4672, -800], [4672, -1824, 5760, -800]];
 const DZ = [["parachute", 1864, 1088, -112], ["parachute", 3096, 2624, -504], ["exojump", 1864, 982, -104], ["exojump", 3618, -575, -504], ["helmet", 4709, -817, 616]];
 const DZ_TEXT = { parachute: "Parachute: hold E while you fall", exojump: "Exojump: crouch and jump for a very high jump", helmet: "Armor and helmet" };
 const same = (a, b) => !!a && !!b && slotOf(a) === slotOf(b), distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const inMinigame = (pawn) => SJ_AREAS.some((box) => touches(pawn, box, 0)) || blob.on && inBlob(pawn);
-function resetSecrets() { for (const [kind, c] of carry) safely("secret end", () => dropSecret(kind, c)); carry.clear(); poisoned.clear(); gear.clear(); exo.clear(); Object.assign(secret, { lightning: 0, compass: false, spin: 0, next: 0 }); }
+function resetSecrets() { for (const [kind, c] of carry) safely("secret end", () => dropSecret(kind, c)); carry.clear(); poisoned.clear(); gear.clear(); exo.clear(); Object.assign(secret, { lightning: 0, compass: false, spin: 0, next: 0 });
+    // resetPieces removes the old models right after this; the next tick makes new ones. Show the words again.
+    for (const w of [...weaponNames.keys()]) if (!w.IsValid()) weaponNames.delete(w);
+    secret.taken = new Set(); secret.swirls = {}; secret.models = []; DZ.forEach((_, i) => tell("dz_item" + i, "Enable"));
+}
 function takeSecret(kind, hint, pawn, weapon) {
     const old = carry.get(kind); if (old) dropSecret(kind, old); const now = Instance.GetGameTime(), c = { pawn, weapon, ready: now + 0.5, next: now }; carry.set(kind, c);
     if (kind === "flight") { c.on = true; c.ready = now; }
     if (kind === "compass" && !secret.compass && !secret.target) newTarget();
     if (kind === "car") Entities.FindByName("secret_car_model")[0]?.SetParent(undefined);
+    if (kind === "glow") c.disc = piece("disc", pawn.GetAbsOrigin(), 0, 5);
     say(pawn, hint, 8);
 }
 function dropSecret(kind, c) {
-    if (kind === "glow" && c.pawn.IsValid()) c.pawn.Unglow();
+    if (kind === "glow") { unpiece(c.disc); if (c.pawn.IsValid()) { c.pawn.Unglow(); c.pawn.SetColor({ r: 255, g: 255, b: 255, a: 255 }); } }
     if (kind === "car") { const car = Entities.FindByName("secret_car_model")[0]; if (car?.IsValid() && c.weapon.IsValid()) { const o = c.weapon.GetAbsOrigin(); car.Teleport({ position: { x: o.x, y: o.y, z: o.z - 5 } }); car.SetParent(c.weapon); } }
 }
 function newTarget() { const [x0, y0, x1, y1] = ROOMS[random(0, ROOMS.length - 1)]; secret.target = { x: x0 + Math.random() * (x1 - x0), y: y0 + Math.random() * (y1 - y0) }; }
@@ -1076,16 +1087,19 @@ const POWER = {
         const key = (k) => (p.IsInputPressed(k) ? 1 : 0), a = key(CSInputs.FORWARD) - key(CSInputs.BACK), s = key(CSInputs.RIGHT) - key(CSInputs.LEFT), r = yaw * Math.PI / 180; if (!a && !s || !p.GetGroundEntity() || key(CSInputs.JUMP) || p.IsDucked() || key(CSInputs.WALK)) return;
         const x = Math.cos(r) * a + Math.sin(r) * s, y = Math.sin(r) * a - Math.cos(r) * s, k = 350 / Math.hypot(x, y), v = p.GetAbsVelocity(); p.Teleport({ velocity: { x: v.x + (x * k - v.x) * 0.3, y: v.y + (y * k - v.y) * 0.3, z: v.z } });
     },
-    glow(c, now) { if (now >= c.next) { c.next = now + 0.5; c.pawn.Glow({ r: random(0, 255), g: random(0, 255), b: random(0, 255) }); } },
+    glow(c, now) { // you can't see your own outline, so the player is coloured too and stands on a light disc
+        const o = c.pawn.GetAbsOrigin(); if (c.disc?.IsValid()) c.disc.Move({ position: { x: o.x, y: o.y, z: o.z + 1 } }); if (now < c.next) return;
+        c.next = now + 0.5; c.step = ((c.step ?? 2) + 1) % 3; const strong = [0, 1, 2].map((k) => (k === [1, 0, 2][c.step] ? 255 : random(0, 120))), color = { r: strong[0], g: strong[1], b: strong[2], a: 255 };
+        c.pawn.Glow(color); c.pawn.SetColor(color); if (c.disc?.IsValid()) paint(c.disc, c.step); // disc skins: green, red, blue
+    },
     fidget(c, now) { if (now >= c.next) { c.next = now + 0.5; secret.spin = Math.min(1, Math.max(0, secret.spin + (speed2d(c.pawn) > 194 ? 0.1 : -0.05))); tell("fidgetspinner_model", "SetSpeed", secret.spin); } },
-    rocket() {},
+    rocket(c, now) { // like the original: it reacts to the attack button, 0.7 s between jumps
+        if (!c.pawn.WasInputJustPressed(CSInputs.ATTACK) || now < c.next || c.pawn.GetActiveWeapon() !== c.weapon) return;
+        c.next = now + 0.7; const f = aim(c.pawn), v = c.pawn.GetAbsVelocity(); c.pawn.Teleport({ velocity: { x: v.x - f.x * 600, y: v.y - f.y * 600, z: v.z - f.z * 600 } }); playAt("rocketjump_sound", c.pawn);
+    },
 };
-Instance.OnGunFire(({ weapon }) => safely("rocket jump", () => {
-    const c = carry.get("rocket"), now = Instance.GetGameTime(); if (!c || weapon?.GetEntityName() !== "rocket_jump_gun" || !same(weapon.GetOwner(), c.pawn) || now < c.next) return;
-    c.next = now + 0.7; const f = aim(c.pawn), v = c.pawn.GetAbsVelocity(); c.pawn.Teleport({ velocity: { x: v.x - f.x * 600, y: v.y - f.y * 600, z: v.z - f.z * 600 } }); playAt("rocketjump_sound", c.pawn);
-}));
 onInput("secret_lightning", () => { secret.lightning = Instance.GetGameTime() + 22; }); // the button far away opens the hidden spot for 22 seconds
-onInput("secret_car", () => safely("secret car", () => { const item = Entities.FindByName("secret_car_item")[0]; if (item?.IsValid()) item.Teleport({ position: { x: -63.2, y: -275.2, z: -698.6 }, velocity: STILL }); }));
+onInput("secret_car", () => safely("secret car", () => { for (const n of ["secret_car_model_static", "secret_car_brush"]) tell(n, "Kill"); const item = Entities.FindByName("secret_car_item")[0]; if (item?.IsValid()) item.Teleport({ position: { x: -63.2, y: -275.2, z: -698.6 }, velocity: STILL }); }));
 function updateSecrets(pawns, now) {
     for (const [kind, c] of [...carry]) {
         if (!c.weapon.IsValid() || !isPlayer(c.pawn) || !same(c.weapon.GetOwner(), c.pawn)) { carry.delete(kind); dropSecret(kind, c); if (kind === "compass" && c.pawn.IsValid()) setStatus(slotOf(c.pawn)); continue; }
@@ -1096,13 +1110,21 @@ function updateSecrets(pawns, now) {
         p.next = now + 1; p.left--; say(p.pawn, "You are poisoned!", 2); strike(p.pawn, 3, p.by.IsValid() ? p.by : undefined);
     }
     if (now < secret.lightning && pawns.some((p) => touches(p, [[1164, 2704, -336], [1165, 2706, -334]]))) { secret.lightning = 0; tell("lightning_item_template", "ForceSpawn"); }
-    // Parachute, exojump and helmet of Danger Zone do not exist in CS2: a turning word marks the place, E takes it.
-    if (now >= secret.next) { secret.next = now + 0.05; DZ.forEach((_, i) => Entities.FindByName("dz_item" + i)[0]?.Move({ angles: { pitch: 0, yaw: now * 60 % 360, roll: 90 } })); }
+    // Danger Zone items: the entities do not exist in CS2, so a model and a still word mark the place. E takes it, one player per round.
+    DZ.forEach(([kind, x, y, z], i) => { if (!secret.taken.has(i) && !secret.models[i]?.IsValid()) secret.models[i] = piece(kind, { x, y, z }, 0); });
+    // Coloured swirl above the two gift weapons, until somebody takes the weapon
+    for (const [name, skin] of [["secret_sprite_weapon2", 0], ["secret_sprite_weapon", 1]]) {
+        const gun = Entities.FindByName(name)[0], old = secret.swirls[name]; if (old === null) continue;
+        if (!gun?.IsValid()) { if (old) { unpiece(old); secret.swirls[name] = undefined; } continue; }
+        if (gun.GetOwner()) { unpiece(old); secret.swirls[name] = null; continue; }
+        const o = gun.GetAbsOrigin(), place = { x: o.x, y: o.y, z: o.z + 48 }, swirl = old?.IsValid() ? old : secret.swirls[name] = piece("swirl", place, skin);
+        swirl.Move({ position: place, angles: { pitch: now * 42 % 360, yaw: now * 180 % 360, roll: 0 } });
+    }
     for (const pawn of pawns) {
         const slot = slotOf(pawn), o = pawn.GetAbsOrigin(), mine = gear.get(slot);
         if (pawn.WasInputJustPressed(CSInputs.USE)) {
-            const item = DZ.find(([, x, y, z]) => Math.hypot(o.x - x, o.y - y) < 64 && Math.abs(o.z - z) < 80);
-            if (item) { if (item[0] === "helmet") { pawn.SetArmor(100); pawn.SetHasHelmet(true); } else gear.set(slot, (mine ?? new Set()).add(item[0])); say(pawn, DZ_TEXT[item[0]], 8); }
+            const i = DZ.findIndex(([, x, y, z], k) => !secret.taken.has(k) && Math.hypot(o.x - x, o.y - y) < 64 && Math.abs(o.z - z) < 80), item = DZ[i];
+            if (item) { secret.taken.add(i); unpiece(secret.models[i]); tell("dz_item" + i, "Disable");  if (item[0] === "helmet") { pawn.SetArmor(100); pawn.SetHasHelmet(true); } else gear.set(slot, (mine ?? new Set()).add(item[0])); say(pawn, DZ_TEXT[item[0]], 8); }
         }
         if (!mine) { exo.delete(slot); continue; } const v = pawn.GetAbsVelocity();
         if (exo.delete(slot) && !inMinigame(pawn)) pawn.Teleport({ velocity: { x: v.x * 1.4, y: v.y * 1.4, z: 480 } });

@@ -28,9 +28,23 @@ model('tile',flat(7.5),[RED,GREEN,BLUE,LIGHT,c('red2',255,150,150),c('green2',15
 FACES=["white","csgo","thorgot","steam","white","homer","marge","bart","lisa","maggie","itchy","scratchy","doge","thinking","pokeball","rainbow"]
 model('face',flat(8),[vmat('face_'+n,f'sprites/arcade_blob_{n}2_color',f'sprites/arcade_blob_{n}2_trans') for n in FACES]+[BLUE])
 # upright pictures, 64 high as in the original
-for n,k in(('marge',16),('homer_dance',10),('bart',12),('maggie',20)):
+for n,k in(('marge',16),('homer_dance',10),('bart',12),('maggie',20),('lisa',34)):
     F=[vmat(f'{n}_{i:02d}',f'jb_arcade/{n}_color{i:03d}',f'jb_arcade/{n}_trans{i:03d}') for i in range(k)]; w=16 if n=='marge' else 32
     model(n,[(0,-w,-32,0,0),(0,w,-32,1,0),(0,w,32,1,1),(0,-w,32,0,1)],F)
+# coloured swirl above the two gift weapons (env_spritetrail does not exist in CS2): 8 bands on a circle of 32, 15 wide at the head, thin at the tail
+def many(n,quads,skins):
+    model(n,quads[0],skins); k=[p for q in quads for p in q]
+    o=['o piece']+[f'v {y:.4f} {z:.4f} {x:.4f}' for x,y,z,u,v in k]+[f'vt {u:.4f} {v:.4f}' for x,y,z,u,v in k]+['usemtl piece']
+    for a in range(0,len(k),4): o+=[f'f {a+1}/{a+1} {a+2}/{a+2} {a+3}/{a+3}',f'f {a+1}/{a+1} {a+3}/{a+3} {a+4}/{a+4}']
+    put(f'models/{P}{n}.obj','\n'.join(o)+'\n')
+Q=[]
+for arm in range(8):
+    for k in range(10):
+        e=[(2*math.pi*arm/8-math.radians(6)*j, .5+7*(1-j/10)) for j in(k,k+1)]
+        at=lambda a,r,z: (r*math.cos(a),r*math.sin(a),z,.5,.5)
+        Q.append([at(e[0][0],32,-e[0][1]),at(e[1][0],32,-e[1][1]),at(e[1][0],32,e[1][1]),at(e[0][0],32,e[0][1])])
+        Q.append([at(e[0][0],32-e[0][1],0),at(e[1][0],32-e[1][1],0),at(e[1][0],32+e[1][1],0),at(e[0][0],32+e[0][1],0)])
+many('swirl',Q,[c('swirl_blue',60,140,255),c('swirl_pink',255,90,200)])
 # ---- HUD: a help card on the left and one status line at the top
 put('panorama/layout/custom_game/arcade.xml','''<root>
 	<styles>

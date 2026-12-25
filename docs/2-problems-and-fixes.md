@@ -110,3 +110,10 @@ It happened when CS2 with the tools was opened on the same addon during the buil
 
 ## Hard diamond-shaped shadow on a slope that nothing can cast (Undertale, 2026-12-25)
 - Cause: the slope is an entity with a slightly bigger copy in the world for the light. The copy was made bigger per axis, away from its middle, so on slopes some corners moved inwards and the entity stuck out through the copy. Fix: move every face straight out along its normal and leave faces against the next piece (`lifted()` in `projects/undertale/full/build_full.py`).
+
+## bot_add does nothing (Arcade, 2026-12-25)
+- The map has no navigation mesh. See "Nav = bots" in `5-lighting-and-builds.md`. Check: `python tools/vpk.py ls MAP.vpk nav`, a file under 1 KB is empty.
+
+## Test a map script in the real engine without the game window (Arcade, 2026-12-25)
+- `cs2.exe -dedicated` can load our maps if it is started from a stand-in game folder (`python work/arcade/helpers/vis_game.py srvgame`) and the map is written as `+map maps/NAME` (just `NAME` says "invalid map name").
+- `work/arcade/helpers/engine_test.sh TEST.js` adds a test to the end of the map script in an own addon (`arcade_enginetest`) and prints the lines with `ETEST`. With a nav mesh, bots can carry the weapons. It proves positions, damage and speed, not how something looks.

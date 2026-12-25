@@ -1,10 +1,10 @@
 # Stand-in game folder for vis tests: links to the real CS2 files, only csgo\gameinfo.gi is an own copy (written by vis_test.py). Changes nothing in CS2.
 # REMOVE ONLY with: python work/arcade/helpers/vis_game.py remove   (a normal recursive delete could walk through the links into the real game)
-import os, sys, _winapi
-CS=r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; R=r"C:\Joao\arcade_import\visgame"
+import os, sys, _winapi  # optional second name: vis_game.py srvgame   /   vis_game.py remove srvgame
+CS=r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; N=[a for a in sys.argv[1:] if a!="remove"]; R="C:\\Joao\\arcade_import\\"+(N[0] if N else "visgame")
 def link(a,b):
     if not os.path.lexists(b): _winapi.CreateJunction(a,b)
-if sys.argv[1:]==['remove']:
+if "remove" in sys.argv[1:]:
     def clear(d):
         for e in list(os.scandir(d)):
             if os.path.isjunction(e.path): os.rmdir(e.path)      # removes the link only
