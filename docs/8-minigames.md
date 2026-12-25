@@ -46,7 +46,7 @@ CS2 has no `env_texturetoggle`. One `func_brush` per picture and showing one of 
 ## Armory
 - One gun per button with a wait (5 s in Electric Revamp), the old gun of that slot is removed.
 - **Show guns like the original map did.** Frames with names looked worse to João than the simple old wall.
-- Read the size and the bone `weapon_offset` from the model file, then place the gun by its middle. Revolver and Dual Berettas need the pose `dropped`, or loose parts show (not yet seen in the game).
+- Read the size and the bone `weapon_offset` from the model file, then place the gun by its middle. Revolver and Dual Berettas need the pose `dropped` (`use_animgraph` 0, `StartingAnim` and `IdleAnim`), or loose parts show: speed loader, holster. The Berettas model holds both guns; without a pose they lie on top of each other (seen on Arcade). The pose exists in both model files; the result was not yet seen in the game.
 - Give the armory its own reflection picture, or the guns have the color of another room.
 
 ## Weapons with special powers and secrets

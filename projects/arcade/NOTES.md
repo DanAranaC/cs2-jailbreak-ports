@@ -273,4 +273,5 @@ João: the map and the radar work. Light is wrong in places (Colors, dropper, su
 - 13 parts that never change (carpets, arrows, signs, rocks) are world meshes now, so they use the lightmap.
 - New tool `shadow_owner.py "x y z;pitch yaw"` (numbers of `getpos`): which entity takes the light away in this view. 7 seconds. Checked on copies: the wrong shadows are gone. **Not built yet.**
 - **Tutorial:** opens with inspect (F), closes with E, inspect or leaving. The first time in a minigame a line says so for 3 seconds. The Colors pictures explain themselves only while the card is open. Checked in the simulated matches.
+- **Armory:** the Dual Berettas showed one gun and a black box (the holster). They and the Revolver get the pose `dropped`, like in Undertale. Not built yet.
 - [ ] After the light build: is Colors too bright now? Its lamps were made stronger (`room_light.json`) when the ladders still shaded it. Compare with `tools/original_light.py`.
