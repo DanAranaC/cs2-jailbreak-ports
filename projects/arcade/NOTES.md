@@ -202,7 +202,7 @@ Map edit: `projects/arcade/history/fix_playtest4.py` (backup `C:\Joao\arcade_imp
 - [x] Easy (dropper, surf) and most Close buttons stayed orange. **Cause not proven.** Wiring, textures and brushes were all right. Fixed for both possible causes: the script always writes the picture again (also 1 s and 3 s after a round starts), and blue pictures lie 0.2 in front of the orange ones.
 - [x] Dropper: a terrorist in the shafts has no knife and alpha 0 (no legs); both come back at the podium, in a new round or anywhere else. Guards keep theirs.
 - [x] "Change Text Color": 9 in the cells are now "Tutorial" (input `tutorial`, panel `page` of the HUD, shows only the game of that cell, `CELLS` in the script, texts and areas from `cell_instructions.nut`), the 2 next to the cells buttons are gone, with their metal posts.
-- [x] Help cards stay while you are in the game. Hold E for 3 s = close, again = open. A closed card stays closed until the end of the round.
+- [x] Help cards stay while you are in the game. Hold E for 3 s = close, again = open. **Replaced in play test 7: inspect.**
 - [x] Spelling Bee: maths is 5+12 / 8*12 / 3+2*5 (answers up to about 120); English / Portuguese (`WORDS_PT`, about 40 per level, answers without accents); Change; Typing.
 - Typing uses the **chat**: a CS2 script can not read letter keys (`CSInputs` has none). Other players can read the chat.
 - [x] Surf: speed next to the time.
@@ -265,3 +265,12 @@ João played the map from before the new ramps. Reported: car without speed, "li
 - **Radar** (João asked for it): the original picture by Thorgot, `make_radar.py`. Files as in the workshop map `jb_quake`. One picture for all floors, so rooms above each other share a place. Not seen in the game yet.
 - **Lightning damage** (João: "does no damage"): armor cut 20 to 10. `strike` now ignores armor and the message shows the number. No damage at all was never seen with bots.
 - **Installed 2026-12-25 18:07:** `C:/Joao/arcade_import/final1`, 90 minutes, 1855 compiled, 0 failed. Bots: games ok, surf 0 stops in 1785 starts on the ramps, secrets ok. Light: 140 files, 0 bad, mean 0.949 (original 0.983). The map before it: `installed_before_play6`.
+
+## Play test 7 (2026-12-25, full build `final1`)
+João: the map and the radar work. Light is wrong in places (Colors, dropper, surf, jail after the cell games are gone, carpet of the hall). Tutorials are in the way: use inspect.
+- **Shadows of things that are not there.** The importer set `lightmapstatic` 1 on every `func_brush`, although the original says `vrad_brush_cast_shadows` 0. The three hidden ladders over the Colors squares took about 60% of the light there, `cell_climb` (the cell games) left sun shadows in the jail, and the easy, medium and hard ramps of the surf shaded it at the same time. Fixed in `fix_playtest8.py` (613 entities to 0).
+- **Rooms without a light box.** The importer copied the boxes of `env_cubemap`, with gaps: only 53% of the walls had one. The hall had none between y 64 and 240 = the dark square on the carpet (carpets are entities, entities take light from the boxes). Also the reason for black knives. `make_light_boxes.py` found 39 boxes, 94% covered; the rest is an outer floor nobody sees. The box in the Strafe Jump shaft covered only the middle quarter.
+- 13 parts that never change (carpets, arrows, signs, rocks) are world meshes now, so they use the lightmap.
+- New tool `shadow_owner.py "x y z;pitch yaw"` (numbers of `getpos`): which entity takes the light away in this view. 7 seconds. Checked on copies: the wrong shadows are gone. **Not built yet.**
+- **Tutorial:** opens with inspect (F), closes with E, inspect or leaving. The first time in a minigame a line says so for 3 seconds. The Colors pictures explain themselves only while the card is open. Checked in the simulated matches.
+- [ ] After the light build: is Colors too bright now? Its lamps were made stronger (`room_light.json`) when the ladders still shaded it. Compare with `tools/original_light.py`.

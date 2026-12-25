@@ -824,7 +824,7 @@ function setStatus(slot, text = "") {
     hud.status.set(slot, text); if (text) e.SetDialogVariableStringForPlayer(slot, "status", "text", text);
     e.SetHasClassForPlayer(slot, "status", "Hidden", !text);
 }
-function showHelp(slot, card, panel = "help", hint = "Hold E for 3 seconds: close") {
+function showHelp(slot, card, panel = "help", hint = "Press E: close") {
     const e = hudEntity(); if (!e) return; const write = (name, text) => e.SetDialogVariableStringForPlayer(slot, panel, name, text);
     if (card) { write("title", card.title); for (let i = 0; i < 6; i++) write(`line${i + 1}`, card.lines[i] ?? ""); write("hint", hint); }
     e.SetHasClassForPlayer(slot, panel, "Hidden", !card);
@@ -1452,7 +1452,7 @@ const HELP = [
     { title: "Colors", inside: (p) => inColors(p, 40), lines: ["Do what the pictures on the wall show. Two pictures = do both.", "GO TO + face: stand on the 3 squares next to that face.", "LOOK AT + face: turn to that face on the wall.", "A color: stand on it. Jump: one jump is enough.", "Wrong when the pictures go away = you lose health.", "All pictures are explained on the wall outside."] },
     { title: "Colors (guard)", inside: (p) => touches(p, [[1153, 1870, -170], [1290, 2060, -60]], 0), lines: ["Start / Stop: begins and ends the orders.", "Easy, Med, Hard: less time and harder orders.", "Extreme: always two orders. Later the pictures", "go away after 2 seconds: remember them!", "Auto On: gets harder by itself every 6 orders.", "Auto Off: stays on the difficulty you picked.", "Damage: health a prisoner loses for a mistake."] },
     { title: "Extreme Jumprope", inside: (p) => touches(p, ROPE_AREA), lines: ["Jump over the rope. Two hits and you are dead.", "With COLORS on: look at the color on the wall", "and stand on the floor of that color in time.", "The last one alive wins."] },
-    { title: "CSG.AR.IO", inside: inBlob, busy: () => blob.on && blob.left < blob.time - 5, lines: ["Look DOWN and run: you are the circle under the glass.", "Eat green dots and smaller players to grow.", "Red dots make you lose mass.", "Press E for speed: costs some mass.", "If you are eaten you turn blue and come back in 5s.", "Most mass at the end wins. Pick a face at the edge!"] },
+    { title: "CSG.AR.IO", inside: inBlob, lines: ["Look DOWN and run: you are the circle under the glass.", "Eat green dots and smaller players to grow.", "Red dots make you lose mass.", "Press E for speed: costs some mass.", "If you are eaten you turn blue and come back in 5s.", "Most mass at the end wins. Pick a face at the edge!"] },
     { title: "Tron", inside: (p) => { const o = p.GetAbsOrigin(); return o.x > 1336 && o.x < 1662 && o.y > -1968 && o.y < -1880 && o.z < -420; }, lines: ["Stand in a booth and look at the black wall.", "W A S D turns your light cycle.", "Attack (left mouse) fires a rocket that makes a hole.", "Do not hit a line or the border.", "The last one alive wins."] },
     { title: "Tapper", inside: (p) => { const o = p.GetAbsOrigin(); return o.x > 4030 && o.x < 4200 && o.y > 1200 && o.y < 2096 && o.z < -60; }, lines: ["Press E on the $ button as fast as you can.", "Buy the guns on the left: they tap for you.", "Buy the items on the right: your own taps give more.", "Most money at the end wins."] },
     { title: "Spelling Bee", inside: (p) => bee.game === "spell" && boothOf(p) >= 0, lines: ["Listen to the word and what it means. Wait for the bell.", "Aim at the letters on your wall and press E.", "Words have no accents: write \"irmao\".", "If the guard turned on Typing: press Y, write the", "word in the chat and press Enter. Others can read it!", "Finish before the time is over."] },
@@ -1490,31 +1490,37 @@ const CELLS = [
 ].map(([x0, y0, x1, y1, title, ...lines]) => ({ title, lines, far: (o) => Math.hypot(Math.max(x0 - o.x, 0, o.x - x1), Math.max(y0 - o.y, 0, o.y - y1)) }));
 function openPage(pawn) { // the Tutorial button of a cell explains the game of that cell; a second press closes it
     const slot = slotOf(pawn), me = helpOf(slot), o = pawn.GetAbsOrigin(); if (me.page !== undefined) return closePage(slot, me);
-    me.page = CELLS.reduce((a, b) => b.far(o) < a.far(o) ? b : a); me.at = o; showHelp(slot, me.page, "page", "Press E on the button again to close");
+    if (Instance.GetGameTime() < me.shut + 0.3) return; // this same press of E has just closed it
+    me.page = CELLS.reduce((a, b) => b.far(o) < a.far(o) ? b : a); me.at = o; me.opened = Instance.GetGameTime(); showHelp(slot, me.page, "page", "Press E: close");
 }
 function closePage(slot, me) { if (me.page === undefined) return; me.page = undefined; showHelp(slot, undefined, "page"); }
 onInput("tutorial", ({ activator: pawn }) => safely("tutorial", () => { if (isPlayer(pawn)) openPage(pawn); }));
-const HOLD_TIME = 3;
-function helpOf(slot) { let me = hud.help.get(slot); if (!me) hud.help.set(slot, me = { card: undefined, closed: new Set(), page: undefined, held: undefined, next: 0, here: undefined, wall: undefined }); return me; }
+// The card of a minigame opens with inspect (F) and closes with E, with inspect again or when you leave. It never opens by itself:
+// the first time in each minigame a short line says that it is there. Looking at a Colors picture while it is open explains that picture.
+const helpTold = new Map(); // slot > cards that were announced, for the whole map
+function helpOf(slot) { let me = hud.help.get(slot); if (!me) hud.help.set(slot, me = { card: undefined, open: false, page: undefined, opened: 0, shut: -1, next: 0, here: undefined, wall: undefined }); return me; }
 function updateHelp(pawns, now) {
     for (const slot of [...hud.help.keys()]) if (!pawns.some((p) => slotOf(p) === slot)) { const me = hud.help.get(slot); if (me.card) showHelp(slot); closePage(slot, me); hud.help.delete(slot); } // dead or gone
     for (const pawn of pawns) {
         const slot = slotOf(pawn), me = helpOf(slot);
         if (now >= me.next) { me.next = now + 0.2; me.wall = wallCard(pawn); me.here = rogue.user === pawn ? undefined : me.wall ?? HELP.find((h) => h.inside(pawn)); }
-        const wall = me.wall, card = me.here, busy = !!card?.busy?.();
+        const card = me.here;
         if (me.page !== undefined) { const o = pawn.GetAbsOrigin(); if (Math.hypot(o.x - me.at.x, o.y - me.at.y) > 120) closePage(slot, me); }
-        if (!pawn.IsInputPressed(CSInputs.USE)) me.held = undefined;
-        else if (me.held === undefined || pawn.WasInputJustPressed(CSInputs.USE)) me.held = now; // tapping E fast is not holding it
-        else if (now >= me.held + HOLD_TIME) {
-            me.held = Infinity; // once per hold
-            if (me.page !== undefined) closePage(slot, me);
-            else if (card && !wall && !busy) { if (me.closed.delete(card)) { /* open again */ } else { me.closed.add(card); tip(slot, "Hold E for 3 seconds to open the tutorial again"); } }
+        const inspect = pawn.WasInputJustPressed(CSInputs.LOOK_AT_WEAPON), use = pawn.WasInputJustPressed(CSInputs.USE);
+        if (me.page !== undefined) { if (inspect || use && now > me.opened + 0.3) { closePage(slot, me); me.shut = now; } }
+        else if (inspect) me.open = !me.open && !!card;
+        else if (use || !card) me.open = false;
+        const want = me.open ? card : undefined;
+        if (want !== me.card) { me.card = want; showHelp(slot, want); }
+        if (card && !me.wall && !me.open && !hud.status.get(slot)) {
+            let told = helpTold.get(slot); if (!told) helpTold.set(slot, told = new Set());
+            if (!told.has(card)) { told.add(card); tip(slot, HOW_TO); }
         }
-        const want = card && !busy && me.page === undefined && !me.closed.has(card) ? card : undefined;
-        if (want !== me.card) { me.card = want; showHelp(slot, want, "help", want && want === wall ? "" : undefined); }
     }
 }
-function tip(slot, text) { if (hud.status.get(slot)) return; setStatus(slot, text); later(3, () => { if (hud.status.get(slot) === text) setStatus(slot); }); }
+const HOW_TO = "F (inspect): how to play";
+function tip(slot, text) { if (hud.status.get(slot) && hud.status.get(slot) !== HOW_TO) return; // real messages may replace this one
+    setStatus(slot, text); later(3, () => { if (hud.status.get(slot) === text) setStatus(slot); }); }
 
 // ---------------------------------------------------------------- test commands in the chat, like in Undertale. Only with DEBUG and while just one team has players (bots do not count)
 const PLACES = {                 // !go <name>: x, y, z of the feet, view direction

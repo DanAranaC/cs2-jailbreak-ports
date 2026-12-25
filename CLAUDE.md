@@ -77,6 +77,7 @@ python -I tools/bsp_extract.py MAP.bsp WORK              hand conversion: shapes
 python tools/original_light.py MAP.bsp ADDON MAP        after a lit build: as bright as the original?
 python tools/vpk.py ls FILE TEXT                        find sounds, check a compiled map
 bash projects/arcade/build_all.sh FOLDER quick|full       Arcade: prefabs, build, all checks with bots (joao-victor only, CS2 closed). Then install.sh FOLDER
+python projects/arcade/shadow_owner.py "x y z;pitch yaw"  Arcade: which entity makes the baked shadow in this view (numbers of getpos)
 python projects/arcade/make_radar.py                     Arcade: the radar (joao-victor only)
 python tools/selftest.py PREFAB_FOLDER                  after changing vmap.py
 bash sim/all.sh                                         all script tests side by side (under a minute)

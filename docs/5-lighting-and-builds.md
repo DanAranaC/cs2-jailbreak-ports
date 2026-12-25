@@ -39,6 +39,8 @@ How his reports translate: "too bright near a lamp" = lamp close to a surface | 
 3. **Lamps near walls** burn white circles. Keep `lumens / distance^2` below about 0.25: `python tools/light_report.py`. Move the light away from the wall or lower it.
 4. **Map-wide probe volume.** The importer placed `env_combined_light_probe_volume` (level -2) with world coordinates in boxes that are **relative to the origin**, so half the map had no light data. Symptoms: black knife, sunlight and player shadows on indoor doors. Subtract the origin from `box_mins` / `box_maxs`.
 5. **One volume per room** (`add_probe_volume`, voxel 24 small rooms, 48 large, `indoor_outdoor_level` 1, yards 0). The position is also the reflection camera: keep it in open air. Boxes may reach a few units into the walls so doors are included.
+   Look for gaps: the importer copies the `env_cubemap` boxes, and on Arcade 47% of the walls had none. A dark square with straight edges on a carpet = the gap between two boxes. `projects/arcade/make_light_boxes.py` fills them. **[calculated, not seen in the game yet]**
+   **Shadows of hidden things:** the importer sets `lightmapstatic` 1 on every `func_brush`. Anything that can disappear must be 0, or its shadow stays. `projects/arcade/shadow_owner.py` says which entity shades a view. **[calculated, not seen in the game yet]**
 
 ## Lights that switch in game
 `light_barn` with `directlight` 3 (dynamic), `castshadows` 0, `bouncelight` 0, `clientSideEntity` 0, `enabled` 0, then inputs `Enable` / `Disable`. The disco drives 42 of them this way. **[confirmed]**
