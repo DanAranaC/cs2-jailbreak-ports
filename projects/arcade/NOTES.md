@@ -1,6 +1,6 @@
 # jb_arcade
 
-**Status 2026-12-24:** downloaded, unpacked and decompiled on PC joao-victor. Imported, repaired, and the first games are scripted (jail base, Jumprope, Colors). First test build made on 2026-12-24 from the command line (no light, vis or nav), not played yet. Nothing tested in CS2.
+**Status 2026-12-25:** all games ported, full build `final1` installed on PC joao-victor (light, vis, nav, radar). All automatic checks passed. João has to see it with light and try the last fixes, see "Play test 6". Not published: Thorgot has to be asked first
 
 ## Original
 - Steam Workshop item 1484815067, version b6 (2020-05-02). The Workshop file is a **zip** with the real 114 MB .bsp inside. VBSP version 21.
@@ -8,7 +8,7 @@
 - No license on the page. **Private play only** until thorgot gives permission. It also has commercial music and Simpsons art, which is a second problem for publishing.
 - Other credits: car by Ronnie's Cars, arcade machines by Spicy Apples, textures by Curre and Koga73, skybox by ph1l-dk, icons by Freepik, Scott de Jonge, icons8 and Ahkam, posters by Dave Perillo
 
-## Files (`work/arcade/`)
+## Files (`work/arcade/`, not in the repo)
 | Path | What |
 |---|---|
 | `bsp/jb_arcade_b6.bsp` | the real map |
@@ -243,7 +243,7 @@ Map: `projects/arcade/fix_playtest6.py`, runs after `fix_playtest5.py` and `fix_
 - Measured with bots: poison 15, lightning 20 for the first target, grab holds the target 64 units in front, parachute disappears when taken. **Not seen by anybody yet:** how Lisa, the swirl, the disc, the models and words look.
 - **Installed 2026-12-25 12:45:** `C:/Joao/arcade_import/bake_nav`, light + vis + nav, 65 minutes, 1824 compiled, 0 failed. Light, light probes, vis and collision are byte for byte the same as in `bake_vis` (the edits were entities only). Secrets tested on this build with bots. Spare without nav: `bake_vis`.
 
-## Surf like Undertale, round start, self-testing (2026-12-25). NOT INSTALLED YET: needs a full build
+## Surf like Undertale, round start, self-testing (2026-12-25). Installed 2026-12-25 with `final1`
 Files are now in `projects/arcade/` (`data/`, `tests/`, `history/` = one-time scripts). `work/arcade/` only holds the original.
 - **Surf (`fix_surf.py`, `surf.py`):** the importer had merged the curves into big meshes. Now every original piece is an own convex hull. Bots slide over every joint in the real engine (1722 launches that start free): dead stops before 7 / 8 / 11 (easy / medium / hard), now 0 / 0 / 0. Left: hits on 90 degree corners at 1500 speed.
 - **Round start (`fix_rounds.py`):** in the test server the `logic_auto` removed itself and `OnMultiNewRound` never came: surf and strafe jump gates stayed closed, the cells button locked, cells never opened after 45 s. Now the relay `round_start`, triggered by `resetRound()`.
@@ -252,7 +252,7 @@ Files are now in `projects/arcade/` (`data/`, `tests/`, `history/` = one-time sc
 - `quick_build.sh FOLDER`: test build without light, 90 s. `build_all.sh FOLDER quick|full`: prefabs, build, all checks. `install.sh FOLDER`: puts a full build into the game. **build_all.sh and install.sh were written but never run yet.**
 - Light of the installed build against the original (`tools/original_light.py`): mean 0.95, original 0.98. Darkest compared to the original: cell games at 706 1360 -626 (0.16) and -26 -32 -539 (0.23).
 
-**Next:** 1. (done: games test on build `rounds1`, 46 ok, 0 failed) 2. `bash projects/arcade/build_all.sh final1 full` (about 75 minutes, in the background, CS2 closed). 3. `install.sh final1`. 4. simulated test for the chat commands. 5. docs 2/5/7/8, CLAUDE.md, README.
+**Next:** simulated test for the chat commands, then what João finds in `final1`.
 
 ## Play test 6 (2026-12-25)
 João played the map from before the new ramps. Reported: car without speed, "lightning is kinda bugged", Colors without corners / go to / walk / run and too easy, five ramp places that stop. Later: no legs in the dropper of the jail with the surf, and check that surf.
@@ -263,3 +263,5 @@ João played the map from before the new ramps. Reported: car without speed, "li
 - **Lightning:** the bolt was lost in the import (`env_beam` crashes CS2). Now `piece_bolt` models for 1.2 s, a message when no enemy is near, and a countdown of 10 s.
 - **Colors:** all orders on all levels from a shuffled pack, new order Cross (picture 26), new level Extreme with its own button above Hard. Auto goes up to Extreme. First version of Extreme (3.5 down to 2 s, pictures gone after 1.2 s from order 7, small shapes) was too hard for João: now 5 down to 3.5 s, 2 s from order 11, shapes of medium. Map side: `fix_playtest7.py`, pictures: `make_pictures6.py`.
 - **Radar** (João asked for it): the original picture by Thorgot, `make_radar.py`. Files as in the workshop map `jb_quake`. One picture for all floors, so rooms above each other share a place. Not seen in the game yet.
+- **Lightning damage** (João: "does no damage"): armor cut 20 to 10. `strike` now ignores armor and the message shows the number. No damage at all was never seen with bots.
+- **Installed 2026-12-25 18:07:** `C:/Joao/arcade_import/final1`, 90 minutes, 1855 compiled, 0 failed. Bots: games ok, surf 0 stops in 1785 starts on the ramps, secrets ok. Light: 140 files, 0 bad, mean 0.949 (original 0.983). The map before it: `installed_before_play6`.
