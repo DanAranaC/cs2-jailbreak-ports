@@ -1,0 +1,138 @@
+// Plays the games of the whole map with undertale.js.   node games.sim.mjs [part of 4]     bash all_sims.sh runs all parts side by side
+import { world, ok, E, DATA } from "./sim_world.mjs";
+const part = process.argv[2], tests = [];
+const test = (name, run) => tests.push([name, run]);
+const mid = b => [0, 1, 2].map(i => (b[i] + b[i + 3]) / 2);
+const into = (w, p, t, up = 0) => { const e = typeof t === "string" ? w.ent(t) : t, b = w.script.boxOf(e), c = mid(b); w.put(p, c[0], c[1], Math.min(c[2], b[2] + 8) + up); };
+const near = (p, o, r = 6) => Math.hypot(p.p.x - o[0], p.p.y - o[1], p.p.z - o[2]) < r;
+const all = (w, re, c) => w.script.ENTS.filter(e => e && re.test(e.name) && (!c || e.c === c));
+const shown = (w, e, f) => w.state.get(f === undefined ? "e" + e.id : `e${e.id}_f${f}`);
+const clean = (w, what) => ok(`${what}: no script errors, nothing left out ${w.errors[0]?.slice(0, 200) ?? ""} ${[...w.script.strange]}`, !w.errors.length && !w.script.strange.size);
+
+test("quiet round", () => {
+    const w = world([2, 3]), [t, ct] = w.players; w.tick(8); ok("nobody gets hurt or moved in the cells", !t.hits && !ct.hits && t.hp === 100);
+    ok("cells are closed at the start", all(w, /^celldoor$/).every(e => e.exists)); const b = w.ent("celldoors"); ok(`cell button is ${b.locked ? "locked" : "free"} after 8 s`, true);
+    w.tick(60); console.log("   cell button after 68 s", b.locked ? "locked" : "free", "doors", all(w, /^celldoor$/).filter(e => e.exists).length); clean(w, "quiet round");
+});
+test("cells", () => {
+    const w = world([2, 3]), [t, ct] = w.players; w.tick(1); let at; for (let s = 0; s < 40 && !at; s += .5) { w.tick(.5); if (!w.ent("celldoors").locked) at = s; } ok(`cell button opens by itself (${at} s)`, at !== undefined);
+    w.press(ct, "celldoors"); w.tick(1); ok("button breaks all cell doors", all(w, /^celldoor$/).length > 0 && all(w, /^celldoor$/).every(e => !e.exists)); w.tick(8); ok("lasers of the vents are off", all(w, /^celllasers_laser/).every(e => !e.on));
+    w.round(); w.tick(2); ok("doors are back in the next round", all(w, /^celldoor$/).every(e => e.exists)); clean(w, "cells");
+});
+test("simon", () => {
+    const w = world([3, 2, 2]), [ct, a, b] = w.players; w.tick(4); w.press(ct, "simon_start_button"); let shownAt = [], free; const seq = []; const t0 = w.now;
+    const read = () => all(w, /^simon_red_button_1$/)[0].locked; for (let i = 0; i < 64 * 40 && free === undefined; i++) { w.tick(); if (!read()) free = w.now - t0; }
+    ok(`answer buttons open by themselves (${free?.toFixed(2)} s after start)`, free !== undefined); const count = w.heard.filter(h => h[0] > t0 + .2).length; console.log("   sounds", count, "round", w.ent("simon_player_round_1").max); clean(w, "simon");
+});
+test("simon with answers", () => {
+    const C = [0, "green", "red", "blue", "yellow"];
+    for (const quick of [false, true]) {
+        const w = world([3, 2, 2, 2]), [ct, a, b, c] = w.players; w.tick(4); const sit = (p, i) => into(w, p, w.script.TRIGGERS.find(e => e.name === "simon_teleport_" + i)); w.press(ct, "simon_start_button"); w.put(ct, 0, 0, 3000); [a, b, c].forEach((p, i) => { sit(p, i + 1); p.tp = 0; });
+        const say = [], order = n => w.ent(`simon_round_value_${n}_1`).value, answer = (p, s, col) => { const q = w.ent(`simon_${C[col]}_button_${s}`); for (let i = 0; i < 20 && w.now < q.ready; i++) w.tick(); const l = q.locked; w.press(p, q); sit(p, s); if (l && s !== 2) say.push(`locked ${C[col]} ${s}`); }; let rounds = 0;
+        for (let round = 1; round <= 5; round++) {
+            let n = 0; while (w.ent("simon_red_button_1").locked && n++ < 64 * 14) w.tick(); if (n > 64 * 13) { say.push("no buttons in round " + round); break; } if (!quick) w.tick(1); rounds++; const seen = w.ent("simon_player_round_1").max; if (seen !== round) say.push(`round ${round} has ${seen} colors`);
+            for (let k = 1; k <= round; k++) { answer(a, 1, order(k)); if (!b.tp) answer(b, 2, round === 3 && k === 2 ? order(k) % 4 + 1 : order(k)); if (!(round === 4)) if (!c.tp) answer(c, 3, order(k)); w.tick(.1); }
+            if (round === 3) { w.tick(.6); ok(`${quick ? "quick" : "slow"}: a wrong color sends away, only that player (${a.tp} ${b.tp} ${c.tp})`, !a.tp && b.tp && !c.tp); } let m = 0; while (!w.ent("simon_red_button_1").locked && m++ < 64 * 20) w.tick(); if (round === 4) { w.tick(.7); ok(`${quick ? "quick" : "slow"}: no answer in time sends away`, !!c.tp && !a.tp); }
+        }
+        ok(`${quick ? "quick" : "slow"}: the player with good answers stays for ${rounds} rounds ${say.slice(0, 4)}`, rounds === 5 && !a.tp && !say.length); clean(w, "simon answers");
+    }
+});
+test("nine colors", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); w.put(t, -640, 2300, 4); w.press(ct, "ninecolorson"); w.put(ct, 0, 0, 2000); const n = w.inputs.length; w.tick(25); const pics = new Set(w.inputs.slice(n).filter(i => i[2] === "Enable").map(i => w.script.ENTS[Number(i[1].match(/\d+/)[0])]?.name).filter(q => /^togglesay/.test(q))); ok(`game runs: ${pics.size} different pictures`, pics.size > 3); console.log("   player on the field: hp", t.hp, "teleports", t.tp ?? 0);
+    ok("wrong places kill", t.hp <= 0 || t.tp > 0); w.press(ct, "ninecolorsoff"); w.tick(6); ok("stop frees the start button", !w.ent("ninecolorson").locked); const m = w.inputs.length; w.tick(10); ok("nothing changes after stop", w.inputs.slice(m).every(i => /sans/.test(w.script.ENTS[Number(i[1].match(/\d+/)[0])]?.name))); clean(w, "nine colors");
+});
+test("dodge", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); w.press(ct, "dodge_start"); w.tick(.2); w.put(t, 160, 3384, w.plat.z + 9); t.ride = true; let end; for (let s = 0; s < 80; s += .25) { t.hp = 100; w.tick(.25); if (w.plat.x > 4351) { end = s; break; } } ok(`lift reaches the end (${end} s, hp ${t.hp})`, end !== undefined);
+    t.ride = false; w.tick(9); const kill = "e" + w.script.ENTS.find(e => e?.name === "by_piston1_1").id; w.put(t, 3504, 3560, -343); ok("the lasers in the tunnel hurt", t.hits > 0); t.hp = 100; let slams = 0, died; for (let i = 0; i < 64 * 14; i++) { const was = w.movers[kill].to; w.tick(); if (w.movers[kill].to < was) slams++; if (t.hp <= 0 && !died) died = w.movers[kill].at; } ok(`the first piston comes down (${slams}x) and kills on the way (at ${died?.toFixed(2)})`, slams > 0 && died !== undefined); ok("smash sound", w.heard.some(h => h[1].startsWith("fx_smash")));
+    w.press(ct, "dodge_stop"); w.tick(2); ok("stop brings the lift back", Math.abs(w.plat.x - 160) < 1 && w.plat.v === 0); clean(w, "dodge");
+});
+test("surf", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); for (const [mode, vis] of [["surf_easy", "surf_easyramp"], ["surf_hard", "surf_hardramp"], ["surf_supereasy", "surf_supereasyramp"]]) { w.press(ct, mode); w.tick(1); ok(`${mode}: ramps ${["surf_supereasyramp", "surf_easyramp", "surf_hardramp"].filter(n => w.on(n)).join("+")}`, w.on(vis)); }
+    w.press(ct, "surf_gate_button"); w.tick(.5); console.log("   gate", w.on("surf_gate")); const win = all(w, /^surf.*win/, "trigger_teleport")[0] ?? w.script.TRIGGERS.find(e => [...e.outs.values()].flat().some(o => o.target === "surf_winners")); into(w, t, win); w.tick(.1); ok("finish teleports the winner", (t.tp ?? 0) > 0); clean(w, "surf");
+});
+test("strafe", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); w.script.named("celldoors_disablegames").forEach(e => w.cb.OnPlayerChat({ player: ct.ctl, text: "x" })); w.press(ct, "strafe_hard"); w.tick(.5); console.log("   before the cells open, hard:", w.on("strafe_hardbrushes"));
+    w.tick(30); w.press(ct, "celldoors"); w.tick(2); w.press(ct, "strafe_hard"); w.tick(.5); ok("hard course appears", w.on("strafe_hardbrushes") && !w.on("strafe_easybrushes")); w.press(ct, "strafe_easy"); w.tick(.5); ok("easy course appears", w.on("strafe_easybrushes") && !w.on("strafe_hardbrushes"));
+    const spots = []; for (let i = 0; i < 3; i++) { t.tp = 0; into(w, t, "strafe_jump_win_teleport"); w.tick(.1); spots.push(`${t.p.x.toFixed()} ${t.p.y.toFixed()}`); } ok(`three winners get three places (${spots.join(" | ")})`, new Set(spots).size === 3);
+    w.press(ct, "strafe_damage_10"); w.tick(.2); const h = all(w, /^strafe.*damage/, "trigger_hurt")[0]; if (h) { t.hp = 100; into(w, t, h); w.tick(.1); console.log("   lava damage per hit", 100 - t.hp); } clean(w, "strafe");
+});
+test("decathlon", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); const gate = w.on("decathlon_gate"); w.press(ct, "decathlon_start"); w.tick(.2); ok("start opens the gate", gate && !w.on("decathlon_gate")); const lava = all(w, /^decathlon_damage$/, "trigger_hurt")[0];
+    const per = b => { w.press(ct, b); w.tick(.2); t.hp = 100; into(w, t, lava); w.tick(1 / 64); w.tick(.03); const d = 100 - t.hp; w.put(t, 0, 0, 3000); w.tick(1); return d; }; const [z, f, x] = ["decathlon_damage_0", "decathlon_damage_5", "decathlon_damage_10"].map(per); ok(`lava takes ${z}, ${f}, ${x} health per hit`, z === 0 && f === 5 && x === 10);
+    t.hp = 100; into(w, t, "decathlon_winner_tp"); w.tick(.1); ok("finish teleports", t.tp > 0); w.press(ct, "decathlon_stop"); w.tick(.5); ok("stop closes the gate", w.on("decathlon_gate")); clean(w, "decathlon");
+});
+test("spleef", () => {
+    const w = world([3, 2, 2]), [ct, a, b] = w.players; w.tick(4); const floor = all(w, /^spleef-floor/).filter(e => e.exists); ok(`floor has ${floor.length} plates`, floor.length > 10); const zone = w.ent("spleef_weapon_trigger"), sb = w.script.boxOf(zone), spots = [[.3, .5], [.7, .5]].map(([x, y]) => [sb[0] + (sb[3] - sb[0]) * x, sb[1] + (sb[4] - sb[1]) * y, sb[2] + 10]);
+    for (const p of [a, b]) { into(w, p, w.script.ENTS[198]); w.tick(.1); } w.put(a, ...spots[0]); w.put(b, ...spots[1]); w.tick(.2); w.press(ct, "spleef_start"); w.tick(.4); ok(`players get a gun (${a.items})`, a.items.length >= 1 && b.items.length >= 1 && w.script.people.get(1).name === "hasgun");
+    const plate = floor[0], c = mid(plate.d.b[0]); const g = a.last; w.put(a, c[0] + 60, c[1], plate.d.b[0][5] + 40); const shots = []; for (let i = 0; i < 12 && plate.exists; i++) { w.shoot(a, c[0], c[1], plate.d.b[0][5], g); w.tick(.25); shots.push(1); } ok(`a plate breaks after ${shots.length} hits`, !plate.exists); ok("it breaks with a sound", w.heard.some(h => /fx_(glass|breaks)/.test(h[1])));
+    w.tick(1.5); w.press(ct, "spleef_stop"); w.tick(2.5); ok("stop puts the floor back", all(w, /^spleef-floor/).filter(e => e.exists).length === floor.length); console.log("   after stop", a.items.join(), "|", w.script.people.get(1).name); clean(w, "spleef");
+});
+test("jump rope", () => {
+    const w = world([3, 2, 2]), [ct, t] = w.players; w.tick(4); const h = w.script.ENTS[DATA.ropehurt], b = h.d.b[0], root = w.script.ENTS[DATA.rope]; w.press(ct, "jr_difficulty3"); w.tick(.1); ok("rope turns", w.rope.v > 0); w.put(ct, 0, 0, 3000); const floor = w.trace({ start: { x: root.o[0], y: root.o[1], z: root.o[2] }, end: { x: root.o[0], y: root.o[1], z: root.o[2] - 400 } }).end.z; w.put(t, root.o[0], root.o[1], floor); const L = Math.hypot(mid(b)[0] - root.o[0], mid(b)[2] - root.o[2]); console.log("   rope center", root.o, "radius", L.toFixed(), "floor", floor.toFixed());
+    w.tick(4); ok(`standing still kills or hurts (hp ${t.hp}, hits ${t.hits})`, t.hits > 0); t.hp = 100; t.hits = 0; w.tick(4, () => { const a = ((w.rope.a % 360) + 360) % 360; t.p.z = floor + (t.jump = Math.min(Math.abs(((a - w.low + 540) % 360) - 180), 180) < 40 ? 55 : 0); }); 
+    w.press(ct, "jr_stop"); w.tick(.5); ok("stop puts the rope back", w.rope.v === 0 && w.rope.a === 0); t.hp = 100; t.hits = 0; w.tick(2); ok("a stopped rope does not hurt", !t.hits); w.press(ct, "jr_togglecolors"); w.tick(16); console.log("   color game: wall", w.on("jr_wall"), "hits", t.hits ?? 0); clean(w, "jump rope");
+});
+test("volleyball", () => {
+    const w = world([3, 2, 2]), [ct, a, b] = w.players; w.tick(4); into(w, a, "volleyball_detectplayers_square1"); into(w, b, "volleyball_detectplayers_square3"); w.tick(.5); console.log("   counter", w.ent("volleyball_detectplayers_counter").value, "start", w.ent("volleyball_start_relay").on); w.press(ct, "volleyball_start"); w.tick(1); const ball = w.ent("volleyball_ball"); ok("ball appears", ball.exists && !!ball.box); w.press(ct, "volleyball_stop"); w.tick(.5); ok("stop takes the ball away", !ball.exists); clean(w, "volleyball");
+});
+test("four square", () => {
+    const w = world([3, 2, 2, 2, 2]), ct = w.players[0]; w.tick(4); w.press(ct, "4square_start"); w.tick(3); console.log("   4square entities on:", all(w, /4square/).filter(e => e.on && e.exists).map(e => e.name).filter((v, i, l) => l.indexOf(v) === i).join(" ").slice(0, 500)); w.tick(10); clean(w, "four square");
+});
+test("climb", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); for (const n of ["climb_teleport", "climb_teleport_hard", "climb_teleport_supereasy"]) { t.tp = 0; const s = []; for (let i = 0; i < 2; i++) { into(w, t, n); w.tick(.1); s.push(`${t.p.x.toFixed()} ${t.p.y.toFixed()}`); } ok(`${n}: winners get different places (${s.join(" | ")})`, s[0] !== s[1]); }
+    const heal = w.ent("easy_climb_heal"); w.press(ct, "climbheal"); w.tick(.3); const was = heal.on; w.tick(3.5); w.press(ct, "climbheal"); w.tick(.3); ok(`heal button switches the healing (${was} -> ${heal.on})`, was !== heal.on); if (!heal.on) { w.tick(3.5); w.press(ct, "climbheal"); w.tick(.3); } t.hp = 20; into(w, t, heal); w.tick(2); ok(`healing place heals (${t.hp})`, t.hp > 20 && t.hp <= 100); w.press(ct, "climbreset"); w.tick(1); clean(w, "climb");
+});
+test("backwards", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); for (let i = 1; i <= 4; i++) { w.press(ct, `backwards_course${i}_button`); w.tick(1); ok(`course ${i} is the only one`, [1, 2, 3, 4].every(k => w.on("backwards_course" + k) === (k === i || false))); }
+    const area = w.script.TRIGGERS.find(e => [...e.outs.values()].flat().some(o => /inbackwardsjumparea/.test(o.param))); w.press(ct, "backwards_course1_button"); w.tick(1); t.tp = 0; w.put(t, -3073, 4500, 2); t.a = { pitch: 0, yaw: -90, roll: 0 }; w.tick(.5); const back = w.script.people.get(1).name, tp = t.tp ?? 0; t.a = { pitch: 0, yaw: 90, roll: 0 }; w.tick(1); ok(`looking forward sends back (looking back "${back}", then moved ${(t.tp ?? 0) - tp}x, hp ${t.hp})`, (t.tp ?? 0) > tp || t.hp <= 0); ok("walking backwards is fine", tp === 0); clean(w, "backwards");
+});
+test("paint", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); for (const [side, x, n] of [["draw_start_left", 0, 0], ["draw_start_right", 0, 1]]) { w.dots = []; w.press(t, side); w.tick(.4); const c = n; ok(`${side}: chosen`, !!w.script.canvas[n].artist); const X = c ? 704 : 1064; w.put(t, X, 3950, 320); for (let i = 0; i < 30; i++) { w.look(t, X - 60 + i * 5, 4088, 400); w.tick(.1); } ok(`${side}: ${w.dots.length} dots on wall ${c}`, w.dots.length > 10); w.press(t, side); w.tick(.6); const m = w.dots.length; w.look(t, X, 4088, 300); w.tick(1); ok("pressing again stops", w.dots.length === m); }
+    clean(w, "paint");
+});
+test("piano", () => {
+    const w = world([3, 2]), [, t] = w.players; w.tick(4); let good = 0; const keys = all(w, /^piano_button\d+$/), bad = []; for (const k of keys) { const b = k.d.b[0], from = w.now; w.put(t, 2740, (b[1] + b[4]) / 2, 0); let hit = false; for (const x of [2779, 2781, 2784, 2788]) { if (hit) break; w.look(t, x, (b[1] + b[4]) / 2, b[5]); const e = t.pawn.GetEyePosition(); w.tick(.3); const r = k.ready; t.keys.add("use"); w.tick(); hit = k.ready !== r; } if (hit) good++; else bad.push(k.name); } ok(`${good} of ${keys.length} piano keys work from the stool side ${bad}`, good === keys.length); clean(w, "piano");
+});
+test("disco", () => {
+    const w = world([3, 2]), [ct] = w.players; w.tick(4); w.press(ct, "disco_button1"); w.tick(1); ok("song 1 plays", w.ent("disco_song1").playing); w.press(ct, "disco_button2"); w.tick(1); ok("button 2 changes the song", !w.ent("disco_song1").playing && w.ent("disco_song2").playing); console.log("   floor timer", w.ent("disco_floor_timer").on); w.press(ct, "disco_button2"); w.tick(.5); ok("again: silence", !w.ent("disco_song2").playing); clean(w, "disco");
+});
+test("armory", () => {
+    const w = world([3, 2]), [ct] = w.players; w.tick(4); const got = []; for (const b of all(w, /^gun_button_\d+$/)) { const g = w.guns.length; w.press(ct, b); w.tick(1.6); got.push(`${b.name.slice(11)}:${w.guns.slice(g).map(q => q.cls.slice(7)).join("+") || "NOTHING"}`); } console.log("   " + got.join(" ")); ok("every gun button gives a gun", !got.some(g => /NOTHING/.test(g))); w.press(ct, "armor_button"); w.tick(.2); ok("armor", ct.armor === 100);
+    w.press(ct, "armorydoor_button"); w.tick(2); const d = "e" + w.ent("armorydoor").id; ok("armory door opens", w.movers[d].at > .9); w.tick(8); ok("and closes by itself", w.movers[d].at < .1); clean(w, "armory");
+});
+test("basketball", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); w.press(ct, "basketball_start"); w.tick(2); into(w, t, all(w, /basket/, "trigger_multiple")[0] ?? "basketball_start"); w.tick(1); console.log("   items", t.items.join(), "names", w.script.people.get(1).name); w.press(ct, "basketball_color"); w.tick(1); w.press(ct, "basketball_stop"); w.tick(1); w.press(ct, "basketball_reset"); w.tick(1); clean(w, "basketball");
+});
+const nade = (w, p, at) => { let live = true, o = at; const g = { IsValid: () => live, GetGrenadeType: () => 0, GetThrower: () => p.pawn, GetAbsOrigin: () => ({ x: o[0], y: o[1], z: o[2] }), Teleport: q => { if (q.position) { o = Object.values(q.position); g.tp = true; } } }; w.cb.OnGrenadeThrow({ projectile: g }); return { g, boom: () => { live = false; } }; };
+test("basketball score", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); w.press(ct, "basketball_start"); w.put(t, -64, -1700, 10); w.tick(2.5); ok(`players on the field get grenades (${t.items})`, t.items.includes("weapon_hegrenade")); const board = w.script.ENTS[2587], hoop = mid(board.d.b[0]);
+    for (let i = 0; i < 2; i++) { const n = nade(w, t, [hoop[0], hoop[1], hoop[2] + 40]); w.tick(.2); n.boom(); w.tick(1); } ok(`two hits, two points (${w.ent("atw_scorecounter_1").value}), the target is back`, w.ent("atw_scorecounter_1").value === 2 && board.exists); const far = nade(w, t, [-64, -1700, 10]); w.tick(.2); far.boom(); w.tick(1); ok("a grenade on the floor scores nothing", w.ent("atw_scorecounter_1").value === 2 && w.ent("atw_scorecounter_2").value === 0);
+    w.press(ct, "basketball_reset"); w.tick(1); ok("reset", w.ent("atw_scorecounter_1").value === 0); w.press(ct, "basketball_color"); w.tick(.3); w.put(t, -64, -1000, 10); w.tick(1); console.log("   color", JSON.stringify(t.color)); clean(w, "basketball score");
+});
+test("roulette", () => {
+    let guard = 0, prisoners = 0; for (let g = 0; g < 14; g++) { const w = world([3, 2, 2, 2, 2]), [ct, ...T] = w.players; w.tick(.5); T.forEach((p, i) => { const b = w.ent("4square_hurt_" + (i + 1)).d.b[0]; w.put(p, (b[0] + b[3]) / 2, (b[1] + b[4]) / 2, b[2] + 2); }); w.press(ct, "4square_start"); w.tick(9); const dead = T.filter(p => p.hp <= 0).length; if (ct.hp <= 0) guard++; prisoners += dead; if (dead + (ct.hp <= 0) !== 1) ok(`one victim (prisoners ${dead}, guard hp ${ct.hp})`, false); if (g === 0) clean(w, "roulette"); } ok(`14 games: ${prisoners} prisoners and ${guard} guards lost`, prisoners + guard === 14 && prisoners > 0);
+});
+test("crowns", () => {
+    const tr = world([2]).script.TRIGGERS.filter(e => e.name === "crown_trigger").map(e => e.id); let good = 0, bad = []; for (const id of tr) { const w = world([3, 2]), t = w.players[1]; w.tick(1); into(w, t, w.script.ENTS[id]); w.tick(.4); const c = w.script.ENTS.find(e => /^crown_c4/.test(e?.name) && e.exists), at = c?.at3 ?? c?.owner?.at; if (c) { w.put(t, 0, 0, 3000); w.tick(2); if (!c.owner) { w.put(t, ...c.at3); w.tick(.2); } } if (c?.owner && w.script.people.get(1).item === c && !w.errors.length) good++; else bad.push(`${id} ${c?.name} ${at}`); } ok(`${good} of ${tr.length} cell games give a crown that can be worn ${bad}`, good === tr.length);
+});
+test("genocide and pacifist", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(3); t.pawn.GiveNamedItem("weapon_mag7"); for (const [n, hits] of [["dog", 20], ["flowey", 20], ["dummy", 20], ["mettaton", 20], ["sans", 30]]) { const f = w.ent(`genocide_${n}_damage_filter`); for (let i = 0; i < hits; i++) { w.script.BUTTONS; f && w.script.tell(f, "testactivator", "", w.script.people.get(1)); w.tick(.05); } }
+    w.tick(1); const c = w.ent("genocide_c4"); ok("beating all five brings the genocide item", c.exists); w.put(t, ...(c.at3 ?? c.o)); w.tick(.3); ok("worn, speed 1.2", c.owner?.slot === 1 && w.script.people.get(1).speed === 1.2); w.put(t, -2057, 563, 3); w.put(ct, -2010, 563, 3); w.tick(2); ok(`knives hurt a guard next to it (hp ${ct.hp}), slow ${w.script.people.get(0).speed}`, ct.hp < 100); clean(w, "genocide");
+    const v = world([3, 2, 2]), p = v.players[1], f = v.players[2]; v.tick(3); for (const n of ["dog", "flowey", "dummy", "sans"]) { into(v, p, `pacifist_${n}_trigger`); v.tick(7); } v.script.tell(v.ent("pacifist_mettaton_relay"), "trigger", "", v.script.people.get(1)); v.tick(1); const q = v.ent("pacifist_c4"); ok("being nice to all brings the pacifist item", q.exists); v.put(p, ...(q.at3 ?? q.o)); v.tick(.3); ok("worn", q.owner?.slot === 1); v.put(p, -2057, 563, 3); v.put(f, -2207, 563, 3); f.hp = p.hp = 40; v.tick(3); ok(`it heals friends around, not the wearer (${f.hp}, ${p.hp})`, f.hp > 40 && p.hp === 40); clean(v, "pacifist");
+});
+test("sans, secrets", () => {
+    const w = world([3, 2]), [, t] = w.players; w.tick(4); const s = w.ent("sans_button"), c = mid(s.d.b[0]); t.last ??= undefined; t.pawn.GiveNamedItem("weapon_mag7"); const eye = w.spot(s) ?? { x: c[0], y: c[1] + 60, z: c[2] }; w.put(t, eye.x, eye.y, eye.z - 64); w.shoot(t, ...c); w.tick(.1); ok("shooting Sans makes him angry", w.on("sans_mad") && !w.on("sans_normal")); w.tick(2); ok("and he calms down", w.on("sans_normal"));
+    w.put(t, -1824, 4320, 110); w.chat(t, "Notice me senpai Thorgot"); w.tick(1); for (let i = 0; i < 6; i++) { w.press(t, "rocketjump_button"); w.tick(1.2); } ok("5 presses free the second hidden button", !w.ent("rocketjump_button2").locked); w.put(t, -1824, 4320, 110); w.chat(t, "Notice me senpai Thorgot"); w.tick(1); const rg = w.ent("rocket_jump_gun"); ok("then the words give the rocket gun", !!rg.weapon); if (rg.weapon) { w.take(t, rg.id); w.put(t, 0, 0, 50); w.shoot(t, 5, 5, 0, rg.weapon); ok(`a shot at the floor throws up (${t.v.z.toFixed()})`, t.v.z > 400); } w.put(t, -3996, 568, 2); w.chat(t, "the blood is the life"); w.tick(1); const v = w.ent("vampire_gun"); ok("vampire words do nothing before the cells open", !v.weapon); w.tick(30); w.press(w.players[0], "celldoors"); w.tick(3); w.put(t, -3996, 568, 2); w.chat(t, "The blood is the life"); w.tick(1); ok("vampire gun appears", !!v.weapon);
+    w.put(t, 0, 0, 100); w.take(t, v.id); w.tick(.1); t.hp = 40; w.cb.OnPlayerDamage({ player: w.players[0].pawn, damage: 60, attacker: t.pawn, weapon: v.weapon }); ok(`it heals the shooter (${t.hp})`, t.hp === 50); w.cb.OnPlayerDamage({ player: t.pawn, damage: 60, attacker: w.players[0].pawn, weapon: v.weapon }); clean(w, "secrets");
+});
+test("wearables", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); const items = w.script.ENTS.filter(e => e?.c === "weapon_c4"), here = items.filter(e => e.exists); console.log("   items on the map", here.map(e => e.name || e.id).join(" "), "| made later", items.filter(e => !e.exists).map(e => e.name || e.id).join(" "));
+    if (here[0]) { const e = here[0]; w.put(ct, ...e.at3); w.tick(.1); ok("a guard can not take it", !e.owner); w.put(ct, 0, 0, 3000); w.put(t, ...e.at3); w.tick(.1); ok(`a prisoner wears ${e.name}`, e.owner?.slot === 1); w.put(t, -2144, 300, 4); w.tick(.1); const at = w.script.place(e).p; ok("it follows", Math.hypot(at[0] - t.p.x, at[1] - t.p.y) < 5); t.pawn.TakeDamage({ damage: 200 }); w.tick(1); ok(`it falls on death and stays on the floor (z ${e.at3[2].toFixed(1)})`, !e.owner && e.at3[2] > -2 && e.at3[2] < 8); } clean(w, "wearables");
+});
+test("special movement", () => {
+    const w = world([3, 2]), [, t] = w.players; w.tick(4); t.held.add("jump"); let jumps = 0; t.v = { x: 300, y: 0, z: 0 }; for (let i = 0; i < 40; i++) { t.ground = false; t.v.z = -300; w.tick(.3); t.ground = true; t.v = { x: 250, y: 0, z: 0 }; w.tick(3 / 64); if (t.v.z > 300 && t.v.x === 300) jumps++; else if (t.v.z > 300) jumps += .01; t.v = { x: 300, y: 0, z: 0 }; } ok(`auto bhop: ${jumps} of 40 landings keep the speed`, jumps === 40);
+    t.held.clear(); const f = w.script.ENTS[1509]; into(w, t, f); t.v = { x: 0, y: 0, z: 0 }; w.tick(.05); ok(`wind pushes (${Object.values(t.v).map(v => v.toFixed()).join(" ")})`, Math.hypot(t.v.x, t.v.y, t.v.z) > 200);
+    t.last = undefined; const g = w.ent("rocket_jump_gun"); console.log("   rocket gun exists at start", !!g?.weapon); clean(w, "movement");
+});
+test("three rounds", () => { const w = world([3, 2]); w.tick(5); const count = () => [...w.state].filter(([n, v]) => v && !/^backwards_/.test(w.script.ENTS[n.match(/\d+/)[0]]?.name)).length, first = count(); /* the backwards course is picked at random */  for (const b of ["dodge_start", "surf_hard", "simon_start_button", "spleef_start", "jr_difficulty6"]) { w.press(w.players[0], b); w.tick(1); } w.round(); w.state.clear(); w.tick(5); const again = count(); ok(`the second round starts the same (${first} and ${again} pieces shown)`, first === again); clean(w, "rounds"); });
+tests.forEach(([name, run], i) => { if (part !== undefined && !(Number(part) === i % 4 || name === part)) return; console.log("== " + name); try { run(); } catch (e) { ok(`${name}: test ran to the end: ${e.stack.split("\n").slice(0, 3).join(" ")}`, false); } });

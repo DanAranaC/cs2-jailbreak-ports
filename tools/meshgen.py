@@ -1,7 +1,7 @@
 """Make new Hammer meshes and entities inside a map loaded with vmap.py. Used by projects/undertale.
 
     b = Builder(TEMPLATE_VMAP)            Valve's addon_template map; b.keep({...classnames}) drops the rest
-    b.link(b.mesh(faces, materials))      faces = [(outward normal, [world points], material number)]
+    b.link(b.mesh(faces, materials))      faces = [(outward normal, [world points], material number[, (u axis+shift, v axis+shift, width, height) of a Source 1 texture])]
     b.link(b.brush_entity({...}, [mesh, ...]))
 """
 import os, struct, sys
@@ -25,6 +25,14 @@ class Builder:
         self._mesh = clone(E, next(i for i, e in enumerate(E) if e["t"] == "CMapMesh" and i in ks))      # donors, never linked
         self._ent = first("func_bomb_target"); self._probe = first("env_combined_light_probe_volume"); self._text = first("point_worldtext")
 
+        self._seen, self._top = 0, 0; self._point = next(i for i in self.kids if E[i]["t"] == "CMapEntity" and not E[i]["a"]["children"][1]); self._point = clone(E, self._point); self._world = world(E)
+
+    def clone(self, i):
+        E = self.E
+        for e in E[self._seen:]:
+            if "nodeID" in e["a"]: self._top = max(self._top, struct.unpack("<i", e["a"]["nodeID"][1])[0])
+        self._seen = len(E); return clone(E, i, self._top)
+
     def link(self, i): self.kids.append(i); return i
 
     def keep(self, classes):
@@ -32,16 +40,16 @@ class Builder:
 
     def mesh(self, faces, materials, physics="default", weld=.1):
         """Closed mesh. Points closer than `weld` become one. Raises if an edge does not have exactly two faces."""
-        E = self.E; k = clone(E, self._mesh); node = E[k]["a"]; me = mesh_of(E, E[k]); V = []; F = []; M = []
+        E = self.E; k = self.clone(self._mesh); node = E[k]["a"]; me = mesh_of(E, E[k]); V = []; F = []; M = []; TX = []
         def vid(p):
             for j, q in enumerate(V):
                 if max(abs(a - b) for a, b in zip(p, q)) < weld: return j
             V.append(tuple(p)); return len(V) - 1
-        for n, pts, mat in faces:
+        for n, pts, mat, *tx in faces:
             pts = list(pts)
             if sum(a * b for a, b in zip(normal(pts), n)) < 0: pts = pts[::-1]
             L = [vid(p) for p in pts]; L = [a for a, b in zip(L, L[-1:] + L[:-1]) if a != b]
-            if len(L) > 2: F.append(L); M.append(mat)
+            if len(L) > 2: F.append(L); M.append(mat); TX.append(tx[0] if tx else None)
         half = {}; pair = 0
         for L in F:
             for a, b in zip(L, L[1:] + L[:1]):
@@ -71,22 +79,27 @@ class Builder:
             nn = normal([V[v] for v in L]); t = (0., 1., 0.) if abs(nn[0]) > .8 else (1., 0., 0.); d = sum(a * b for a, b in zip(t, nn)); t = [a - d * b for a, b in zip(t, nn)]; l = sum(x * x for x in t) ** .5; t = [x / l for x in t]
             b = [t[1] * nn[2] - t[2] * nn[1], t[2] * nn[0] - t[0] * nn[2], t[0] * nn[1] - t[1] * nn[0]]
             AU[f] = struct.pack("<4f", *t, 0); AV[f] = struct.pack("<4f", *b, 0); SC[f] = struct.pack("<2f", .25, .25)
+            if TX[f]:
+                u, w, tw, th = TX[f]; lu, lv = (sum(x * x for x in q[:3]) ** .5 or 1 for q in (u, w)); t = [x / lu for x in u[:3]]; AU[f] = struct.pack("<4f", *t, u[3]); AV[f] = struct.pack("<4f", *(x / lv for x in w[:3]), w[3]); SC[f] = struct.pack("<2f", 1 / lu, 1 / lv)
+                for a, v in zip(L, L[1:] + L[:1]): h = half[a, v]; p = V[v]; U[h] = struct.pack("<2f", (sum(x * y for x, y in zip(p, u)) + u[3]) / tw, (sum(x * y for x, y in zip(p, w)) + w[3]) / th); N[h] = pvec(*nn); T[h] = struct.pack("<4f", *t, -1)
+                continue
             for a, v in zip(L, L[1:] + L[:1]):
                 h = half[a, v]; p = V[v]; U[h] = struct.pack("<2f", *(sum(x * y for x, y in zip(p, ax)) / 128 for ax in (t, b))); N[h] = pvec(*nn); T[h] = struct.pack("<4f", *t, -1)
         node["physicsType"][1] = physics; return k
 
     def brush_entity(self, keyvalues, meshes):
-        E = self.E; k = clone(E, self._ent); e = E[k]; p = props(E, e); p.clear(); p.update({a: [5, str(b)] for a, b in keyvalues.items()})
+        E = self.E; k = self.clone(self._ent); e = E[k]; p = props(E, e); p.clear(); p.update({a: [5, str(b)] for a, b in keyvalues.items()})
         e["a"]["children"][1] = list(meshes); e["a"]["origin"][1] = E[meshes[0]]["a"]["origin"][1]; return k
 
-    def point(self, keyvalues, pos, ang=(0, 0, 0)): return add_point_entity(self.E, keyvalues, pos, ang)
+    def point(self, keyvalues, pos, ang=(0, 0, 0)):
+        k = self.clone(self._point); e = self.E[k]; e["a"]["connectionsData"][1] = []; p = props(self.E, e); p.clear(); p.update({a: [5, str(v)] for a, v in keyvalues.items()}); set_origin(e, *pos); set_angles(e, *ang); return self.link(k)
 
     def probe(self, lo, hi, voxel=96):
-        k = clone(self.E, self._probe); e = self.E[k]; c = [(a + b) / 2 for a, b in zip(lo, hi)]; set_origin(e, *c); h = [(b - a) / 2 for a, b in zip(lo, hi)]
+        k = self.clone(self._probe); e = self.E[k]; c = [(a + b) / 2 for a, b in zip(lo, hi)]; set_origin(e, *c); h = [(b - a) / 2 for a, b in zip(lo, hi)]
         setp(self.E, e, "box_mins", " ".join(f"{-x:g}" for x in h)); setp(self.E, e, "box_maxs", " ".join(f"{x:g}" for x in h)); setp(self.E, e, "voxel_size", voxel); return self.link(k)
 
     def text(self, message, pos, ang, px=.5, color="255 255 255 255"):
-        k = clone(self.E, self._text); e = self.E[k]; set_origin(e, *pos); set_angles(e, *ang)
+        k = self.clone(self._text); e = self.E[k]; set_origin(e, *pos); set_angles(e, *ang)
         for a, b in dict(message=message, fullbright=1, color=color, world_units_per_pixel=px, font_size=60, justify_horizontal=1, justify_vertical=1).items(): setp(self.E, e, a, b)
         return self.link(k)
 

@@ -207,9 +207,10 @@ def compact(m):
     m["E"] = [E[i] for i in keep]
 
 
-def clone(E, i):
-    """Deep copy of element i and everything below it, with new guids and node ids. Link it: world(E)["a"]["children"][1].append(k)"""
-    nxt = max((_int(e["a"]["nodeID"][1]) for e in E if "nodeID" in e["a"]), default=0); mp = {}
+def clone(E, i, top=None):
+    """Deep copy of element i and everything below it, with new guids and node ids. Link it: world(E)["a"]["children"][1].append(k)
+    top: highest node id so far, for programs that make thousands of copies (see meshgen.py). Without it the ids are searched each time."""
+    nxt = max((_int(e["a"]["nodeID"][1]) for e in E if "nodeID" in e["a"]), default=0) if top is None else top; mp = {}
 
     def go(i):
         nonlocal nxt

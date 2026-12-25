@@ -1,6 +1,6 @@
 # jb_undertale: minigames and logic (test plan)
 
-Read from the entities and packed scripts of `jb_undertale_v1c.bsp`. **Nothing here was tested in game.** Marks: **[?]** = a guess or not fully traced.
+Read from the entities and packed scripts of `jb_undertale_v1c.bsp`. This is the research from before the port. **State of the port: `full/NOTES.md`.** Marks: **[?]** = a guess or not fully traced.
 
 ## Source
 - Author: thorgot. Extra textures and brushes: Prussia. https://gamebanana.com/mods/79520

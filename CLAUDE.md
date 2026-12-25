@@ -12,7 +12,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | Lighting, reflections, builds, publishing | `docs/5-lighting-and-builds.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
 | Working on Arcade (port in progress) | `projects/arcade/NOTES.md` |
-| Working on Undertale (port in progress, PC felipe) | `projects/undertale/MINIGAMES.md`, then `three_games/NOTES.md` (newest), `ramp_test/NOTES.md`, `surf_course/NOTES.md` |
+| Working on Undertale (port in progress, PC felipe) | `projects/undertale/full/NOTES.md` (the whole map, newest), then `MINIGAMES.md`, and the tests `three_games`, `ramp_test`, `surf_course` (each has a NOTES.md) |
 
 ## Two PCs: check which one this is first
 Run `hostname`, or look for `CS2\content\csgo_addons\jail_electric_revamp`.
@@ -24,7 +24,7 @@ Run `hostname`, or look for `CS2\content\csgo_addons\jail_electric_revamp`.
 | Addon `jail_electric_revamp` | yes, the full source | **partial**: complete compiled map, but only some source files (see below) |
 | Import files and clean backup | `C:\Users\joaoc\Downloads\jail_port` | no |
 | Original .bsp and BSPSource | `C:\Users\joaoc\Downloads` | no |
-| Undertale: original map, and the test addon `jail_ramp_test` | `C:\Users\joaoc\Downloads\jb_undertale`, CS2 addon folder | no |
+| Undertale: original map, unpacked data, addons `jail_undertale` and `jail_ramp_test` | `C:\Users\joaoc\Downloads\jb_undertale`, `C:\Joao\undertale_import`, CS2 addon folder | no |
 
 The project is in a **private** GitHub repo: `JoaoVictor-C/cs2-jailbreak-ports` (since 2026-12-25). `git pull` before working, commit and push after. Keep it private: Electric Revamp may not be published and parts come from other authors.
 **Not in the repo** (see `.gitignore`): original maps and unpacked content (`work/<map>/bsp`, `pak`, `source` ...), songs, and the CS2 addon folders. Those stay on the PC where the map is made, so work on one map on one PC only.
@@ -76,6 +76,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/cs2_windows.ps1     is
 templates\BUILD_MAP.bat ADDON MAP [good|nolight]        build a small test map without Hammer
 node projects/undertale/surf_course/surf_course.sim.mjs Undertale surf (felipe only: reads the test addon)
 node projects/undertale/three_games/three_games.sim.mjs Undertale Simon, 9 Colors, Dodge course (felipe only)
+bash projects/undertale/full/all_sims.sh                 Undertale, all games of the whole map (felipe only)
 node sim/run.mjs [SCRIPT.js]                            simulated match for jail_electric.js
 node sim/arcade.test.mjs                                simulated match for jail_arcade.js
 node sim/arcade2.test.mjs                               second match: panels, dodge course, Tapper, disco
