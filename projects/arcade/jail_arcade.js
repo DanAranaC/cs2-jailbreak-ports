@@ -99,13 +99,14 @@ const SIGNS = /*SIGNS*/{
     climb_tp_open: { frames: 3, first: 0 },
     colors_auto_off: { frames: 2, first: 0 },
     colors_auto_on: { frames: 2, first: 0 },
-    colors_commands_left: { frames: 26, first: 0 },
-    colors_commands_middle: { frames: 26, first: 0 },
-    colors_commands_right: { frames: 26, first: 0 },
+    colors_commands_left: { frames: 27, first: 0 },
+    colors_commands_middle: { frames: 27, first: 0 },
+    colors_commands_right: { frames: 27, first: 0 },
     colors_damage_sign: { frames: 9, first: 0 },
     colors_easy: { frames: 2, first: 0 },
     colors_end: { frames: 2, first: 0 },
     colors_hard: { frames: 2, first: 0 },
+    colors_extreme: { frames: 2, first: 0 },
     colors_medium: { frames: 2, first: 0 },
     colors_start: { frames: 3, first: 0 },
     cycle_start: { frames: 3, first: 0 },
@@ -246,11 +247,12 @@ function setGhost(pawn, on, alpha = 25) {
     if (on) { ghosts.set(slot, pawn); hidden.set(slot, alpha); } else { ghosts.delete(slot); hidden.delete(slot); }
     const c = pawn.GetColor(); pawn.SetColor({ r: c.r, g: c.g, b: c.b, a: want });
 }
+const CELL_DROPPER = [[-4490, -1588, -6656], [-4150, -1248, -2508]]; // the shaft at the end of the jail with the surf: no legs in the way (the knife stays)
 const armed = (pawn) => !!(pawn.FindWeaponBySlot(CSGearSlot.RIFLE) || pawn.FindWeaponBySlot(CSGearSlot.PISTOL));
 function updateGhosts(pawns) {
     for (const [slot, pawn] of ghosts) if (!pawn.IsValid()) { ghosts.delete(slot); hidden.delete(slot); }
     for (const pawn of pawns) {
-        if (droppers.has(slotOf(pawn))) setGhost(pawn, true, 0);
+        if (droppers.has(slotOf(pawn)) || touches(pawn, CELL_DROPPER, 0)) setGhost(pawn, true, 0);
         else setGhost(pawn, (touches(pawn, ROPE_AREA) || (colors.on && inColors(pawn))) && !armed(pawn));
     }
 }
@@ -347,18 +349,21 @@ function updateRope(pawns, now) {
 
 // ---------------------------------------------------------------- Colors
 const AREA = { x0: 1232, x1: 1616, y0: 1440, y1: 1824, floor: -513, top: -192 };
-const ROUND_TIME = [4.5, 4, 3.5], ROUND_END = 0.5, MIN_ROUND_TIME = 2, ROUNDS_PER_DIFFICULTY = 6;
-const LINE_WIDTH = [64, 32, 16], RADIUS = [96, 48, 24], LEVEL = ["easy", "medium", "hard"];
+const ROUND_TIME = [4.5, 4, 3.5, 3.5], ROUND_END = 0.5, MIN_ROUND_TIME = 2, ROUNDS_PER_DIFFICULTY = 6, MEMORY_FROM = 6, MEMORY_TIME = 1.2;
+const LINE_WIDTH = [64, 32, 16], RADIUS = [96, 48, 24], LEVEL = ["easy", "medium", "hard", "extreme"], SIZES = LEVEL.slice(0, 3); // extreme uses the lines and circles of hard
 const SIDE_COLORS = [[6, 7, 8], [2, 5, 8], [0, 1, 2], [0, 3, 6]]; // north, east, south, west
-const PIC = { line: 1, circle: 2, ladders: 3, corners: 4, jump: 13, crouch: 14, walk: 24, run: 25, go: [12, 10, 11, 9], face: [8, 6, 7, 5], color: [21, 15, 22, 20, 23, 19, 18, 16, 17] };
+const PIC = { line: 1, circle: 2, ladders: 3, corners: 4, jump: 13, crouch: 14, walk: 24, run: 25, cross: 26, go: [12, 10, 11, 9], face: [8, 6, 7, 5], color: [21, 15, 22, 20, 23, 19, 18, 16, 17] };
 const DAMAGE_PIC = { 0: 0, 5: 1, 10: 2, 15: 3, 20: 4, 25: 5, 50: 6, 75: 7, 100: 8 };
+// Every picture comes on every level (Joao, play test 6; the original had corners, go to, walk and run only on easy). Each list is played like a pack of cards: nothing twice before all were shown.
 const COMMANDS = [
-    ["corners", "side", "colors", "direction", "line", "circle", "jump", "crouch", "ladders", "walk", "run"],
-    ["colors", "direction", "line", "circle", "jump", "crouch", "ladders"],
-    ["direction", "line", "circle", "jump", "crouch", "ladders"],
+    ["corners", "side", "colors", "direction", "line", "cross", "circle", "jump", "crouch", "ladders", "walk", "run"],
+    ["corners", "colors", "direction", "line", "cross", "circle", "jump", "crouch", "ladders", "walk", "run"],
+    ["corners", "side", "direction", "line", "cross", "circle", "jump", "crouch", "ladders", "walk", "run"],
+    ["corners", "side", "colors", "line", "cross", "circle", "ladders"], // always together with one of these:
 ];
+const EXTRA = { corners: ["direction", "jump", "crouch", "walk"], side: ["direction", "jump", "crouch", "walk", "run"], colors: ["direction", "jump", "crouch", "walk"], line: ["direction", "jump", "crouch", "walk", "run"], cross: ["direction", "jump", "crouch"], circle: ["direction", "jump", "crouch"], ladders: ["direction"] };
 const colors = {};
-function resetColors() { Object.assign(colors, { on: false, level: 0, nextLevel: 0, auto: true, damage: 50, round: 0, next: 0, checkAt: 0, endAt: 0, order: null, jumped: new Set() }); }
+function resetColors() { Object.assign(colors, { on: false, level: 0, nextLevel: 0, auto: true, damage: 50, round: 0, next: 0, checkAt: 0, endAt: 0, order: null, jumped: new Set(), packs: {}, last: "", hideAt: 0 }); }
 resetColors();
 function inColors(pawn, pad = 16) {
     const p = pawn.GetAbsOrigin();
@@ -387,47 +392,55 @@ function pickColors(count) { const all = [0, 1, 2, 3, 4, 5, 6, 7, 8], out = []; 
 
 // Builds one order: { tests: every test must be true for a player, list: colors to stand on, off: entities to switch off again }.
 function giveOrder(kind) {
-    const level = colors.level, order = { kind, tests: [], list: null, off: [], jump: false };
+    const level = colors.level, size = Math.min(level, 2), order = { kind, tests: [], list: null, off: [], jump: false }, any = (list) => list[random(0, list.length - 1)];
     const show = (name, position) => { if (position) for (const e of Entities.FindByName(name)) e.Teleport({ position }); tell(name, "Enable"); order.off.push(name); };
     const stand = (list) => { order.list = list; order.tests.push((p) => onColors(p, list)); };
-    // Medium adds "go to a side" and hard adds "go to a color" to these three.
-    const together = (picture) => {
-        if (level === 0) return panels(picture);
-        if (level === 1) { const side = random(0, 3); stand(SIDE_COLORS[side]); return panels(0, PIC.go[side], picture); }
-        const list = pickColors(1); stand(list); panels(0, PIC.color[list[0]], picture);
-    };
-    if (kind === "corners") { stand([0, 2, 6, 8]); panels(PIC.corners); }
-    if (kind === "side") { const side = random(0, 3); stand(SIDE_COLORS[side]); panels(PIC.go[side]); }
-    if (kind === "colors") { const list = pickColors(level === 0 ? 2 : 1); stand(list); if (level === 0) panels(0, PIC.color[list[0]], PIC.color[list[1]]); else panels(PIC.color[list[0]]); }
-    if (kind === "direction") { const d = random(0, 3); order.tests.push((p) => looksAtFace(p, d)); together(PIC.face[d]); }
-    if (kind === "jump") { order.jump = true; colors.jumped.clear(); order.tests.push((p) => colors.jumped.has(slotOf(p))); together(PIC.jump); }
-    if (kind === "crouch") { order.tests.push((p) => p.IsDucked()); together(PIC.crouch); }
-    if (kind === "line") {
-        const wide = LINE_WIDTH[level], flat = random(0, 1) === 0, x = flat ? AREA.x0 : between(AREA.x0, AREA.x1 - wide), y = flat ? between(AREA.y0, AREA.y1 - wide) : AREA.y0;
+    const line = (flat, up) => { // the whole room long, player width counts
+        const wide = LINE_WIDTH[size], x = flat ? AREA.x0 : between(AREA.x0, AREA.x1 - wide), y = flat ? between(AREA.y0, AREA.y1 - wide) : AREA.y0;
         order.tests.push((p) => { const o = p.GetAbsOrigin(); return o.x >= x - 16 && o.x <= x + (flat ? 384 : wide) + 16 && o.y >= y - 16 && o.y <= y + (flat ? wide : 384) + 16; });
-        show(`colors_line_${LEVEL[level]}_${flat ? "horizontal" : "vertical"}`, { x, y, z: AREA.floor + 1.5 }); panels(PIC.line);
-    }
-    if (kind === "circle") {
-        const r = RADIUS[level], x = between(AREA.x0 + r, AREA.x1 - r), y = between(AREA.y0 + r, AREA.y1 - r);
-        order.tests.push((p) => { const o = p.GetAbsOrigin(); return Math.hypot(o.x - x, o.y - y) <= r; });
-        show(`colors_circle_${LEVEL[level]}`, { x, y, z: AREA.floor + 1.5 }); panels(PIC.circle);
-    }
-    if (kind === "ladders") { order.tests.push((p) => p.GetAbsOrigin().z >= AREA.floor + 65); show(`colors_ladder_brush_${LEVEL[level]}`); show("colors_ladder"); panels(PIC.ladders); }
-    // Original limits: walk = 0 to 130 units per second, run = 194 to 250. One unit of room for rounding.
-    if (kind === "walk") { order.tests.push((p) => speed2d(p) <= 131); panels(PIC.walk); }
-    if (kind === "run") { order.tests.push((p) => { const s = speed2d(p); return s >= 193 && s <= 251; }); panels(PIC.run); }
+        show(`colors_line_${SIZES[size]}_${flat ? "horizontal" : "vertical"}`, { x, y, z: AREA.floor + up });
+    };
+    // Each one adds its test and gives back its picture. The first seven say where to be, the others what to do.
+    const DO = {
+        corners() { stand([0, 2, 6, 8]); return PIC.corners; },
+        side() { const side = random(0, 3); stand(SIDE_COLORS[side]); return PIC.go[side]; },
+        colors() { const [color] = pickColors(1); stand([color]); return PIC.color[color]; },
+        line() { line(random(0, 1) === 0, 1.5); return PIC.line; },
+        cross() { line(true, 1.5); line(false, 1.75); return PIC.cross; }, // two lines: stand where they cross
+        circle() {
+            const r = RADIUS[size], x = between(AREA.x0 + r, AREA.x1 - r), y = between(AREA.y0 + r, AREA.y1 - r);
+            order.tests.push((p) => { const o = p.GetAbsOrigin(); return Math.hypot(o.x - x, o.y - y) <= r; }); show(`colors_circle_${SIZES[size]}`, { x, y, z: AREA.floor + 1.5 }); return PIC.circle;
+        },
+        ladders() { order.tests.push((p) => p.GetAbsOrigin().z >= AREA.floor + 65); show(`colors_ladder_brush_${SIZES[size]}`); show("colors_ladder"); return PIC.ladders; },
+        direction() { const d = random(0, 3); order.tests.push((p) => looksAtFace(p, d)); return PIC.face[d]; },
+        jump() { order.jump = true; colors.jumped.clear(); order.tests.push((p) => colors.jumped.has(slotOf(p))); return PIC.jump; },
+        crouch() { order.tests.push((p) => p.IsDucked()); return PIC.crouch; },
+        // Original limits: walk = 0 to 130 units per second, run = 194 to 250. One unit of room for rounding.
+        walk() { order.tests.push((p) => speed2d(p) <= 131); return PIC.walk; },
+        run() { order.tests.push((p) => { const s = speed2d(p); return s >= 193 && s <= 251; }); return PIC.run; },
+    };
+    const both = (where, what) => { const a = DO[where](), b = DO[what](); panels(0, a, b); }, doing = ["direction", "jump", "crouch", "walk", "run"].includes(kind);
+    if (level === 3) both(kind, any(EXTRA[kind]));
+    else if (level === 0 && kind === "colors") { const list = pickColors(2); stand(list); panels(0, PIC.color[list[0]], PIC.color[list[1]]); } // easy: one of two colors
+    else if (level > 0 && doing) both(level === 1 || kind === "run" ? "side" : "colors", kind); // medium adds "go to a side", hard "go to a color"
+    else if (level === 2 && (kind === "corners" || kind === "side")) both(kind, any(["direction", "jump", "crouch"]));
+    else panels(DO[kind]());
     colors.order = order;
 }
 function endOrder() {
     for (const name of colors.order?.off ?? []) tell(name, "Disable");
     colors.order = null; colors.checkAt = colors.endAt = 0; colors.jumped.clear(); panels(0);
 }
-const colorsWait = () => { let t = ROUND_TIME[colors.level]; if (colors.level === 2) t = Math.max(MIN_ROUND_TIME, t - colors.round * 0.1); return t; };
+function nextCommand() { // one pack per level
+    const pack = (colors.packs[colors.level] ??= []); if (!pack.length) { pack.push(...COMMANDS[colors.level]); for (let i = pack.length - 1; i > 0; i--) { const j = random(0, i); [pack[i], pack[j]] = [pack[j], pack[i]]; } if (pack.at(-1) === colors.last) pack.unshift(pack.pop()); }
+    return (colors.last = pack.pop());
+}
+const colorsWait = () => { let t = ROUND_TIME[colors.level]; if (colors.level >= 2) t = Math.max(MIN_ROUND_TIME, t - colors.round * 0.1); return t; };
 function levelSigns(level) { LEVEL.forEach((n, i) => setSign("colors_" + n, i === level ? 1 : 0)); }
 function setColorsLevel(level) { colors.nextLevel = level; levelSigns(level); if (!colors.on) colors.level = level; }
 function hideColors() { // everything an order can show. The map starts with these hidden, this is for a round that ended in the middle of an order
     tell("colors_ladder", "Disable");
-    for (const n of LEVEL) for (const e of [`ladder_brush_${n}`, `circle_${n}`, `line_${n}_horizontal`, `line_${n}_vertical`]) tell("colors_" + e, "Disable");
+    for (const n of SIZES) for (const e of [`ladder_brush_${n}`, `circle_${n}`, `line_${n}_horizontal`, `line_${n}_vertical`]) tell("colors_" + e, "Disable");
 }
 function endColors() {
     if (!colors.on) return;
@@ -447,6 +460,7 @@ function updateColors(pawns, now) {
     const order = colors.order;
     // One real jump at any time during the order counts. The original froze the player in the air instead: in CS2 that shakes and gets stuck.
     if (order?.jump) for (const pawn of pawns) if (inColors(pawn) && pawn.GetAbsOrigin().z >= AREA.floor + 25) colors.jumped.add(slotOf(pawn));
+    if (order && colors.hideAt && now >= colors.hideAt) { colors.hideAt = 0; panels(0); }
     if (order && colors.checkAt && now >= colors.checkAt) {
         colors.checkAt = 0;
         for (const pawn of pawns) if (inColors(pawn) && !order.tests.every((test) => test(pawn))) hurt(pawn, colors.damage);
@@ -454,9 +468,9 @@ function updateColors(pawns, now) {
     if (order && now >= colors.endAt) endOrder();
     if (now < colors.next) return;
     if (colors.nextLevel !== colors.level) { colors.level = colors.nextLevel; colors.round = 0; }
-    else if (colors.round >= ROUNDS_PER_DIFFICULTY && colors.auto && colors.level < 2) { colors.round = 0; colors.level++; setColorsLevel(colors.level); }
+    else if (colors.round >= ROUNDS_PER_DIFFICULTY && colors.auto && colors.level < LEVEL.length - 1) { colors.round = 0; colors.level++; setColorsLevel(colors.level); }
     else {
-        const wait = colorsWait(), list = COMMANDS[colors.level]; giveOrder(list[random(0, list.length - 1)]);
+        const wait = colorsWait(); giveOrder(nextCommand()); colors.hideAt = colors.level === 3 && colors.round >= MEMORY_FROM ? now + MEMORY_TIME : 0; // extreme, after 6 orders: remember the pictures
         colors.checkAt = now + wait; colors.endAt = now + wait + ROUND_END; colors.next = now + wait + ROUND_END + 0.1; colors.round++; return;
     }
     colors.next = now + colorsWait() + ROUND_END + 0.1; // a new difficulty takes one empty turn, as in the original
@@ -1017,7 +1031,7 @@ function swim(pawn, o) { // CS2 water can't be swum in here, so the script moves
 // ---------------------------------------------------------------- secrets: weapons and bombs with a power, for whoever carries them
 const SECRETS = {
     secret_lunge_item: ["lunge", "Left click: lunge forward"], secret_flight_c4: ["flight", "You fly where you look. Right click: on / off"], secret_grab_item: ["grab", "Right click, or A + D together: grab a player"],
-    secret_compass_c4: ["compass", "Follow the arrow and stand on the spot for 3 seconds"], secret_car_item: ["car", "Drive!"], poison_item: ["poison", "Left click: poison the nearest enemy"], lightning_item: ["lightning", "Left click: lightning on nearby enemies"],
+    secret_compass_c4: ["compass", "Follow the arrow and stand on the spot for 3 seconds"], secret_car_item: ["car", "You drive! Much faster while you are on the ground"], poison_item: ["poison", "Left click: poison the nearest enemy"], lightning_item: ["lightning", "Left click: lightning on nearby enemies"],
     rocket_jump_gun: ["rocket", "Shoot the floor: rocket jump"], secret_sj_item: ["glow", "You glow"], fidgetspinner_item: ["fidget", "Run to spin it"],
 };
 const carry = new Map(), poisoned = new Map(), gear = new Map(), exo = new Set(), secret = { lightning: 0, compass: false, spin: 0, next: 0, taken: new Set(), models: [], swirls: {} };
@@ -1026,7 +1040,7 @@ const DZ = [["parachute", 1864, 1088, -112], ["parachute", 3096, 2624, -504], ["
 const DZ_TEXT = { parachute: "Parachute: hold E while you fall", exojump: "Exojump: crouch and jump for a very high jump", helmet: "Armor and helmet" };
 const same = (a, b) => !!a && !!b && slotOf(a) === slotOf(b), distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const inMinigame = (pawn) => SJ_AREAS.some((box) => touches(pawn, box, 0)) || blob.on && inBlob(pawn);
-function resetSecrets() { for (const [kind, c] of carry) safely("secret end", () => dropSecret(kind, c)); carry.clear(); poisoned.clear(); gear.clear(); exo.clear(); Object.assign(secret, { lightning: 0, compass: false, spin: 0, next: 0 });
+function resetSecrets() { for (const b of bolts) b.pieces.forEach(unpiece); bolts.length = 0; for (const [kind, c] of carry) safely("secret end", () => dropSecret(kind, c)); carry.clear(); poisoned.clear(); gear.clear(); exo.clear(); Object.assign(secret, { lightning: 0, compass: false, spin: 0, next: 0 });
     // resetPieces removes the old models right after this; the next tick makes new ones. Show the words again.
     for (const w of [...weaponNames.keys()]) if (!w.IsValid()) weaponNames.delete(w);
     secret.taken = new Set(); secret.swirls = {}; secret.models = []; DZ.forEach((_, i) => tell("dz_item" + i, "Enable"));
@@ -1047,6 +1061,22 @@ function newTarget() { const [x0, y0, x1, y1] = ROOMS[random(0, ROOMS.length - 1
 function enemiesNear(from, reach, team, skip = []) { return alivePawns().filter((p) => p.GetTeamNumber() !== team && !skip.some((s) => same(s, p)) && distance(from, p.GetAbsOrigin()) <= reach).sort((a, b) => distance(from, a.GetAbsOrigin()) - distance(from, b.GetAbsOrigin())); }
 function strike(pawn, damage, attacker) { pawn.TakeDamage({ damage, damageTypes: CSDamageTypes.GENERIC, attacker }); }
 function throwPlayer(pawn, dir, speed) { pawn.Teleport({ velocity: { x: dir.x * speed, y: dir.y * speed, z: dir.z * speed + 10 } }); }
+const CAR_SPEED = 380; // walking is 250, the original car 350
+// Lightning bolt: pieces of 64 units from one player to the other, laid again 12 times a second so that it flickers. env_beam crashes CS2.
+const bolts = [], BOLT_TIME = 1.2, chest = (p) => { const o = p.GetAbsOrigin(); return { x: o.x, y: o.y, z: o.z + 50 }; };
+function addBolt(from, to, now) { bolts.push({ from, to, a: chest(from), b: chest(to), until: now + BOLT_TIME, next: now, pieces: [] }); }
+function updateBolts(now) {
+    for (const bolt of [...bolts]) {
+        if (now >= bolt.until) { bolt.pieces.forEach(unpiece); bolts.splice(bolts.indexOf(bolt), 1); continue; } if (now < bolt.next) continue;
+        bolt.next = now + 0.08; if (isPlayer(bolt.from)) bolt.a = chest(bolt.from); if (isPlayer(bolt.to)) bolt.b = chest(bolt.to);
+        const { a, b } = bolt, n = bolt.count ??= Math.min(16, Math.max(1, Math.round(distance(a, b) / 64))), at = (i) => { const j = i > 0 && i < n ? 14 : 0, q = (k) => a[k] + (b[k] - a[k]) * i / n + between(-j, j); return { x: q("x"), y: q("y"), z: q("z") }; };
+        for (let i = 0, p = at(0); i < n; i++) {
+            const q = at(i + 1), x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, angles = { pitch: -Math.atan2(z, Math.hypot(x, y)) * 180 / Math.PI, yaw: Math.atan2(y, x) * 180 / Math.PI, roll: random(0, 3) * 90 }, scale = Math.max(0.1, Math.hypot(x, y, z) / 64);
+            if (bolt.pieces[i]?.IsValid()) { bolt.pieces[i].Teleport({ position: p, angles }); bolt.pieces[i].SetModelScale(scale); } else bolt.pieces[i] = piece("bolt", p, i % 3 === 2 ? 1 : 0, scale, angles);
+            p = q;
+        }
+    }
+}
 const POWER = {
     lunge(c, now) {
         if (c.pawn.WasInputJustPressed(CSInputs.ATTACK) && now >= c.ready && !inMinigame(c.pawn)) { c.ready = now + 3; throwPlayer(c.pawn, aim(c.pawn), 900); }
@@ -1078,14 +1108,20 @@ const POWER = {
         c.ready = now + 5; const old = poisoned.get(slotOf(victim)); poisoned.set(slotOf(victim), { pawn: victim, by: c.pawn, left: 5, next: old?.next ?? now + 1 });
     },
     lightning(c, now) {
-        if (!c.pawn.WasInputJustPressed(CSInputs.ATTACK) || now < c.ready) return; const team = c.pawn.GetTeamNumber(), [victim] = enemiesNear(c.pawn.GetAbsOrigin(), 1024, team); if (!victim) return;
-        c.ready = now + 10; const more = enemiesNear(victim.GetAbsOrigin(), 512, team, [victim]).slice(0, 4); playAt("lightning_sound1", c.pawn); playAt("lightning_sound2", victim);
+        if (c.charging && now >= c.next) { c.next = now + 0.5; if (now >= c.ready) c.charging = false; say(c.pawn, c.charging ? `${Math.ceil(c.ready - now)}s until lightning ready` : "Lightning ready! Left click", 2); }
+        if (!c.pawn.WasInputJustPressed(CSInputs.ATTACK) || now < c.ready) return; const team = c.pawn.GetTeamNumber(), [victim] = enemiesNear(c.pawn.GetAbsOrigin(), 1024, team); if (!victim) { say(c.pawn, "No enemy is close enough for lightning", 2); return; }
+        c.ready = now + 10; c.charging = true; c.next = now + 2; const more = enemiesNear(victim.GetAbsOrigin(), 512, team, [victim]).slice(0, 4); playAt("lightning_sound1", c.pawn); playAt("lightning_sound2", victim);
+        addBolt(c.pawn, victim, now); for (const p of more) addBolt(victim, p, now);
         for (const p of [victim, ...more]) { say(p, "You were hit by lightning!", 2); strike(p, p === victim ? 20 : 10, c.pawn); } say(c.pawn, `You hit ${more.length + 1} players with lightning!`, 2);
     },
-    car(c) { // 40% faster, and the car goes with the player
+    // Faster, and the car goes with the player. CS2 has no player_speedmod. The push must be complete every tick: a part of it was eaten by the ground friction.
+    // A pushed player counts as in the air for a tick and can not climb steps: when the car hardly moved, normal walking gets 0.2 seconds.
+    car(c, now) {
         const p = c.pawn, o = p.GetAbsOrigin(), yaw = p.GetEyeAngles().yaw; Entities.FindByName("secret_car_model")[0]?.Move({ position: { x: o.x, y: o.y, z: o.z + 1 }, angles: { pitch: 0, yaw: yaw + 90, roll: 0 } });
-        const key = (k) => (p.IsInputPressed(k) ? 1 : 0), a = key(CSInputs.FORWARD) - key(CSInputs.BACK), s = key(CSInputs.RIGHT) - key(CSInputs.LEFT), r = yaw * Math.PI / 180; if (!a && !s || !p.GetGroundEntity() || key(CSInputs.JUMP) || p.IsDucked() || key(CSInputs.WALK)) return;
-        const x = Math.cos(r) * a + Math.sin(r) * s, y = Math.sin(r) * a - Math.cos(r) * s, k = 350 / Math.hypot(x, y), v = p.GetAbsVelocity(); p.Teleport({ velocity: { x: v.x + (x * k - v.x) * 0.3, y: v.y + (y * k - v.y) * 0.3, z: v.z } });
+        const was = c.pushed; c.pushed = undefined; if (was && Math.hypot(o.x - was.x, o.y - was.y) < CAR_SPEED * (now - was.now) * 0.4) c.wait = now + 0.2;
+        const key = (k) => (p.IsInputPressed(k) ? 1 : 0), a = key(CSInputs.FORWARD) - key(CSInputs.BACK), s = key(CSInputs.RIGHT) - key(CSInputs.LEFT), r = yaw * Math.PI / 180;
+        if (!a && !s || now < (c.wait ?? 0) || !p.GetGroundEntity() || key(CSInputs.JUMP) || p.IsDucked() || key(CSInputs.WALK)) return;
+        const x = Math.cos(r) * a + Math.sin(r) * s, y = Math.sin(r) * a - Math.cos(r) * s, k = CAR_SPEED / Math.hypot(x, y); p.Teleport({ velocity: { x: x * k, y: y * k, z: p.GetAbsVelocity().z } }); c.pushed = { x: o.x, y: o.y, now };
     },
     glow(c, now) { // you can't see your own outline, so the player is coloured too and stands on a light disc
         const o = c.pawn.GetAbsOrigin(); if (c.disc?.IsValid()) c.disc.Move({ position: { x: o.x, y: o.y, z: o.z + 1 } }); if (now < c.next) return;
@@ -1101,6 +1137,7 @@ const POWER = {
 onInput("secret_lightning", () => { secret.lightning = Instance.GetGameTime() + 22; }); // the button far away opens the hidden spot for 22 seconds
 onInput("secret_car", () => safely("secret car", () => { for (const n of ["secret_car_model_static", "secret_car_brush"]) tell(n, "Kill"); const item = Entities.FindByName("secret_car_item")[0]; if (item?.IsValid()) item.Teleport({ position: { x: -63.2, y: -275.2, z: -698.6 }, velocity: STILL }); }));
 function updateSecrets(pawns, now) {
+    if (bolts.length) safely("lightning bolt", () => updateBolts(now));
     for (const [kind, c] of [...carry]) {
         if (!c.weapon.IsValid() || !isPlayer(c.pawn) || !same(c.weapon.GetOwner(), c.pawn)) { carry.delete(kind); dropSecret(kind, c); if (kind === "compass" && c.pawn.IsValid()) setStatus(slotOf(c.pawn)); continue; }
         safely("secret " + kind, () => POWER[kind](c, now));
@@ -1140,7 +1177,7 @@ Instance.OnPlayerJump(({ player } = {}) => {
     });
 });
 
-// ---------------------------------------------------------------- flat pieces for agar.io and Tron, spawned from templates. kind: disc, face, tile
+// ---------------------------------------------------------------- flat pieces for agar.io, Tron and lightning, spawned from templates. kind: disc, face, tile, bolt
 const pieces = new Set();
 function piece(kind, position, skin, scale = 1, angles = { pitch: 0, yaw: 0, roll: 0 }) {
     const maker = Entities.FindByName(`piece_${kind}_maker`)[0], e = maker?.ForceSpawn(position, angles)?.[0]; if (!e) throw Error("no piece " + kind);
@@ -1409,7 +1446,7 @@ function updateBee(pawns, now) {
 const near = (x, y, z, wide = 160) => (pawn) => { const o = pawn.GetAbsOrigin(); return Math.abs(o.x - x) < wide && Math.abs(o.y - y) < wide && Math.abs(o.z - z) < 100; };
 const HELP = [
     { title: "Colors", inside: (p) => inColors(p, 40), lines: ["Do what the pictures on the wall show. Two pictures = do both.", "GO TO + face: stand on the 3 squares next to that face.", "LOOK AT + face: turn to that face on the wall.", "A color: stand on it. Jump: one jump is enough.", "Wrong when the pictures go away = you lose health.", "All pictures are explained on the wall outside."] },
-    { title: "Colors (guard)", inside: (p) => touches(p, [[1153, 1870, -170], [1290, 2060, -60]], 0), lines: ["Start / Stop: begins and ends the orders.", "Easy, Med, Hard: less time and harder orders.", "Auto On: gets harder by itself every 6 orders.", "Auto Off: stays on the difficulty you picked.", "Damage: health a prisoner loses for a mistake."] },
+    { title: "Colors (guard)", inside: (p) => touches(p, [[1153, 1870, -170], [1290, 2060, -60]], 0), lines: ["Start / Stop: begins and ends the orders.", "Easy, Med, Hard: less time and harder orders.", "Extreme: always two orders. Later the pictures", "go away after a second: remember them!", "Auto On: gets harder by itself every 6 orders.", "Auto Off: stays on the difficulty you picked.", "Damage: health a prisoner loses for a mistake."] },
     { title: "Extreme Jumprope", inside: (p) => touches(p, ROPE_AREA), lines: ["Jump over the rope. Two hits and you are dead.", "With COLORS on: look at the color on the wall", "and stand on the floor of that color in time.", "The last one alive wins."] },
     { title: "CSG.AR.IO", inside: inBlob, busy: () => blob.on && blob.left < blob.time - 5, lines: ["Look DOWN and run: you are the circle under the glass.", "Eat green dots and smaller players to grow.", "Red dots make you lose mass.", "Press E for speed: costs some mass.", "If you are eaten you turn blue and come back in 5s.", "Most mass at the end wins. Pick a face at the edge!"] },
     { title: "Tron", inside: (p) => { const o = p.GetAbsOrigin(); return o.x > 1336 && o.x < 1662 && o.y > -1968 && o.y < -1880 && o.z < -420; }, lines: ["Stand in a booth and look at the black wall.", "W A S D turns your light cycle.", "Attack (left mouse) fires a rocket that makes a hole.", "Do not hit a line or the border.", "The last one alive wins."] },
@@ -1427,7 +1464,7 @@ const HELP = [
 const WALL_CARDS = [
     ["Line", "Stand on the line that appears on the floor."], ["Circle", "Stand inside the circle that appears on the floor."], ["Ladders", "Climb one of the ladders on the walls", "and stay on it until the picture goes away."], ["Corners", "Stand on one of the 4 corner squares."],
     ["Jump", "Jump one time before the picture goes away."], ["Crouch", "Be crouched when the picture goes away."], ["Walk", "Walk (hold Shift) or stand still.", "Do not run."], ["Run", "Be running at normal speed", "when the picture goes away."],
-    ["Look at", "Turn to this face on the wall", "and keep looking at it.", "Homer, Bart, Marge and Lisa have a wall each."], ["Go to", "Stand on one of the 3 squares", "next to the wall with this face."], ["Color", "Stand on the square with this color.", "Two colors: both are good."],
+    ["Look at", "Turn to this face on the wall", "and keep looking at it.", "Homer, Bart, Marge and Lisa have a wall each."], ["Go to", "Stand on one of the 3 squares", "next to the wall with this face."], ["Color", "Stand on the square with this color.", "Two colors: both are good."], ["Cross", "Two lines appear on the floor.", "Stand where they cross."],
 ].map(([title, ...lines]) => ({ title: "Colors: " + title, lines }));
 function wallCard(pawn) {
     const eye = pawn.GetEyePosition(); if (eye.x < 1154 || eye.x > 1560 || eye.y < 900 || eye.y > 1500 || eye.z > -330) return;
@@ -1497,7 +1534,7 @@ function testAllowed() { const teams = new Set(); for (const c of Instance.GetAl
 function pressButton(name, pawn) { const list = Entities.FindByName(name).filter((e) => e.IsValid() && e.GetClassName() === "func_button"); for (const b of list) b.FireInput({ input: "Press", activator: pawn, caller: pawn }); return list.length; }
 function checkMap() { // does everything exist that the script switches on and off?
     const missing = []; for (const [sign, { frames }] of Object.entries(SIGNS)) for (let i = 0; i < frames; i++) if (!(i === 0 && sign.startsWith("colors_commands")) && !Entities.FindByName(`${sign}__f${i}`).length) missing.push(`${sign}__f${i}`);
-    for (const n of ["arcade_hud", "rope", "by_platform", "surf_easybrush", "surf_mediumbrush", "surf_hardbrush", "surf_ramp_hulls", "entryhall_tp_surf", "entryhall_tp_climb", "cell_lasers_beams", ...["disc", "face", "tile", "parachute", "exojump", "helmet", "swirl"].map((k) => `piece_${k}_maker`)]) if (!Entities.FindByName(n).length) missing.push(n);
+    for (const n of ["arcade_hud", "rope", "by_platform", "surf_easybrush", "surf_mediumbrush", "surf_hardbrush", "surf_ramp_hulls", "entryhall_tp_surf", "entryhall_tp_climb", "cell_lasers_beams", ...["disc", "face", "tile", "parachute", "exojump", "helmet", "swirl", "bolt"].map((k) => `piece_${k}_maker`)]) if (!Entities.FindByName(n).length) missing.push(n);
     chat(`CHECK: ${missing.length} things missing, ${reported.size} script problems`); if (missing.length) Console.Log(`${TAG}: missing: ${missing.join(", ")}`); for (const r of reported) Console.Log(`${TAG}: had a problem in: ${r}`); return missing;
 }
 function goTo(pawn, name) { const to = PLACES[name] ?? SECRET_PLACES[name]; if (!to) return false; pawn.Teleport({ position: point(to), angles: { pitch: 0, yaw: to[3], roll: 0 }, velocity: STILL }); return true; }

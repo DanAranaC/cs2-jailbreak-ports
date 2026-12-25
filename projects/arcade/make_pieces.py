@@ -45,6 +45,11 @@ for arm in range(8):
         Q.append([at(e[0][0],32,-e[0][1]),at(e[1][0],32,-e[1][1]),at(e[1][0],32,e[1][1]),at(e[0][0],32,e[0][1])])
         Q.append([at(e[0][0],32-e[0][1],0),at(e[1][0],32-e[1][1],0),at(e[1][0],32+e[1][1],0),at(e[0][0],32+e[0][1],0)])
 many('swirl',Q,[c('swirl_blue',60,140,255),c('swirl_pink',255,90,200)])
+# one piece of a lightning bolt: 64 long along x, bent twice, two crossed strips so it is seen from every side (env_beam crashes CS2)
+B=[(0,0,0),(22,5,-4),(42,-5,4),(64,0,0)]; K=[]
+for (x0,y0,z0),(x1,y1,z1) in zip(B,B[1:]):
+    w=1.1; K+=[[(x0,y0-w,z0,.5,.5),(x1,y1-w,z1,.5,.5),(x1,y1+w,z1,.5,.5),(x0,y0+w,z0,.5,.5)],[(x0,y0,z0-w,.5,.5),(x1,y1,z1-w,.5,.5),(x1,y1,z1+w,.5,.5),(x0,y0,z0+w,.5,.5)]]
+many('bolt',K,[c('bolt',255,238,90),c('bolt_white',255,255,255)])
 # ---- HUD: a help card on the left and one status line at the top
 put('panorama/layout/custom_game/arcade.xml','''<root>
 	<styles>

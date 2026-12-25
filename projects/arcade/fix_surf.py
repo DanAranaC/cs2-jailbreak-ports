@@ -8,7 +8,7 @@ F = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offens
 BD = r"C:\Joao\arcade_import\before_surf"; B = os.path.join(BD, os.path.basename(F)); os.makedirs(BD, exist_ok=True); did = collections.Counter()
 if not os.path.exists(B): shutil.copy2(F, B)
 b = Builder.__new__(Builder); b.m = load(B); E = b.E = b.m["E"]; b.kids = world(E)["a"]["children"][1]; b._seen = b._top = 0
-RAMP = "materials/jb_arcade/surf_ramp.vmat"; original = {p["id"]: p for p in pieces(False)}; R = pieces(); owner = {}
+RAMP = "materials/jb_arcade/surf_ramp.vmat"; ROCK = "materials/jb_arcade/rock.vmat"; original = {p["id"]: p for p in pieces(False) if p["id"] != 9640}; R = pieces(); owner = {}
 for i, e in entities(E):
     for k in e["a"]["children"][1]: owner[k] = i
 near = lambda a, c, d=.6: all(abs(x - y) < d for x, y in zip(a, c))
@@ -24,10 +24,10 @@ for k in owner:
 fixed = [p for p in R if not p["name"]]; hull = [(p["lo"], p["hi"], [(f["n"], sum(x * y for x, y in zip(f["n"], f["p"][0]))) for f in p["faces"]]) for p in fixed]
 inside = lambda q: any(all(sum(x * y for x, y in zip(n, q)) < d + 1.5 for n, d in P) for lo, hi, P in hull)
 for k in list(b.kids):
-    if E[k]["t"] == "CMapMesh" and RAMP in mesh_of(E, E[k])["materials"][1] and E[k]["a"]["physicsType"][1] != "none":
+    if E[k]["t"] == "CMapMesh" and {RAMP, ROCK} & set(mesh_of(E, E[k])["materials"][1]) and E[k]["a"]["physicsType"][1] != "none":
         o = origin(E[k]); V = [[x + y for x, y in zip(vec(q), o)] for q in stream(E, mesh_of(E, E[k]), "vertexData", "position")]; n = sum(map(inside, V))
         if n == len(V): E[k]["a"]["physicsType"][1] = "none"; did["visible mesh without collision"] += 1
-        else: did[f"left alone: {n} of {len(V)} corners on a ramp, {[round(x) for x in o]}"] += 1
+        elif RAMP in mesh_of(E, E[k])["materials"][1]: did[f"left alone: {n} of {len(V)} corners on a ramp, {[round(x) for x in o]}"] += 1
 b._mesh = clone(E, next(iter(brushes.values()))); b._ent = clone(E, owner[next(iter(brushes.values()))]); E[b._ent]["a"]["connectionsData"][1] = []; base = {a: v[1] for a, v in props(E, E[b._ent]).items()}
 E[b._mesh]["a"]["visexclude"][1] = b"\1"; left = list(fixed); touch = lambda p, q: all(p["hi"][a] >= q["lo"][a] - 1 and p["lo"][a] <= q["hi"][a] + 1 for a in range(3))
 while left:

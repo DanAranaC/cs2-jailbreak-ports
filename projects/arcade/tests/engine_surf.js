@@ -1,6 +1,6 @@
 
 // ---- surf ramps in the real engine: bots slide over every joint. python projects/arcade/surf.py test   then   bash projects/arcade/tests/engine_test.sh projects/arcade/tests/engine_surf_now.js 100
-{ const LAUNCHES = /*LAUNCHES*/[]; const SPEEDS = [500, 1000, 1500], MODE = { 1: "easy", 2: "medium", 4: "hard" };
+{ const LAUNCHES = /*LAUNCHES*/[]; const SPEEDS = /*SPEEDS*/[500, 1000, 1500], MODE = { 1: "easy", 2: "medium", 4: "hard" };
 const log = (...x) => Console.Log("ETEST " + x.map((v) => typeof v === "string" ? v : JSON.stringify(v)).join(" ")), len = (v) => Math.hypot(v.x, v.y, v.z);
 const bots = () => [...Array(64).keys()].map((i) => Instance.GetPlayerController(i)?.GetPlayerPawn()).filter((p) => p?.IsValid() && p.IsAlive());
 let base, ready = false, phase = 0, wait = 0, todo = [], total, runs = []; const blocked = new Set(); const order = [1, 2, 4];

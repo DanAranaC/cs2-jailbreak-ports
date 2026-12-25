@@ -60,7 +60,7 @@ In the fgd but **not proven to work**: `env_texturetoggle` (102 of them: every s
 |---|---|
 | `game_ui` | `IsInputPressed` / `WasInputJustPressed` while the player stands in the booth |
 | `logic_measure_movement` | `GetEyePosition` + `GetEyeAngles` + `TraceLine` |
-| `player_speedmod` (CSG.ari.O, flight, car) | **open**: no speed function found in the API |
+| `player_speedmod` (CSG.ari.O, flight, car) | the script sets the speed every tick (`POWER.car`), see `docs/7-surf-and-movement.md` |
 | player gravity (flight, grab) | set velocity every tick, or `trigger_gravity`. Not tested |
 | exojump, parachute | write as own effects, or leave out |
 | records between rounds | `SetSaveData` / `GetSaveData` |
@@ -253,3 +253,12 @@ Files are now in `projects/arcade/` (`data/`, `tests/`, `history/` = one-time sc
 - Light of the installed build against the original (`tools/original_light.py`): mean 0.95, original 0.98. Darkest compared to the original: cell games at 706 1360 -626 (0.16) and -26 -32 -539 (0.23).
 
 **Next:** 1. (done: games test on build `rounds1`, 46 ok, 0 failed) 2. `bash projects/arcade/build_all.sh final1 full` (about 75 minutes, in the background, CS2 closed). 3. `install.sh final1`. 4. simulated test for the chat commands. 5. docs 2/5/7/8, CLAUDE.md, README.
+
+## Play test 6 (2026-12-25)
+João played the map from before the new ramps. Reported: car without speed, "lightning is kinda bugged", Colors without corners / go to / walk / run and too easy, five ramp places that stop. Later: no legs in the dropper of the jail with the surf, and check that surf.
+- **Ramp places:** all of them are joints of the old ramps. Bots at the same places (396 launches): old 5 / 6 stops (easy / medium), new 0 / 0. What is left is a slowdown when somebody rides right at the top ridge. `python projects/arcade/surf.py test near`.
+- **Surf in the jail** (x -4490..-1536, rock pieces 951-962): same treatment, plus one hull (9640) over the slope before it. `surf.py test jail`.
+- **Dropper in the jail:** legs hidden inside the shaft (`CELL_DROPPER`), the knife stays.
+- **Car:** the push was only 30% of the missing speed per tick and stopped at every step. Now the whole speed, 380 (original 350). Walking bots: 380 while it pushes. How it feels for a real player on his own screen is not tested.
+- **Lightning:** the bolt was lost in the import (`env_beam` crashes CS2). Now `piece_bolt` models for 1.2 s, a message when no enemy is near, and a countdown of 10 s.
+- **Colors:** all orders on all levels from a shuffled pack, new order Cross (picture 26), new level Extreme with its own button above Hard. Auto goes up to Extreme. Map side: `fix_playtest7.py`, pictures: `make_pictures6.py`.

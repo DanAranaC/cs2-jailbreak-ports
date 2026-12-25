@@ -1,16 +1,16 @@
 // Simulated match for projects/arcade/jail_arcade.js. Run: node sim/arcade.test.mjs
-// Without a word behind it, it runs its four parts at the same time: rest, easy, medium, hard (the 200 Colors games of each level).
+// Without a word behind it, it runs its five parts at the same time: rest, easy, medium, hard, extreme (the 200 Colors games of each level).
 import { copyFileSync, readFileSync, existsSync } from "node:fs";
 import { W, Ent, Player, fire } from "cs_script/point_script";
 import { spawn } from "node:child_process"; import { fileURLToPath } from "node:url";
 const at = (p) => new URL(p, import.meta.url), PART = process.argv[2];
 if (!PART) {
-    const runs = await Promise.all(["rest", "easy", "medium", "hard"].map((part) => new Promise((done) => {
+    const runs = await Promise.all(["rest", "easy", "medium", "hard", "extreme"].map((part) => new Promise((done) => {
         let out = ""; const child = spawn(process.execPath, [fileURLToPath(import.meta.url), part]); child.stdout.on("data", (d) => out += d); child.stderr.on("data", (d) => out += d); child.on("close", (code) => done({ part, out, code }));
     })));
     for (const { part, out } of runs) console.log(`== ${part}\n${out.trim()}`);
-    const pictures = new Set(runs.flatMap(({ out }) => (out.match(/^pictures (.*)$/m)?.[1] ?? "").split(",").filter(Boolean))), all = pictures.size === 25;
-    console.log(all ? "ok  " : "FAIL", "all 25 pictures were used", all ? "" : [...pictures].join());
+    const pictures = new Set(runs.flatMap(({ out }) => (out.match(/^pictures (.*)$/m)?.[1] ?? "").split(",").filter(Boolean))), all = pictures.size === 26;
+    console.log(all ? "ok  " : "FAIL", "all 26 pictures were used", all ? "" : [...pictures].join());
     const bad = runs.filter(({ code }) => code !== 0).length + (all ? 0 : 1); console.log(bad ? `${bad} PARTS FAILED` : "all parts passed"); process.exit(bad ? 1 : 0);
 }
 copyFileSync(at("../projects/arcade/jail_arcade.js"), at(`./_arcade_under_test_${PART}.js`));
@@ -19,7 +19,7 @@ const source = readFileSync(at("../projects/arcade/jail_arcade.js"), "utf8"); co
 const brush = {}; for (const [n, s] of Object.entries(SIGNS)) for (let i = 0; i < s.frames; i++) { const e = new Ent({ name: `${n}__f${i}`, classname: "func_brush" }); e.last = i === s.first ? "Enable" : "Disable"; brush[e.k.name] = e; W.ents.push(e); }
 const lit = (n) => Array.from({ length: SIGNS[n].frames }, (_, i) => i).filter((i) => brush[`${n}__f${i}`].last === "Enable");
 const thing = (name) => { const e = new Ent({ name }); W.ents.push(e); return e; };
-for (const k of ["parachute", "exojump", "helmet", "swirl"]) { const e = new Ent({ name: `piece_${k}_maker`, makes: "piece_" + k }); W.ents.push(e); }
+for (const k of ["parachute", "exojump", "helmet", "swirl", "bolt"]) { const e = new Ent({ name: `piece_${k}_maker`, makes: "piece_" + k }); W.ents.push(e); }
 const rope = thing("rope"); for (const l of ["easy", "medium", "hard"]) for (const k of ["line_%_horizontal", "line_%_vertical", "circle_%", "ladder_brush_%"]) thing("colors_" + k.replace("%", l)); const ladder = thing("colors_ladder");
 const T = (slot, x, y, z) => { const p = new Player(slot); p.team = 2; p.o = { x, y, z }; p.w = {}; return p; };
 let players = []; const join = (...ps) => { players = ps; W.ctrl = ps.map((p) => ({ GetPlayerPawn: () => p, GetPlayerSlot: () => p.slot, GetMoneySpendableNow: () => p.money ?? 10000, AddMoneySpendableNow: (n) => { p.money = (p.money ?? 10000) + n; } })); };
@@ -30,24 +30,29 @@ const press = (n, activator) => { if (!W.inputs[n]) throw Error("no input " + n)
 if (PART !== "rest") {
 // Colors: read the order from the wall pictures, let one player obey and one refuse
 const PIC = { go: { 12: 0, 10: 1, 11: 2, 9: 3 }, face: { 8: 90, 6: 0, 7: -90, 5: 180 }, color: { 21: 0, 15: 1, 22: 2, 20: 3, 23: 4, 19: 5, 18: 6, 16: 7, 17: 8 } };
-const seen = new Set(); const both = { ok: 0, bad: 0, n: 0 };
+const level0 = PART, seen = new Set(); const both = { ok: 0, bad: 0, n: 0 };
 for (const level of [PART]) for (let game = 0; game < 200; game++) {
     fire("OnRoundStart"); press("colors_" + level); press("colors_auto_off"); const good = T(0, 1424, 1632, -512), lazy = T(1, 1424, 1632, -512); join(good, lazy); press("colors_start"); let tries = 0;
     while (!lit("colors_commands_middle").concat(lit("colors_commands_left")).filter(Boolean).length && tries++ < 600) run(1 / 64);
     const m = lit("colors_commands_middle")[0], pics = [m, lit("colors_commands_left")[0], lit("colors_commands_right")[0]].filter(Boolean); const centre = (c) => ({ x: 1296 + (c % 3) * 128, y: 1504 + Math.floor(c / 3) * 128 });
-    const target = W.ents.find((e) => /^colors_(line|circle)/.test(e.k.name) && e.last === "Enable"); let stay = null;
+    const has = (q) => pics.includes(q), shown = W.ents.filter((e) => /^colors_(line|circle)/.test(e.k.name) && e.last === "Enable"), target = shown[0], flat = shown.find((e) => /horizontal/.test(e.k.name)), up = shown.find((e) => /vertical/.test(e.k.name));
     lazy.o = { x: 1424, y: 1632, z: -512 }; lazy.v = { x: 160, y: 0, z: 0 }; lazy.eye = { pitch: 0, yaw: 45 }; let jump = false;
     for (const q of pics) {
         seen.add(q); if (q in PIC.go) Object.assign(good.o, [{ x: 1424, y: 1760 }, { x: 1560, y: 1632 }, { x: 1424, y: 1500 }, { x: 1290, y: 1632 }][PIC.go[q]]);
         if (q in PIC.color) Object.assign(good.o, centre(PIC.color[q])); if (q in PIC.face) { good.eye = { pitch: 0, yaw: PIC.face[q] }; lazy.eye = { pitch: 0, yaw: PIC.face[q] + 180 }; } if (q === 4) Object.assign(good.o, centre(0)); if (q === 14) good.duck = true; if (q === 13) jump = true;
-        if (q === 3) good.o.z = -400; if (q === 25) good.v = { x: 250, y: 0, z: 0 }; if (q === 1) { good.o.x = target.o.x + 8; good.o.y = target.o.y + 8; } if (q === 2) { good.o.x = target.o.x; good.o.y = target.o.y; }
+        if (q === 3) good.o.z = -400; if (q === 25) good.v = { x: 250, y: 0, z: 0 }; if (q === 1) { good.o.x = target.o.x + 8; good.o.y = target.o.y + 8; } if (q === 26) { good.o.x = up.o.x + 8; good.o.y = flat.o.y + 8; } if (q === 2) { good.o.x = target.o.x; good.o.y = target.o.y; }
     }
-    if (m === 24) lazy.v = { x: 250, y: 0, z: 0 }; if (m === 1 || m === 2) { lazy.o.x = target.o.x > 1424 ? 1240 : 1608; lazy.o.y = target.o.y > 1632 ? 1448 : 1816; if (/horizontal/.test(target.k.name)) lazy.o.x = 1424; if (/vertical/.test(target.k.name)) lazy.o.y = 1632; }
+    if (has(24)) lazy.v = { x: 250, y: 0, z: 0 }; if (has(1) || has(2) || has(26)) { lazy.o.x = target.o.x > 1424 ? 1240 : 1608; lazy.o.y = target.o.y > 1632 ? 1448 : 1816; if (has(1) && flat) lazy.o.x = 1424; if (has(1) && up) lazy.o.y = 1632; if (has(26)) { if (game % 2) { lazy.o.x = up.o.x + 8; lazy.o.y = flat.o.y > 1632 ? 1448 : 1816; } else { lazy.o.y = flat.o.y + 8; lazy.o.x = up.o.x > 1424 ? 1240 : 1608; } } } // cross: on one of the two lines is not enough
     if (pics.includes(4) || pics.some((q) => q in PIC.color)) { const c = pics.filter((q) => q in PIC.color).map((q) => PIC.color[q]); if (c.includes(4)) Object.assign(lazy.o, centre(c.includes(0) ? 8 : 0)); }
     if (jump) { const floor = good.o.z; good.o.z = -455; run(1 / 64); good.o.z = floor; if (good.move === 0) check("jumping does not freeze", false, [level, pics]); }
-    run({ easy: 4.5, medium: 4, hard: 3.5 }[level] + 0.55); both.n++; if (good.hp === 100) both.ok++; else console.log("  good player hurt", level, pics, good.o); if (lazy.hp === 50) both.bad++; else console.log("  lazy player", lazy.hp, level, pics, lazy.o);
+    run({ easy: 4.5, medium: 4, hard: 3.5, extreme: 3.5 }[level] + 0.55); both.n++; if (good.hp === 100) both.ok++; else console.log("  good player hurt", level, pics, good.o); if (lazy.hp === 50) both.bad++; else console.log("  lazy player", lazy.hp, level, pics, lazy.o);
 }
-check(`Colors: ${both.n} orders, obeying is safe`, both.ok === both.n, both); check("Colors: refusing costs 50", both.bad === both.n, both); console.log("pictures " + [...seen].join());
+check(`Colors: ${both.n} orders, obeying is safe`, both.ok === both.n, both); check("Colors: refusing costs 50", both.bad === both.n, both);
+// a long game: every kind of order comes back often, and on extreme the pictures go away early after 6 orders
+{ fire("OnRoundStart"); press("colors_" + level0); press("colors_auto_off"); const p = T(0, 1424, 1632, -512); p.hp = 1e9; join(p); press("colors_start"); const kinds = new Map(), times = []; let was = "", from = 0;
+  run(240, () => { const now = ["middle", "left", "right"].map((q) => lit("colors_commands_" + q)[0] ?? 0).join(); if (now === was) return; if (was && was !== "0,0,0") times.push(W.t - from); if (now !== "0,0,0") { from = W.t; for (const q of now.split(",")) if (+q) kinds.set(+q, (kinds.get(+q) ?? 0) + 1); } was = now; });
+  const need = { corners: [4], walk: [24], run: [25], cross: [26], "go to": [9, 10, 11, 12] }, few = Object.entries(need).filter(([, l]) => l.reduce((s, q) => s + (kinds.get(q) ?? 0), 0) < 2).map(([k]) => k); check("Colors: corners, walk, run, go to and cross all come in one game", few.length === 0, few);
+  if (level0 === "extreme") check("extreme: first 6 orders stay, later pictures go after 1.2 s", times.slice(0, 6).every((t) => t > 1.9) && times.slice(6).every((t) => t > 1.1 && t < 1.35), times.map((t) => +t.toFixed(2))); } console.log("pictures " + [...seen].join());
 const errors = W.log.filter((l) => /problem/.test(l)); check("no script errors", errors.length === 0, errors); console.log(failed ? `${failed} FAILED` : "all passed"); process.exit(failed ? 1 : 0);
 }
 

@@ -17,6 +17,8 @@ Found with jb_undertale, 2026-12-24/25. Full records: `projects/undertale/tests/
 - Valve changed surfing several times (2025-07-28, 2025-11-04, 2026-01-21). Advice on the internet may be older. **Test again after a big CS2 update.**
 - The world mesh was clean too. `func_brush` was chosen because ramps for each difficulty must switch on and off.
 
+**Look for ramps outside the surf room too.** Arcade has a small surf inside one jail, made of plain rock pieces without the ramp texture: the same stops, found only when João asked.
+
 ## Steps between ramps
 Undertale had two steps of 8 units down. João felt them as "not connected". We moved the corners so the surface is closed, and left everything else as it was. Look for steps before the first test: `ramps.py` lists the joints.
 
@@ -46,7 +48,7 @@ An entity gets no baked light. So each ramp has a copy in the world without coll
 | Auto bhop | hold jump. On landing, `Teleport({velocity})` with up speed 301.99 and the flat speed of the last moment in the air |
 | Low or high gravity | every tick in the air: up speed + 800 × (1 - gravity) × tick time |
 | `trigger_push` | CS:GO **adds** the push to the player's own speed. Running into the jump pad = 250 + 650. In the air add it once, on the ground friction works against it every tick. João: "trampoline is perfect" |
-| Slower or faster player | there is no maximum speed in the script API. Slower works by scaling the speed down, faster only pushes and feels different |
+| Slower or faster player | there is no maximum speed in the script API. Slower works by scaling the speed down. Faster (Arcade's car, measured with walking bots): set the **whole** speed with `Teleport({velocity})` every tick on the ground. Adding only a part of the difference gets eaten by friction, `Move({velocity})` reaches 315 instead of 380. The pushed player counts as in the air for a tick and can not climb steps: when he hardly moved, stop pushing for 0.2 s |
 | Forward ban (backwards race) | compare the view angle, send the player back |
 | Fall damage off | keep a mark per player, cancel the damage in the event |
 
