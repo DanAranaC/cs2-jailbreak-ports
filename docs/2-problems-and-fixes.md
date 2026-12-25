@@ -87,3 +87,14 @@ It happened when CS2 with the tools was opened on the same addon during the buil
 
 ## trigger_push feels too weak
 - CS:GO adds the push to the player's own speed (running 250 + push 650 = 900). Do not just raise the speed to the push value.
+
+## Hands, guns and models have the light of another room (Undertale, 2026-12-25)
+- Seen: dark red hands and guns in a blue armory, while the walls look right. Walls use the lightmap, everything that moves uses the light probes.
+- Found: `env_combined_light_probe_volume` has `flood_fill` ("Ignore Unreachable Space"), on by default. In the baked grid every room behind a closed door was marked as not valid, and got the light of the room next to it. `meshgen.py` now writes `flood_fill 0`. Not needed when every room has its own volume.
+- Signs that are entities (`func_button`, `func_brush`) also use the probes, and right in front of a wall those are wrong. Fix: a copy as normal world geometry, 0.2 units larger (`flat_sign` in `build_full.py`).
+
+## Red rooms are glaring although the baked light is right (Undertale, 2026-12-25)
+- The automatic exposure judges by brightness as the eye sees it, and red counts only 21%. So it turns red rooms up to `maxexposure`. Fix: `maxexposure 1.0` in the `post_processing_volume`.
+
+## Loose part next to a weapon model (Undertale, 2026-12-25, not yet seen in game)
+- The revolver has its speed loader as an own bone. A prop without a pose shows it floating. Fix: `use_animgraph 0`, `StartingAnim` and `IdleAnim` = `dropped`.

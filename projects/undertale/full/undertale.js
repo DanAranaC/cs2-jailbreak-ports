@@ -366,25 +366,130 @@ function code(e, input, param, activator) {
     const [, name, inside] = text(param).match(/^(\w+)(?:\((.*)\))?/) ?? [], a = (inside ?? "").split(",").map(s => s.trim()), n = a.map(Number);
     if (name === "AdjustCounter") { digits.value = Math.max(0, digits.value + n[0]); showDigits(); } else if (name === "ResetCounter") { digits.value = 0; showDigits(); }
     else if (name === "SetTargetName") { for (const p of people.values()) if (p.alive && p.name === "inbackwardsjumparea") { const yaw = p.pawn.GetEyeAngles().yaw * RAD; if (Math.abs(Math.cos(yaw)) > .5 || Math.sin(yaw) > -.5) p.name = "lookedforward"; } }
-    else if (name === "SetDrawColor") canvas[n[0]].color = n[1] < 0 ? -1 : DATA.paint.findIndex(c => c[0] === n[1] && c[1] === n[2] && c[2] === n[3]); else if (name === "SetDrawSize") canvas[n[0]].size = (n[1] - 1) % 3; else if (name === "ResetDrawCanvas") wipe(canvas[n[0]]);
-    else if (name === "RegisterCanvasDrawerFromName") { const c = canvas[n[0]], p = [...people.values()].find(q => q.name === "draw_player_" + n[0]); c.artist = !p || c.artist === p ? undefined : p; if (p) p.name = "default"; }
+    else if (name === "SetDrawColor") { const c = canvas[n[0]], j = DATA.paint.findIndex(q => q[0] === n[1] && q[1] === n[2] && q[2] === n[3]); c.rubber = n[1] < 0; if (j >= 0) c.color = j; } else if (name === "SetDrawSize") canvas[n[0]].size = (n[1] - 1) % 3 + 1; else if (name === "ResetDrawCanvas") { if (!quiz.on || n[0]) wipe(canvas[n[0]]); }
+    else if (name === "RegisterCanvasDrawerFromName") { const p = [...people.values()].find(q => q.name === "draw_player_" + n[0]); claim(canvas[n[0]], p); if (p) p.name = "default"; }
     // SetPlayerVariable, ClearScriptVariable, CheckScriptVariable and Disable_Bhop_Meter_Activator: here the script looks at who holds the special gun
 }
 
-// ---------------------------------------------------------------- paint: two walls with dots of thorgot's nine colors
-const canvas = [{ x: [936, 1192] }, { x: [576, 832] }].map(c => ({ ...c, color: 0, size: 1, dots: [], artist: undefined, next: 0 })), DOT = [2, 4, 8], ERASE = [8, 16, 32], MOST_DOTS = 192;
-function wipe(c) { for (const d of c.dots) safely("dot removal", () => { if (d.e?.IsValid()) d.e.Remove(); }); c.dots = []; }
+// ---------------------------------------------------------------- paint: two sheets of paper, and "draw and guess" on the left one
+// A drawing is made of line pieces of fixed lengths (DATA.steps, in units of the brush). Two pieces of the same length, one from each end, cover any line exactly.
+const BRUSH = [1.25, 2.5, 5, 10], WHITE = 6, BLACK = 9, MOST_PIECES = 1500, SHEET = [248, 504], PAPER = 4090.1, STEPS = DATA.steps ?? [0], PAINT_ROOM = [480, 4080, 230, 1290, 4460, 480];
+const canvas = [[936, 1192], [576, 832]].map(x => ({ x, color: BLACK, size: 1, rubber: false, paper: WHITE, strokes: [], pieces: 0, order: 1 }));
+function piece(kind, x, y, z, roll, scale, skin) {
+    const e = engine("make_ink" + kind)?.ForceSpawn({ x, y, z }, { pitch: 0, yaw: 90, roll })?.[0]; if (!e) return;
+    if (scale !== 1) e.SetModelScale(scale); if (skin > 0) e.FireInput({ input: "Skin", value: skin }); return e;
+}
+const erase = e => { if (e?.IsValid()) e.Remove(); };
+function paper(c) { if (!c.sheet?.IsValid()) c.sheet = piece(STEPS.length, (c.x[0] + c.x[1]) / 2, PAPER, (SHEET[0] + SHEET[1]) / 2, 0, 1, c.paper); }
+function removeStroke(c, stroke) { for (const l of stroke) for (const q of l.parts) { erase(q.e); c.pieces--; } }
+function wipe(c) { for (const s of c.strokes) safely("clean paper", () => removeStroke(c, s)); Object.assign(c, { strokes: [], pieces: 0, order: 1, pen: undefined }); }
+function fresh(c) { wipe(c); erase(c.sheet); Object.assign(c, { sheet: undefined, paper: WHITE, color: BLACK, size: 1, rubber: false }); }
+function fill(c) { c.paper = c.color; c.sheet?.FireInput({ input: "Skin", value: c.paper }); for (const s of c.strokes) for (const l of s) if (l.rubber) for (const q of l.parts) q.e.FireInput({ input: "Skin", value: c.paper }); }
+function undo(c) { c.pen = undefined; const s = c.strokes.pop(); if (s) removeStroke(c, s); }
+function drawLine(c, l) {
+    const [ax, az] = l.a, [bx, bz] = l.b, long = Math.hypot(bx - ax, bz - az); let kind = 0; while (kind + 1 < STEPS.length && STEPS[kind + 1] * l.r <= long) kind++;
+    const roll = Math.atan2(bz - az, ax - bx) / RAD, want = long < l.r * .4 ? [[bx, bz, 0]] : [[ax, az, roll], [bx, bz, roll > 0 ? roll - 180 : roll + 180]], y = PAPER + l.order * .005;
+    want.forEach(([x, z, turn], j) => {
+        const old = l.parts[j]; if (old?.kind === kind && old.e.IsValid()) return old.e.Teleport({ position: { x, y, z }, angles: { pitch: 0, yaw: 90, roll: turn } });
+        const e = piece(kind, x, y, z, turn, l.r, l.rubber ? c.paper : l.color); if (!e) return; if (old) erase(old.e); else c.pieces++; l.parts[j] = { kind, e };
+    });
+}
+const offLine = (p, a, b) => { const v = [b[0] - a[0], b[1] - a[1]], n = v[0] * v[0] + v[1] * v[1], t = n ? Math.max(0, Math.min(1, ((p[0] - a[0]) * v[0] + (p[1] - a[1]) * v[1]) / n)) : 0; return Math.hypot(p[0] - a[0] - v[0] * t, p[1] - a[1] - v[1] * t); };
+function penTo(c, at) {
+    const line = a => ({ a, b: a, via: [], parts: [], order: c.order++, color: c.color, rubber: c.rubber, r: BRUSH[c.size] * (c.rubber ? 2 : 1) });
+    if (!c.pen) { c.pen = line(at); c.strokes.push([c.pen]); return drawLine(c, c.pen); }
+    let l = c.pen; if (Math.hypot(at[0] - l.b[0], at[1] - l.b[1]) < .4) return;
+    if (l.via.length > 60 || STEPS.at(-1) * l.r * 2 < Math.hypot(at[0] - l.a[0], at[1] - l.a[1]) || l.via.some(q => offLine(q, l.a, at) > .25 + l.r * .2)) { l = c.pen = line(l.b); c.strokes.at(-1).push(l); }     // it bends: a new line starts where the last one ended
+    l.via.push(at); l.b = at; drawLine(c, l);
+}
+function release(c) { const p = c.artist; c.artist = c.pen = undefined; if (p?.menu === "menu") openMenu(p); }
+function claim(c, p) {
+    if (!p || quiz.on && c === canvas[0]) return; if (c.artist && c.artist !== p && people.has(c.artist.slot)) return pop(p, `${playerName(c.artist)} is painting here`);
+    for (const o of canvas) if (o !== c && o.artist === p && !quiz.on) release(o); c.artist = p; paper(c);
+}
 function paint() {
+    if (now >= (quiz.look ?? 0)) { quiz.look = now + .1; safely("quiz", runQuiz); safely("screens", screens); }
     for (const c of canvas) {
-        const p = c.artist; if (!p) continue; if (!p.alive || !people.has(p.slot)) { c.artist = undefined; continue; }
-        if (now < c.next) continue; c.next = now + .1;
-        const { e, d } = look(p); if (d[1] > -.02) continue; const k = (4090 - e[1]) / d[1], x = e[0] + d[0] * k, z = e[2] + d[2] * k; if (k < 0 || x < c.x[0] || x > c.x[1] || z < 248 || z > 504) continue;
-        const near = r => c.dots.filter(q => Math.hypot(q.x - x, q.z - z) < r);
-        if (c.color < 0) { const gone = new Set(near(ERASE[c.size])); for (const q of gone) if (q.e?.IsValid()) q.e.Remove(); c.dots = c.dots.filter(q => !gone.has(q)); continue; }
-        if (c.dots.length >= MOST_DOTS) { c.artist = undefined; continue; } if (near(DOT[c.size]).length) continue;
-        const maker = engine("make_dot"), dotEntity = maker?.ForceSpawn({ x, y: 4090.1 + (c.dots.length % 40) * .01, z }, { pitch: 0, yaw: 90, roll: 0 })?.[0]; if (!dotEntity) continue;
-        dotEntity.SetModelScale(DOT[c.size]); if (c.color > 0) dotEntity.FireInput({ input: "Skin", value: c.color }); c.dots.push({ x, z, e: dotEntity });
+        const p = c.artist; if (!p) continue; const game = quiz.on && c === canvas[0], mid = (c.x[0] + c.x[1]) / 2;
+        if (!people.has(p.slot) || !p.alive || !game && (Math.abs(p.at[0] - mid) > 330 || p.at[1] > PAPER + 330 || p.at[1] < PAPER - 5)) { release(c); continue; }
+        if (p.pawn.WasInputJustPressed(CSInputs.RELOAD) && !p.menu) openMenu(p, "menu");
+        if (p.menu || game && quiz.state !== "draw" || !p.pawn.IsInputPressed(CSInputs.USE) && !p.pawn.IsInputPressed(CSInputs.ATTACK)) { c.pen = undefined; continue; }
+        const { e, d } = look(p); if (d[1] > -.02) { c.pen = undefined; continue; } const k = (4090 - e[1]) / d[1], x = e[0] + d[0] * k, z = e[2] + d[2] * k, r = BRUSH[c.size] * (c.rubber ? 2 : 1);
+        if (k < 0 || x < c.x[0] || x > c.x[1] || z < SHEET[0] || z > SHEET[1]) { c.pen = undefined; continue; }
+        if (now < (c.next ?? 0)) continue; c.next = now + .03; if (c.pieces >= MOST_PIECES) { c.pen = undefined; pop(p, "The paper is full: undo or clear"); continue; }
+        penTo(c, [Math.max(c.x[0] + r, Math.min(c.x[1] - r, x)), Math.max(SHEET[0] + r, Math.min(SHEET[1] - r, z))]);
     }
+}
+
+// the screens: panorama/layout/custom_game/draw.xml, written by paint_ui.py
+let shownBefore = new Map();
+const hud = () => engine("draw_hud"), once = (key, value) => shownBefore.get(key) !== value && !!shownBefore.set(key, value);
+function panel(p, id, on, style = "Off") { if (once(`${p.slot} ${id} ${style}`, on)) hud()?.SetHasClassForPlayer(p.slot, id, style, style === "Off" ? !on : on); }
+function write(p, id, name, value) { if (once(`${p.slot} ${id}`, value)) hud()?.SetDialogVariableStringForPlayer(p.slot, id, name, value); }
+function pop(p, message) { p.pop = message; p.popEnd = now + 3; }
+function openMenu(p, which) { p.menu = which; panel(p, "menu", which === "menu"); panel(p, "words", which === "words"); safely("cursor", () => hud()?.SetInputCaptureEnabled(p.slot, !!which)); }
+function screens() {
+    for (const p of people.values()) {
+        const c = canvas.find(q => q.artist === p), inside = quiz.on && p.alive && within(p, PAINT_ROOM); if (p.menu && (!p.alive || !c)) openMenu(p);
+        panel(p, "bar", inside); panel(p, "scores", inside); panel(p, "help", !!c && !p.menu); panel(p, "pop", now < (p.popEnd ?? 0)); if (now < (p.popEnd ?? 0)) write(p, "poptext", "pop", p.pop);
+        if (c) { DATA.paint.forEach((_, j) => panel(p, "now", j === (c.rubber ? c.paper : c.color), "c" + j)); write(p, "helptext", "help", `Hold E: ${c.rubber ? "erase" : "draw"}     R: colors, brush${quiz.on ? "" : " and game"}`); }
+        if (!inside) continue; const mine = quiz.artist === p;
+        write(p, "time", "time", quiz.state === "show" ? " " : String(Math.max(0, Math.ceil(quiz.end - now)))); write(p, "clue", "clue", quiz.state === "choose" ? "..." : mine || quiz.state === "show" ? answers().join(" / ") : clue());
+        write(p, "info", "info", quiz.state === "choose" ? `${playerName(quiz.artist)} picks a word` : quiz.state === "show" ? quiz.result : mine ? "Draw it! Do not write it." : `${playerName(quiz.artist)} draws. Write your guess in the chat!`);
+        const best = [...quiz.points].filter(([s]) => people.has(s)).sort((a, b) => b[1] - a[1]); for (let j = 0; j < 6; j++) write(p, "line" + j, "line" + j, best[j] ? `${best[j][1]}   ${playerName(people.get(best[j][0]))}` : " ");
+    }
+}
+Instance.OnCustomHudClicked?.(({ player, buttonId }) => safely("menu", () => {
+    const p = people.get(player.GetPlayerSlot()), c = canvas.find(q => q.artist === p); if (!p?.menu || !c) return; now = Instance.GetGameTime(); wake(); const [, what, n] = buttonId.match(/^([a-z]+)(\d*)$/) ?? [];
+    if (what === "word") return p.menu === "words" && pickWord(Number(n)); if (p.menu !== "menu") return;
+    if (what === "col") { c.color = Number(n); c.rubber = false; openMenu(p); } else if (what === "size") { c.size = Number(n); openMenu(p); } else if (what === "eraser") { c.rubber = true; openMenu(p); }
+    else if (what === "fill") { fill(c); openMenu(p); } else if (what === "undo") undo(c); else if (what === "clear") wipe(c); else if (what === "close") openMenu(p); else if (what === "play") { openMenu(p); startQuiz(p); } else if (what === "stop") { openMenu(p); if (quiz.on) stopQuiz(`${playerName(p)} stopped the game`); }
+}));
+
+// draw and guess, like Gartic: everybody in the paint room plays, words count in English and in Portuguese
+const WORDS = `cat|gato,dog|cachorro,house|casa,tree|árvore,sun|sol,moon|lua,star|estrela,fish|peixe,bird|pássaro,car|carro,airplane|avião,boat|barco,train|trem,bicycle|bicicleta,flower|flor,apple|maçã,banana|banana,pizza|pizza,cake|bolo,egg|ovo,cheese|queijo,bread|pão,ice cream|sorvete,hamburger|hambúrguer,pineapple|abacaxi,watermelon|melancia,carrot|cenoura,strawberry|morango,
+grape|uva,coffee|café,bottle|garrafa,glass|copo,knife|faca,fork|garfo,spoon|colher,chair|cadeira,table|mesa,bed|cama,door|porta,window|janela,key|chave,clock|relógio,book|livro,pencil|lápis,scissors|tesoura,phone|telefone,computer|computador,television|televisão,camera|câmera,guitar|violão,drum|tambor,piano|piano,microphone|microfone,ball|bola,hat|chapéu,shirt|camisa,shoe|sapato,sock|meia,
+glasses|óculos,crown|coroa,ring|anel,umbrella|guarda-chuva,backpack|mochila,heart|coração,eye|olho,nose|nariz,mouth|boca,ear|orelha,hand|mão,foot|pé,tooth|dente,bone|osso,skull|caveira,ghost|fantasma,robot|robô,monster|monstro,dragon|dragão,witch|bruxa,king|rei,queen|rainha,pirate|pirata,ninja|ninja,clown|palhaço,snowman|boneco de neve,angel|anjo,devil|diabo,alien|alienígena,
+snake|cobra,spider|aranha,bee|abelha,butterfly|borboleta,ant|formiga,snail|caracol,frog|sapo,turtle|tartaruga,rabbit|coelho,mouse|rato,horse|cavalo,cow|vaca,pig|porco,sheep|ovelha,chicken|galinha,duck|pato,penguin|pinguim,owl|coruja,elephant|elefante,giraffe|girafa,lion|leão,monkey|macaco,bear|urso,shark|tubarão,whale|baleia,octopus|polvo,crocodile|jacaré,
+fire|fogo,rain|chuva,cloud|nuvem,rainbow|arco-íris,mountain|montanha,volcano|vulcão,island|ilha,beach|praia,river|rio,bridge|ponte,castle|castelo,church|igreja,prison|prisão,police|polícia,bomb|bomba,gun|arma,sword|espada,shield|escudo,arrow|flecha,target|alvo,rocket|foguete,helicopter|helicóptero,truck|caminhão,bus|ônibus,tractor|trator,traffic light|semáforo,wheel|roda,
+ladder|escada,hammer|martelo,saw|serra,candle|vela,lamp|lâmpada,balloon|balão,gift|presente,treasure|tesouro,map|mapa,flag|bandeira,trophy|troféu,money|dinheiro,diamond|diamante,mirror|espelho,toilet|privada,shower|chuveiro,toothbrush|escova de dente,soap|sabão,football|futebol,basketball|basquete,chess|xadrez,dice|dado,kite|pipa,swing|balanço,magnet|ímã,anchor|âncora,mushroom|cogumelo,cactus|cacto`.split(",").map(w => w.trim().split("|"));
+const TURN = 80, GOAL = 50, quiz = { on: false, points: new Map(), used: new Set() };
+const plain = t => t.toLowerCase().replace(/[áàâã]/g, "a").replace(/[éê]/g, "e").replace(/[íî]/g, "i").replace(/[óôõ]/g, "o").replace(/[úü]/g, "u").replace(/ç/g, "c").replace(/[^a-z0-9]/g, "");
+const answers = () => [...new Set(quiz.word ?? [])];
+const clue = () => answers().map((w, j) => [...w].map((ch, i) => (ch === " " ? "  " : ch === "-" || quiz.open.has(`${j} ${i}`) ? ch : "_")).join(" ")).join("   /   ");
+const players = () => [...people.values()].filter(p => p.alive && within(p, PAINT_ROOM)).sort((a, b) => a.slot - b.slot);
+function sign(message) { if (once("sign", message)) send("draw_clue", "SetMessage", message); }
+function startQuiz(p) {
+    if (quiz.on) return pop(p, "The game is already running"); const list = players(); if (list.length < 2 && !solo) return pop(p, "The game needs 2 players in this room");
+    Object.assign(quiz, { on: true, points: new Map(list.map(q => [q.slot, 0])), last: p.slot - 1, artist: undefined }); say(`${playerName(p)} started DRAW AND GUESS in the paint room. First to ${GOAL} points wins!`); nextTurn();
+}
+function stopQuiz(why) { const p = quiz.artist; Object.assign(quiz, { on: false, state: undefined, artist: undefined, word: undefined }); if (p?.menu) openMenu(p); canvas[0].artist = canvas[0].pen = undefined; sign(" "); if (why) say(`Draw and guess: ${why}`); }
+function nextTurn() {
+    const list = players(); if (!list.length || list.length < 2 && !solo) return stopQuiz("not enough players in the room"); const p = list.find(q => q.slot > quiz.last) ?? list[0], c = canvas[0]; if (c.artist?.menu) openMenu(c.artist); if (canvas[1].artist === p) release(canvas[1]);
+    if (quiz.used.size > WORDS.length - 10) quiz.used.clear(); quiz.choice = []; while (quiz.choice.length < 3) { const j = Math.floor(Math.random() * WORDS.length); if (!quiz.used.has(j)) { quiz.used.add(j); quiz.choice.push(WORDS[j]); } }
+    Object.assign(quiz, { last: p.slot, artist: p, state: "choose", end: now + 15, word: undefined, open: new Set() }); fresh(c); c.artist = p; paper(c); quiz.choice.forEach((w, j) => write(p, "wordtext" + j, "word" + j, [...new Set(w)].join(" / "))); openMenu(p, "words"); sign(`${playerName(p)} picks a word`);
+}
+function pickWord(j) { if (quiz.state !== "choose" || !quiz.choice[j]) return; openMenu(quiz.artist); Object.assign(quiz, { word: quiz.choice[j], state: "draw", start: now, end: now + TURN, helps: 0 }); sign(clue()); pop(quiz.artist, `Draw: ${answers().join(" / ")}`); }
+function endTurn(result) { if (quiz.artist?.menu) openMenu(quiz.artist); Object.assign(quiz, { state: "show", result, end: now + 5 }); canvas[0].pen = undefined; sign(answers().join(" / ")); say(`${result} The word was: ${answers().join(" / ")}`); }
+function runQuiz() {
+    if (!quiz.on) return; const p = quiz.artist;
+    if (quiz.state !== "show" && (!people.has(p.slot) || !p.alive || !within(p, PAINT_ROOM))) { if (quiz.state === "draw") return endTurn("The painter left."); return nextTurn(); }
+    if (quiz.state === "choose" && now >= quiz.end) return pickWord(Math.floor(Math.random() * 3)); if (quiz.state === "show") { if (now >= quiz.end) { const top = [...quiz.points].find(([, n]) => n >= GOAL); if (top) return stopQuiz(`${people.has(top[0]) ? playerName(people.get(top[0])) : "Somebody"} wins with ${top[1]} points!`); nextTurn(); } return; }
+    if (quiz.state !== "draw") return; if (now >= quiz.end) return endTurn("Nobody guessed it.");
+    if (quiz.helps < 2 && now > quiz.start + TURN * (.5 + .25 * quiz.helps)) {   // a free letter after half of the time and after three quarters
+        quiz.helps++; answers().forEach((w, j) => { const free = [...w].map((ch, i) => i).filter(i => /[^ -]/.test(w[i]) && !quiz.open.has(`${j} ${i}`)); if (free.length > 2) quiz.open.add(`${j} ${free[Math.floor(Math.random() * free.length)]}`); }); sign(clue());
+    }
+}
+const almost = (a, b) => { if (a === b || Math.abs(a.length - b.length) > 1 || b.length < 4) return false; let i = 0, j = 0; while (i < a.length && a[i] === b[i]) i++; while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++; return Math.max(a.length, b.length) - i - j <= 1; };
+function guess(p, line) {
+    if (!quiz.on || quiz.state !== "draw" || !p.alive || !within(p, PAINT_ROOM)) return; const t = plain(line), list = answers().map(plain);
+    if (p === quiz.artist && !(solo && players().length === 1)) { if (list.some(w => t.includes(w))) endTurn(`${playerName(p)} wrote the answer, no points.`); return; }
+    if (list.includes(t)) { const n = 5 + Math.ceil(5 * (quiz.end - now) / TURN); for (const [q, more] of [[p, n], [quiz.artist, 5]]) if (q !== p || more === n) quiz.points.set(q.slot, (quiz.points.get(q.slot) ?? 0) + more); return endTurn(`${playerName(p)} guessed it, +${n}!`); }
+    if (list.some(w => almost(t, w))) pop(p, "Almost!");
+}
+function resetPaint() {
+    if (quiz.on) stopQuiz(); quiz.used.clear(); shownBefore = new Map(); for (const c of canvas) { fresh(c); c.artist = undefined; }
+    for (const p of people.values()) { p.menu = undefined; p.popEnd = 0; safely("cursor", () => hud()?.SetInputCaptureEnabled(p.slot, false)); } safely("screens", () => hud()?.Reset());
 }
 
 // ---------------------------------------------------------------- where moving pieces are: parents, spinning things, weapons with a model on top
@@ -522,6 +627,7 @@ function use(p) {
         let most = .96; for (const b of BUTTONS) { if (!b.exists || !(b.flags & 1024)) continue; const v = sub(middle(b), e), far = len(v); if (far > 80) continue; const c = dot(v, d) / far; if (c > most) { most = c; best = b; first = far / REACH; } }
     }
     if (!best) return; const wall = Instance.TraceLine({ start: xyz(e), end: xyz(add(e, d.map(v => v * REACH * first))), ignorePlayers: true }); if (wall.didHit && len(sub(arr(wall.end), e)) < first * REACH - 6) return;
+    if (/^draw_start/.test(best.name) && canvas[best.name === "draw_start_left" ? 0 : 1].artist === p) return;     // holding E draws, no click for every line
     if (best.c !== "func_button") return ventDoor(best, "open"); if (press(best, p)) noise("click", middle(best));
 }
 const numberOf = entity => { const m = entity?.IsValid?.() && entity.GetEntityName().match(/^e(\d+)(?:_f\d+|_b1)?$/); return m ? ENTS[Number(m[1])] : undefined; };
@@ -611,7 +717,7 @@ function refresh() { sent.clear(); for (const e of ENTS) if (e) show(e); }
 function reset() {
     now = Instance.GetGameTime(); wake(); events = []; handles = new Map(); sent = new Map(); nades = []; rope.last = undefined; rope.touching.clear(); platform.passed = false; digits.value = 0;
     for (const [name, value] of Object.entries(SETTINGS)) safely(name, () => Console.SetConvar(name, value));
-    for (const c of canvas) { wipe(c); Object.assign(c, { color: 0, size: 1, artist: undefined, next: 0 }); }
+    safely("paint reset", resetPaint);
     for (const e of ENTS) if (e) resetEntity(e);
     for (const p of people.values()) { p.item = undefined; p.speed = 1; p.meter = 50; p.charge = 0; p.noFall = false; }
     safely("first look", refresh); for (const b of BALLS) safely("ball", () => parkBall(b));
@@ -690,7 +796,7 @@ Instance.OnPlayerChat(({ player, text: line }) => safely("chat", () => {
     const pawn = player?.GetPlayerPawn(), p = personOf(pawn); if (!p) return; now = Instance.GetGameTime(); wake(); const lower = line.trim().toLowerCase(); if (pawn.IsAlive()) placePlayer(p, arr(pawn.GetAbsOrigin()));
     if (within(p, [-1856, 4288, 107, -1792, 4352, 175]) && lower.includes("notice me senpai thorgot")) post(now, "rocketjump_relay", "trigger", "", p);
     if (within(p, [-4028, 536, -1, -3964, 600, 64]) && lower.includes("the blood is the life")) post(now, "vampire_relay", "trigger", "", p);
-    if (lower === "!drop") return dropItem(p);
+    guess(p, line); if (lower === "!drop") return dropItem(p);
     if (!solo || !lower.startsWith("!")) return; const [word, a, b, ...rest] = lower.split(/\s+/);   // the rest only works alone
     if (word === "!check") return check();
     if (word === "!go") { const to = PLACES[a]; if (!to) return say(`!go ${Object.keys(PLACES).join(" ")}`); p.name = "default"; return pawn.IsAlive() && movePlayer(p, to.slice(0, 3), [0, to[3]]); }

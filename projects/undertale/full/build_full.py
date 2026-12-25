@@ -7,6 +7,7 @@ import collections, fnmatch, json, math, os, pickle, re, shutil, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
 from meshgen import *
+import paint_ui
 CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; ADDON, MAP, WORK = "jail_undertale", "jb_undertale", r"C:\Joao\undertale_import"
 OUT = os.path.join(CS2, "content", "csgo_addons", ADDON); SCRIPT_ONLY = "--script" in sys.argv
 D = pickle.load(open(os.path.join(WORK, "map.pkl"), "rb")); A = json.load(open(os.path.join(WORK, "assets.json"))); B, ENTS = D["brushes"], D["ents"]; KV = [dict(e) for e in ENTS]
@@ -81,16 +82,12 @@ def write_sounds():
     os.makedirs(os.path.join(OUT, "soundevents"), exist_ok=True); open(os.path.join(OUT, "soundevents", "soundevents_addon.vsndevts"), "w", newline="\n").write("<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->\n{\n" + t + "}\n")
 
 # ---------------------------------------------------------------- small own materials and the paint dot
-PAINT = [(255, 1, 1), (1, 255, 1), (1, 1, 255), (1, 255, 255), (255, 1, 255), (255, 255, 1), (255, 255, 255), (192, 192, 192), (64, 64, 64)]
+PAINT = paint_ui.PAINT
 def write_fx():
     d, md = os.path.join(OUT, "materials", "undertale_fx"), os.path.join(OUT, "models", "undertale"); os.makedirs(d, exist_ok=True); os.makedirs(md, exist_ok=True)
     def vm(n, c, a=1, back=False): open(os.path.join(d, n + ".vmat"), "w", newline="\n").write('"Layer0"\n{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n' + ('\t"F_RENDER_BACKFACES"\t\t"1"\n' if back else "") + '\t"TextureColor"\t\t"[%.6f %.6f %.6f 1.000000]"\n' % tuple((x / 255) ** 2.2 for x in c) + (f'\t"F_BLEND_MODE"\t\t"1"\n\t"TextureTranslucency"\t\t"[{a:.6f} {a:.6f} {a:.6f} 0.000000]"\n' if a < 1 else '\t"F_BLEND_MODE"\t\t"0"\n') + "}\n")
     vm("beam", (255, 20, 20)); vm("cone_red", (255, 30, 30), .25, True); vm("cone_green", (30, 255, 60), .25, True); vm("water", (60, 130, 220), .45, True)
-    for j, c in enumerate(PAINT): vm(f"dot{j}", c, 1, True)
-    P = [(0, 1 * math.cos(t), 1 * math.sin(t)) for t in (2 * math.pi * k / 16 for k in range(16))]     # a disc of radius 1 that faces x; obj files are read as y z x
-    open(os.path.join(md, "dot.obj"), "w", newline="\n").write("\n".join(["o piece"] + [f"v {y:.4f} {z:.4f} {x:.4f}" for x, y, z in P] + [f"vt {y / 2 + .5:.4f} {z / 2 + .5:.4f}" for x, y, z in P] + ["usemtl dot"] + [f"f 1/1 {k}/{k} {k + 1}/{k + 1}" for k in range(2, 16)]) + "\n")
-    g = '{ _class = "DefaultMaterialGroup" remaps = [ { from = "dot.vmat" to = "%sdot0.vmat" } ] use_global_default = false global_default_material = "" },\n' % FX + "".join('{ _class = "MaterialGroup" name = "skin%d" remaps = [ { from = "%sdot0.vmat" to = "%sdot%d.vmat" } ] },\n' % (j, FX, FX, j) for j in range(1, len(PAINT)))
-    open(os.path.join(md, "dot.vmdl"), "w", newline="\n").write('<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:modeldoc28:version{fb63b6ca-f435-4aa0-a2c7-c66ddc651dca} -->\n{\n rootNode =\n {\n  _class = "RootNode"\n  children =\n  [\n   { _class = "MaterialGroupList" children = [\n' + g + ' ] },\n   { _class = "RenderMeshList" children = [ { _class = "RenderMeshFile" name = "piece" filename = "models/undertale/dot.obj" import_scale = 1.0 } ] },\n  ]\n }\n}\n')
+    global INKS; INKS = paint_ui.write(OUT, lambda n, c: vm(n, c, 1, True), FX); vm("plate", (150, 140, 178)); vm("frame", (6, 6, 10))
 
 # ---------------------------------------------------------------- data for the script
 KEEP = set("spawnflags startdisabled filtername wait health damage damagetype target delay min max startvalue initialvalue comparevalue refiretime userandomtime lowerrandombound upperrandombound negated filtertype filterteam filterclass speed maxspeed gravity pushdir parentname altpath skin gunname entitytemplate movedir lip spawnpos distance renderamt".split()) | {f"filter0{k}" for k in range(1, 6)} | {f"template{k:02d}" for k in range(1, 17)} | {f"case{k:02d}" for k in range(1, 17)}
@@ -117,7 +114,7 @@ def script_data():
         elif d["n"] in MADE: d["made"] = 1
         if c == "env_beam": d["s"], d["e"] = beam(i)
         out[i] = d
-    return dict(ents=out, absent=[i for i in OF if i and cl(i) in BRUSH and i not in (ROPE, PLATFORM, STONE) and not pieces(i)] + [i for i in range(len(KV)) if cl(i).startswith("prop_dynamic") and not model_of(i)], ropehurt=next(i for i in range(len(KV)) if name(i) == "ropehurt"), rope=ROPE, platform=PLATFORM, stone=STONE, paint=PAINT, models={i: model_of(i) for i in range(len(KV)) if cl(i).startswith("prop_dynamic") and model_of(i)})
+    return dict(ents=out, absent=[i for i in OF if i and cl(i) in BRUSH and i not in (ROPE, PLATFORM, STONE) and not pieces(i)] + [i for i in range(len(KV)) if cl(i).startswith("prop_dynamic") and not model_of(i)], ropehurt=next(i for i in range(len(KV)) if name(i) == "ropehurt"), rope=ROPE, platform=PLATFORM, stone=STONE, paint=PAINT, steps=paint_ui.STEPS, models={i: model_of(i) for i in range(len(KV)) if cl(i).startswith("prop_dynamic") and model_of(i)})
 def beam(i): return [next(list(vec(KV[j]["origin"])) for j in range(len(KV)) if name(j) == KV[i][k].lower()) for k in ("LightningStart", "LightningEnd")]
 
 # ---------------------------------------------------------------- pieces that need care
@@ -152,7 +149,7 @@ def build():
     RAMPS = surf_ramps()
     for x in OF[0]:
         if x["id"] in RAMPS:     # one hull in an entity: the only kind of ramp without bugs (see ../ramp_test/NOTES.md)
-            k = mesh(b, x, "convex_single", hidden=False); b.link(b.brush_entity(dict(classname="func_brush", targetname="surf_ramps", Solidity=0, spawnflags=2, StartDisabled=0, rendercolor="255 255 255", renderamt=255), [k])); n["ramp"] += 1; continue
+            k = mesh(b, x, "convex_single", hidden=False); b.link(b.brush_entity(dict(classname="func_brush", targetname="surf_ramps", Solidity=0, spawnflags=2, StartDisabled=0, rendercolor="255 255 255", renderamt=255), [k])); n["ramp"] += 1; b.link(mesh(b, grown(x), "none", hidden=False)); continue     # the copy in the world is only for the light: entities have no lightmap
         if x["c"] & 0x20: k = b.mesh(box(*bounds([x])), [FX + "water.vmat"], "none")
         elif is_ladder(x): k = ladder(b, x); n["ladder"] += 1
         else: k = mesh(b, x)
@@ -176,6 +173,10 @@ def build():
         if c not in BRUSH: continue
         solid = solidity(i); N = frames(i); ys = pieces(i)
         if not ys: n["left out"] += 1; continue
+        if not glow and flat_sign(i):
+            for x in ys:
+                m = mesh(b, grown(x), "none", hidden=False)
+                if m is not None: b.link(m); n["sign"] += 1
         for q in range(N):
             ms = [m for x in ys if (m := ladder(b, x) if is_ladder(x) else mesh(b, x, "none" if solid == 1 else "convex_single", frame=q, glow=glow, hidden=False)) is not None] + (slab(b, ys) if solid != 1 and c != "func_button" else [])
             if ms: brush(i, f"e{i}" + (f"_f{q}" if N > 1 else ""), ms, on and q == 0, solid)
@@ -186,8 +187,10 @@ def build():
             m = model_of(i)
             if not m: continue
             solid = 6 if k.get("solid", "6") != "0" and m.startswith("models/undertale") else 0; kv = dict(classname="prop_dynamic_override" if m.startswith("weapons/") else "prop_dynamic", targetname=f"e{i}", model=m, solid=solid, StartDisabled=int(not on or k.get("StartDisabled") == "1"), rendercolor="255 255 255", renderamt=255)
-            if "/v_" in k["model"] or "m4a1_s" in k["model"]: o, a = display(i)
-            b.point(kv, o, a); n["model"] += 1
+            if m.endswith("weapon_pist_revolver.vmdl"): kv.update(use_animgraph=0, StartingAnim="dropped", IdleAnim="dropped")     # without a pose its speed loader floats next to it
+            size = 1
+            if "/v_" in k["model"] or "m4a1_s" in k["model"]: o, a, size = display(i)
+            e = E[b.point(kv, o, a)]; e["a"]["scales"][1] = pvec(size, size, size); n["model"] += 1
             if m.endswith("flowey.vmdl"): b.point({**kv, "targetname": f"e{i}_b1", "model": "models/undertale/flowey_face1.vmdl", "StartDisabled": 1, "solid": 0}, o, a)
         elif c == "ambient_generic": b.point(dict(classname="point_soundevent", targetname=f"e{i}", soundName=sound_event(i), startOnSpawn=0, toLocalPlayer=0, stopOnNew=1), o); n["sound"] += 1
         elif c in ("info_particle_system", "env_spark", "point_tesla"):
@@ -207,7 +210,9 @@ def build():
     for j, g in enumerate(sorted(GUNS)):     # the script lets these templates make weapons at any place
         for q, (first, flag) in enumerate((("make_", 0), ("hang_", 1))):     # hang_: stays where it is until somebody takes it
             o = (-3900 + 24 * (j % 8), 1100 + 24 * (j // 8), 300 + 40 * q); b.point(dict(classname=g, targetname=f"gun{q}_" + g[7:], spawnflags=flag, CanBePickedUp=1), o); b.point(dict(classname="point_template", targetname=first + g[7:], Template01=f"gun{q}_" + g[7:], spawnflags=2), o)
-    b.point(dict(classname="prop_dynamic", targetname="dot_piece", model="models/undertale/dot.vmdl", solid=0, StartDisabled=0, rendercolor="255 255 255", renderamt=255), (-3900, 1000, 300)); b.point(dict(classname="point_template", targetname="make_dot", Template01="dot_piece", spawnflags=2), (-3900, 1000, 300))
+    for j in range(INKS): b.point(dict(classname="prop_dynamic", targetname=f"ink_piece{j}", model=f"models/undertale/ink{j}.vmdl", solid=0, StartDisabled=0, rendercolor="255 255 255", renderamt=255), (-3900, 1000, 300)); b.point(dict(classname="point_template", targetname=f"make_ink{j}", Template01=f"ink_piece{j}", spawnflags=2), (-3900, 1000, 300))
+    b.point(dict(classname="custom_hud_layout", targetname="draw_hud", layout="panorama/layout/custom_game/draw.vxml", observable=0), (1064, 4200, 300))
+    k = b.text(" ", (1064, 4091, 520), (0, 180, 90), .3); setp(E, E[k], "targetname", "draw_clue"); armory(b)
     for m, o in [("pillar3", (-713.75, 789.25, 143.25)), ("pillar4", (-479.25, 737.25, 51.25)), ("pillar2", (-321, 557, 79)), ("pillar2", (-2553.15, 4236.22, 79))] + [("pillar", (x, y, 256.25)) for x, y in ((-448, 640), (-1760, 1408), (-2688, 3808), (-3456, 3808), (-3600, 3104), (320, 480))]: b.point(dict(classname="prop_static", model=f"models/undertale/{m}.vmdl", solid=6, rendercolor="255 255 255", renderamt=255, skin="default"), o)
     for s in FXS:
         for j in range(3): b.point(dict(classname="point_soundevent", targetname=f"fx_{s}{j}", soundName="UTfx." + s, startOnSpawn=0, toLocalPlayer=0, stopOnNew=1), (-2160, 1040, 64 + j))
@@ -219,20 +224,57 @@ def build():
         elif c == "env_sky": setp(E, e, "skyname", "materials/editor/toolscene_lighting_sky_dust.vmat")     # never visible here. Sky and light_environment as in the test maps that looked right
         elif c == "light_environment":
             for a, v in dict(brightness="0.01", skyintensity="0", directlight="1", bouncescale="0").items(): setp(E, e, a, v)
-        elif c == "post_processing_volume": setp(E, e, "minexposure", "0.8"); setp(E, e, "maxexposure", "2.0")     # dark rooms get a bit brighter, like the automatic exposure of CS:GO
+        elif c == "post_processing_volume": setp(E, e, "minexposure", "0.8"); setp(E, e, "maxexposure", "1.0")     # never brighter than the original: the game hardly counts red light, so with 2.0 the red tunnels were glaring
     # light: lumens per unit of _light, measured against the light stored in the original bsp (compare_light.py). 14 like in the Arcade port was 4.4 times too much
-    OMNI = dict(classname="light_omni2", brightness_units=1, brightness_legacy=1, enabled=1, directlight=1, colormode=0, bouncelight=1, bouncescale="1.0", shape=0, size_params="8.0 24.0 0.15", outer_angle="180.0", inner_angle="180.0", castshadows=2, rendertocubemaps=1, brightnessscale="1.0", showlight=0, fog=0, fogshadows=-1, fogstrength=-5)
+    OMNI = dict(classname="light_omni2", brightness_units=1, brightness_legacy=1, enabled=1, directlight=1, colormode=0, bouncelight=1, bouncescale="1.0", shape=0, size_params="16.0 24.0 0.15", outer_angle="180.0", inner_angle="180.0", castshadows=2, rendertocubemaps=1, brightnessscale="1.0", showlight=0, fog=0, fogshadows=-1, fogstrength=-5)
     lamps = []
     for k in KV:
         if k["classname"] != "light": continue
-        r, g, bl, s = (float(x) for x in k["_light"].split()); flat = float(k.get("_constant_attn", 0) or 0) > 0; lum = s * (42 if flat else 28 if k.get("_quadratic_attn") == "0" else 2.5 if s <= 5 else 2.35 if s == 400 else 3.2); o = vec(k["origin"]); lamps.append(o)
-        b.point({**OMNI, "color": f"{r:g} {g:g} {bl:g}", "brightness_lumens": round(lum), "range": 600 if flat else 160 if s <= 5 else round(min(2400, max(300, 60 * s ** .5)))}, o); n["light"] += 1
+        r, g, bl, s = (float(x) for x in k["_light"].split()); flat = float(k.get("_constant_attn", 0) or 0) > 0; lum = s * (42 if flat else 28 if k.get("_quadratic_attn") == "0" else 2.0 if s <= 5 else 2.35 if s == 400 else 3.2); o = off_wall(vec(k["origin"])); lamps.append(o)
+        b.point({**OMNI, "color": f"{r:g} {g:g} {bl:g}", "brightness_lumens": round(lum), "range": 900 if flat else 160 if s <= 5 else round(min(2400, max(300, 60 * s ** .5)))}, o); n["light"] += 1
+    for o, lum in (((4180, 3384, -180), 1680), ((800, 1900, 640), 900)):     # end of the dodge course (the old lamps there never got weaker with distance) and the dark room above the fence
+        b.point({**OMNI, "color": "255 255 255", "brightness_lumens": lum, "range": 900}, o); lamps.append(o); n["extra light"] += 1
     n["probes"] = len([b.probe(*q, voxel(*q)) for q in rooms(lamps)])
     print(dict(n)); print("no closed shape:", bad); print("bytes", b.finish(os.path.join(OUT, "maps", MAP + ".vmap")))
 GUNS = set()
+# size of the CS2 gun models in their own directions (barrel +x, up +z): lowest and highest point, read from the model files
+GUN_BOX = dict(elite=(-3.75, -.83, -4.9, 6.67, .85, 1.82), p250=(-3.36, -.7, -4.4, 4.65, .7, 1.13), tec9=(-3.59, -.98, -7.77, 9.79, 1.47, 2.42), fiveseven=(-3.48, -.69, -4.63, 4.62, .69, .98), cz75a=(-3.87, -.68, -5.7, 7.03, .7, 1.1), deagle=(-4.32, -.88, -4.85, 7.24, .87, 1.81), revolver=(-4.94, -.98, -4.68, 7.24, .99, 2.49),
+               p90=(-14.31, -.98, -5.57, 6.07, 1.37, 3.22), aug=(-16.45, -1.29, -10.5, 14.81, 2.49, 3.03), m4a4=(-16.85, -1.53, -8.39, 18.55, 2.06, 3.12), m4a1_silencer=(-17.16, -2.07, -8.44, 30.31, 1.52, 3.35), ak47=(-14.62, -1.6, -9.46, 23.14, 1.22, 1.55), ssg08=(-18.36, -3.03, -8.15, 32.81, 1.99, 4.48))
+GUN_NAME = dict(elite="DUAL BERETTAS", p250="P250", tec9="TEC-9", fiveseven="FIVE-SEVEN", cz75a="CZ75-AUTO", deagle="DESERT EAGLE", revolver="R8 REVOLVER", p90="P90", aug="AUG", m4a4="M4A4", m4a1_silencer="M4A1-S", ak47="AK-47", ssg08="SSG 08"); WALL = -3552
+def shelf():
+    """the guns of the armory: entity -> gun, y of its button. The buttons are gun_button_1-7 (pistols) and 16-21, 48 units apart"""
+    B = [vec(KV[i]["origin"])[1] for i in range(len(KV)) if name(i).startswith("gun_button_")]; out = {}
+    for i in range(len(KV)):
+        if cl(i).startswith("prop_dynamic") and ("/v_" in KV[i]["model"] or "m4a1_s" in KV[i]["model"]): y = vec(KV[i]["origin"])[1]; out[i] = model_of(i).split("/")[2], min((q for q in B), key=lambda q: abs(q - y - (4 if y < 1000 else 18)))
+    assert len(out) == 13 and len({q[1] for q in out.values()}) == 13, out; return out
 def display(i):
-    """The old map showed the guns of the armory with first person models. Here the normal gun lies flat against the same shelf, muzzle to the side."""
-    x, y, z = vec(KV[i]["origin"]); pistol = "pist" in KV[i]["model"]; return ((x, y + (6 if pistol else 10), z - (18 if pistol else 0)), (0, 270, 0))
+    """every gun flat in the middle of a frame under its button, barrel to the right, as large as the frame allows"""
+    g, y = shelf()[i]; x0, y0, z0, x1, y1, z1 = GUN_BOX[g]; s = min(39 / (x1 - x0), 21 / (z1 - z0), 2.4); return (WALL - 1.7 - s * y1, y + s * (x0 + x1) / 2, 63 - s * (z0 + z1) / 2), (0, 270, 0), s
+def armory(b):
+    for g, y in shelf().values():
+        b.link(b.mesh(box((WALL - 1, y - 23, 48), (WALL, y + 23, 80)), [FX + "frame.vmat"], "none")); b.link(b.mesh(box((WALL - 1.4, y - 21.5, 49.5), (WALL - .5, y + 21.5, 78.5)), [FX + "plate.vmat"], "none")); b.text(GUN_NAME[g], (WALL - 1, y, 42), (0, 270, 90), .1)
+    b.text("ARMOR", (WALL - 1, 844, 42), (0, 270, 90), .1)
+
+# ---------------------------------------------------------------- light
+WORLD = [(np.array([f["n"] for f in x["f"]], float), np.array([f["d"] for f in x["f"]], float)) for x in OF[0] if not x["c"] & 0x30020]
+def off_wall(o, want=44):
+    """A lamp close to a wall burns a spot into it in CS2 (light falls with the square of the distance; the old map stored at most 'white'). Moves it away from the nearest wall, as far as there is room."""
+    p = np.array(o, float); gap = lambda q: min(((float((n @ q - d).max()), n[int((n @ q - d).argmax())]) for n, d in WORLD), key=lambda t: t[0])
+    for _ in range(12):
+        g, n = gap(p)
+        if g >= want or g <= 0: break
+        q = p + 4 * n
+        if gap(q)[0] <= g + .5: break
+        p = q
+    return tuple(map(float, p))
+def flat_sign(i):
+    """signs: at most 2 units thick, always there, never changing. An entity gets its light from the probes, which is wrong right in front of a wall, so these get a copy that is part of the world"""
+    if cl(i) not in ("func_button", "func_brush") or frames(i) > 1 or KV[i].get("parentname") or name(i) in MADE or KV[i].get("StartDisabled", "0") == "1" or KV[i].get("renderamt", "255") != "255": return False
+    if name(i) and any(fnmatch.fnmatch(name(i), v.split("\x1b")[0].lower()) and v.split("\x1b")[1].lower() in ("kill", "disable", "enable", "toggle", "alpha", "color", "addoutput", "break") for e in ENTS for _, v in e if "\x1b" in v): return False
+    if any(A["mats"].get(f["m"], {}).get("mode") == "blend" for x in OF[i] for f in x["f"]): return False     # see-through things would be drawn twice
+    return all(min(h - l for l, h in zip(*bounds([x]))) <= 2 and all(max(map(abs, f["n"])) > .999 for f in x["f"]) for x in OF[i])
+def grown(x, r=.2):
+    lo, hi = bounds([x]); c = [(l + h) / 2 for l, h in zip(lo, hi)]; return {**x, "f": [{**f, "p": [tuple(v + math.copysign(r, v - m) for v, m in zip(p, c)) for p in f["p"]], "d": f["d"] + r} for f in x["f"]]}
 def voxel(lo, hi):
     """Narrow passages need a fine grid: with 64 all points of one were inside its walls, the light became 0/0 (NaN)."""
     d = [h - l for l, h in zip(lo, hi)]; return 24 if min(d) < 200 and max(d) < 1400 else 48 if min(d) < 200 else 64 if max(d) < 1400 else 96

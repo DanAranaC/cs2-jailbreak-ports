@@ -47,7 +47,7 @@ Rewards, in finishing order with some random: armory vent, then a random spot on
 | **3 point shootout** | Teams by color, throw HE grenades at two hoops, score up to 8 | grenade must break the hoop target |
 
 ## Other rooms
-- **Paint:** 2 canvases, 9 colors (red, green, blue, yellow, magenta, cyan, white, 2 grays), 3 sizes, eraser, clear. Draws with sprites, up to 192 per canvas.
+- **Paint:** 2 canvases, 9 colors (red, green, blue, yellow, magenta, cyan, white, 2 grays), 3 sizes, eraser, clear. Draws with sprites, up to 192 per canvas. **New in the CS2 port (João's wish):** smooth lines, 18 colors, undo, fill, a menu on R, and "Draw and guess" like Gartic.
 - **Disco:** 6 songs, changing floor, dancing Mettaton.
 - **Piano:** 25 keys. Playing the right 10 notes gives a gun.
 - **Armory:** 13 gun buttons (7 pistols, 6 rifles / SMG / sniper), armor + HE, 2 drawers, door for CTs.

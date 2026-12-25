@@ -4,7 +4,7 @@ const WORK = "C:/Joao/undertale_import/", HERE = new URL(".", import.meta.url), 
 export const DATA = JSON.parse(fs.readFileSync(WORK + "script_data.json", "utf8")), E = DATA.ents;
 const src = fs.readFileSync(new URL("undertale.js", HERE), "utf8").replace(/^import .*$/m, "").replace("/*MAPDATA*/{}", "DATA_IN"), WORLD = JSON.parse(fs.readFileSync(WORK + "world.json", "utf8"));
 const vmap = fs.readFileSync("C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_undertale/maps/jb_undertale.vmap", "latin1");
-const IN_MAP = new Set(vmap.match(/(?<=\0)(?:e\d+(?:_[fb]\d+)?|(?:make|hang)_[a-z0-9_]+|fx_[a-z]+\d)(?=\0)/g));
+const IN_MAP = new Set(vmap.match(/(?<=\0)(?:e\d+(?:_[fb]\d+)?|(?:make|hang)_[a-z0-9_]+|fx_[a-z]+\d|draw_hud|draw_clue)(?=\0)/g));
 export const byName = n => Object.entries(E).filter(([, e]) => e.n === n).map(([i, e]) => ({ id: Number(i), ...e }));
 export const results = []; export const ok = (name, c) => { console.log(c ? "ok  " : "FAIL", name); if (!c) process.exitCode = 1; };
 const V = (x, y, z) => ({ x, y, z }), arr = v => [v.x, v.y, v.z];
@@ -27,7 +27,8 @@ export function world(teams = [2]) {
                 if (id === DATA.rope) { if (i === "SetSpeed") rope.v = v * 600; if (i === "StopAtStartPos") rope.v = rope.a = 0; if (i === "Start") rope.v = 600; }
                 if (id === DATA.platform) { if (i === "StartForward") { plat.dir = 1; plat.v ||= 300; } if (i === "StartBackward") { plat.dir = -1; plat.v ||= 300; } if (i === "Stop") plat.v = 0; if (i === "SetSpeedReal") plat.v = v; if (i === "TeleportToPathNode") { if (v !== "by_track1") throw Error("node " + v); Object.assign(plat, { x: 160, z: 228, i: 0 }); } }
             },
-            ForceSpawn: (o, a) => { if (name === "make_dot") { const d = thing("dot"); d.Teleport({ position: o }); d.SetModelScale = s => { d.scale = s; }; w.dots = (w.dots ?? []).filter(q => q.IsValid()); w.dots.push(d); return [d]; } const g = gun("weapon_" + name.slice(5), o); return [g]; } };
+            ForceSpawn: (o, a) => { if (name.startsWith("make_ink")) { const d = thing("dot"); d.Teleport({ position: o, angles: a }); d.kind = Number(name.slice(8)); d.at = () => pos ?? d.GetAbsOrigin(); const give = d.FireInput; d.FireInput = q => { if (q.input === "Skin") d.skin = q.value; else give(q); }; d.SetModelScale = s => { d.scale = s; }; w.dots = (w.dots ?? []).filter(q => q.IsValid()); w.dots.push(d); return [d]; } const g = gun("weapon_" + name.slice(5), o); return [g]; } };
+        if (name === "draw_hud") { const h = w.hud = { cls: {}, text: {}, mouse: {} }; e.SetHasClassForPlayer = (s, id, c, on) => { h.cls[`${s} ${id} ${c}`] = on; }; e.SetDialogVariableStringForPlayer = (s, id, v, x) => { if (typeof x !== "string") throw Error("text of " + id); h.text[`${s} ${id}`] = x; }; e.SetInputCaptureEnabled = (s, on) => { h.mouse[s] = on; }; e.Reset = () => { h.cls = {}; h.text = {}; }; }
         w.ents.set(name, e); return e;
     }
     function thing(name) { const keep = w.ents.get(name); w.ents.delete(name); const e = entity(name); w.ents.delete(name); if (keep) w.ents.set(name, keep); e.SetEntityName = n => { name = n; }; return e; }
@@ -57,12 +58,12 @@ export function world(teams = [2]) {
         p.ctl = { IsValid: () => true, GetPlayerPawn: () => p.pawn, GetPlayerSlot: () => slot, GetPlayerName: () => "P" + slot }; w.players.push(p);
     });
     const names = ["Instance", "Console", "Entities", "CSInputs", "CSDamageTypes", "CSDamageFlags", "CSMoveType", "CSGrenadeType", "CSWeaponType", "DATA_IN"];
-    w.script = new Function(...names, src + "\n;return { tell, ENTS, BUTTONS, named, get events() { return events; }, strange, reported, people, canvas, place, boxOf, touches, TRIGGERS };")(Instance, ConsoleX, Entities, { USE: "use", LOOK_AT_WEAPON: "look", JUMP: "jump", FORWARD: "forward", BACK: "back", LEFT: "left", RIGHT: "right" }, D, { IGNORE_ARMOR: 64 }, { WALK: 2 }, { HE: 0 }, { SHOTGUN: 4 }, DATA);
+    w.script = new Function(...names, src + "\n;return { tell, ENTS, BUTTONS, named, get events() { return events; }, strange, reported, people, canvas, quiz, answers, clue, WORDS, place, boxOf, touches, TRIGGERS };")(Instance, ConsoleX, Entities, { USE: "use", ATTACK: "attack", RELOAD: "reload", LOOK_AT_WEAPON: "look", JUMP: "jump", FORWARD: "forward", BACK: "back", LEFT: "left", RIGHT: "right" }, D, { IGNORE_ARMOR: 64 }, { WALK: 2 }, { HE: 0 }, { SHOTGUN: 4 }, DATA);
     w.tick = (seconds = dt, each) => { for (let n = Math.round(seconds / dt); n-- > 0;) {
         w.now += dt; each?.(); rope.a = (rope.a + rope.v * dt + 540) % 360 - 180; for (const m of Object.values(movers)) { const s = m.s * dt / Math.abs(m.L); m.at = m.to > m.at ? Math.min(m.to, m.at + s) : Math.max(m.to, m.at - s); }
         let step = plat.v * dt; while (step > 0) { const j = plat.i + plat.dir; if (j < 0 || j >= TRACK.length) { plat.v = 0; break; } const [x, z] = TRACK[j], d = Math.hypot(x - plat.x, z - plat.z); const bx = plat.x, bz = plat.z; if (d > step) { plat.x += (x - bx) / d * step; plat.z += (z - bz) / d * step; step = 0; } else { plat.x = x; plat.z = z; step -= d; plat.i = j; if (TRACK[j][2]) plat.v = TRACK[j][2]; } for (const p of w.players) if (p.ride) { p.p.x += plat.x - bx; p.p.z += plat.z - bz; } }
         think(); for (const p of w.players) p.keys.clear(); } };
-    w.look = (p, x, y, z) => { const e = p.pawn.GetEyePosition(), dx = x - e.x, dy = y - e.y, dz = z - e.z; p.a = { yaw: Math.atan2(dy, dx) * 180 / Math.PI, pitch: -Math.atan2(dz, Math.hypot(dx, dy)) * 180 / Math.PI, roll: 0 }; };
+    w.click = (p, id) => w.cb.OnCustomHudClicked({ player: p.ctl, layout: w.ents.get("draw_hud"), buttonId: id }); w.look = (p, x, y, z) => { const e = p.pawn.GetEyePosition(), dx = x - e.x, dy = y - e.y, dz = z - e.z; p.a = { yaw: Math.atan2(dy, dx) * 180 / Math.PI, pitch: -Math.atan2(dz, Math.hypot(dx, dy)) * 180 / Math.PI, roll: 0 }; };
     w.on = name => { const l = w.script.named(name); return l.length > 0 && l.every(e => e.exists && e.on); }; w.ent = name => w.script.named(name)[0];
     // walks up to a button and presses E: finds a free place in front of it, like a person would
     w.spot = b => { const q = w.script.boxOf(b), c = [0, 1, 2].map(i => (q[i] + q[i + 3]) / 2), size = [0, 1, 2].map(i => q[i + 3] - q[i]), thin = size.indexOf(Math.min(...size)), list = [];

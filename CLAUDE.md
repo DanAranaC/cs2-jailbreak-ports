@@ -78,6 +78,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/cs2_windows.ps1     is
 templates\BUILD_MAP.bat ADDON MAP [good|nolight]        build a small test map without Hammer
 node projects/undertale/surf_course/surf_course.sim.mjs Undertale surf (felipe only: reads the test addon)
 node projects/undertale/three_games/three_games.sim.mjs Undertale Simon, 9 Colors, Dodge course (felipe only)
+bash projects/undertale/full/build_all.sh N fine         Undertale: generate, compile and check the whole map (felipe only, CS2 closed)
 bash projects/undertale/full/all_sims.sh                 Undertale, all games of the whole map (felipe only)
 node sim/run.mjs [SCRIPT.js]                            simulated match for jail_electric.js
 node sim/arcade.test.mjs                                simulated match for jail_arcade.js

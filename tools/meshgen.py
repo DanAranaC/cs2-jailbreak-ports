@@ -96,7 +96,8 @@ class Builder:
 
     def probe(self, lo, hi, voxel=96):
         k = self.clone(self._probe); e = self.E[k]; c = [(a + b) / 2 for a, b in zip(lo, hi)]; set_origin(e, *c); h = [(b - a) / 2 for a, b in zip(lo, hi)]
-        setp(self.E, e, "box_mins", " ".join(f"{-x:g}" for x in h)); setp(self.E, e, "box_maxs", " ".join(f"{x:g}" for x in h)); setp(self.E, e, "voxel_size", voxel); return self.link(k)
+        setp(self.E, e, "box_mins", " ".join(f"{-x:g}" for x in h)); setp(self.E, e, "box_maxs", " ".join(f"{x:g}" for x in h)); setp(self.E, e, "voxel_size", voxel); setp(self.E, e, "flood_fill", 0)     # 1 = skips every room behind a closed door, their light then comes from the room next to it
+        return self.link(k)
 
     def text(self, message, pos, ang, px=.5, color="255 255 255 255"):
         k = self.clone(self._text); e = self.E[k]; set_origin(e, *pos); set_angles(e, *ang)

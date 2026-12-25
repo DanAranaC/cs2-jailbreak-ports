@@ -35,3 +35,11 @@ Something in the map does the wrong thing: look up the original entity by its nu
 
 ## Not certain until played
 Look of textures and light, balls of volleyball (hitting them), Roulette sparks, special guns, worn items, moving guns with a model on top, frame rate, feeling of the climbs.
+
+## Paint and "Draw and guess" (2026-12-25)
+- E on a canvas = painter. Hold E (or left click) to draw, R = menu (18 colors, 4 brushes, eraser, fill, undo, clear, start the game). Walking away stops. The buttons on the wall still work.
+- The game: everybody in the paint room plays, on the left canvas. The painter picks 1 of 3 words, 80 seconds, guesses go in the normal chat, English and Portuguese both count, accents do not matter. Guesser 5-10 points (faster = more), painter 5. First to 50 wins. A free letter after half and three quarters of the time. Needs 2 players, alone it can be tested (then the painter may guess).
+- A line is two model pieces of the same length (`ink0`-`ink8`, `ink9` = paper), one from each end, so it is exact with few entities. At most 1500 pieces per canvas.
+- `paint_ui.py` writes the screens and pieces, the words are in `undertale.js`.
+## Armory
+- Frames with the gun, its name and one size rule (`display`, `armory` in `build_full.py`). Sizes in `GUN_BOX` were read from the CS2 model files.
