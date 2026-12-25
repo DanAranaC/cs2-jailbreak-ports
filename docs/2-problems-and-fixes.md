@@ -75,6 +75,15 @@ It happened when CS2 with the tools was opened on the same addon during the buil
 
 ## Whole screen pink and black, normal with `mat_fullbright 1` (Undertale, 2026-12-25)
 - Seen: the map starts okay, then everything turns pink, also hands and radar. With fullbright it looks normal.
-- Found: the `post_processing_volume` uses `postprocess/basic_linear_post.vpost`, and the addon did not have that file. It is part of `addon_template`, not of CS2 itself. The map fades to it in 1 second (`fadetime`). Fix: copy it from `addon_template` into the addon and compile it. **To be confirmed in the game.**
+- Found: the `post_processing_volume` uses `postprocess/basic_linear_post.vpost`, and the addon did not have that file. It is part of `addon_template`, not of CS2 itself. The map fades to it in 1 second (`fadetime`). Fix: copy it from `addon_template` into the addon and compile it. Confirmed in the game by João.
 - Check: `python tools/check_files.py ADDON MAP` lists every missing file. The build itself says "OK" even when one is missing.
 - Not the cause, but a real fault found on the way: a probe volume in a narrow passage (112 units wide, `voxel_size` 64) had all its points inside walls and its light became NaN. Fix: finer voxels in narrow volumes. Check after a lit build: `python -I tools/check_light.py ADDON`.
+
+## Models with a weapon model are missing (Undertale, 2026-12-25)
+- `prop_dynamic` with a model that has prop data (all `weapons/models/...`) removes itself when the map loads. The build says nothing. Use `prop_dynamic_override` (its description in `base.fgd` says so). The `!check` command of the map script finds missing pieces.
+
+## Light much brighter or darker than the original
+- The original .bsp still has its own light. `projects/undertale/full/compare_light.py` compares it with the last build at the same places. Undertale: 14 lumens per unit of `_light` was 4.4 times too much, about 3.2 is right for normal lamps (`_quadratic_attn` 1).
+
+## trigger_push feels too weak
+- CS:GO adds the push to the player's own speed (running 250 + push 650 = 900). Do not just raise the speed to the push value.

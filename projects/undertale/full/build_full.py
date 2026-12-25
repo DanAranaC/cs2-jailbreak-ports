@@ -185,7 +185,7 @@ def build():
         if c.startswith("prop_dynamic"):
             m = model_of(i)
             if not m: continue
-            solid = 6 if k.get("solid", "6") != "0" and m.startswith("models/undertale") else 0; kv = dict(classname="prop_dynamic", targetname=f"e{i}", model=m, solid=solid, StartDisabled=int(not on or k.get("StartDisabled") == "1"), rendercolor="255 255 255", renderamt=255)
+            solid = 6 if k.get("solid", "6") != "0" and m.startswith("models/undertale") else 0; kv = dict(classname="prop_dynamic_override" if m.startswith("weapons/") else "prop_dynamic", targetname=f"e{i}", model=m, solid=solid, StartDisabled=int(not on or k.get("StartDisabled") == "1"), rendercolor="255 255 255", renderamt=255)
             if "/v_" in k["model"] or "m4a1_s" in k["model"]: o, a = display(i)
             b.point(kv, o, a); n["model"] += 1
             if m.endswith("flowey.vmdl"): b.point({**kv, "targetname": f"e{i}_b1", "model": "models/undertale/flowey_face1.vmdl", "StartDisabled": 1, "solid": 0}, o, a)
@@ -219,14 +219,14 @@ def build():
         elif c == "env_sky": setp(E, e, "skyname", "materials/editor/toolscene_lighting_sky_dust.vmat")     # never visible here. Sky and light_environment as in the test maps that looked right
         elif c == "light_environment":
             for a, v in dict(brightness="0.01", skyintensity="0", directlight="1", bouncescale="0").items(): setp(E, e, a, v)
-        elif c == "post_processing_volume": setp(E, e, "minexposure", "0.7"); setp(E, e, "maxexposure", "1.1")
-    # light: strength like in the Arcade port (14 lumens per unit of _light)
+        elif c == "post_processing_volume": setp(E, e, "minexposure", "0.8"); setp(E, e, "maxexposure", "2.0")     # dark rooms get a bit brighter, like the automatic exposure of CS:GO
+    # light: lumens per unit of _light, measured against the light stored in the original bsp (compare_light.py). 14 like in the Arcade port was 4.4 times too much
     OMNI = dict(classname="light_omni2", brightness_units=1, brightness_legacy=1, enabled=1, directlight=1, colormode=0, bouncelight=1, bouncescale="1.0", shape=0, size_params="8.0 24.0 0.15", outer_angle="180.0", inner_angle="180.0", castshadows=2, rendertocubemaps=1, brightnessscale="1.0", showlight=0, fog=0, fogshadows=-1, fogstrength=-5)
     lamps = []
     for k in KV:
         if k["classname"] != "light": continue
-        r, g, bl, s = (float(x) for x in k["_light"].split()); lum = 14 * s * (2 if k.get("_quadratic_attn") == "0" else 1); o = vec(k["origin"]); lamps.append(o)
-        b.point({**OMNI, "color": f"{r:g} {g:g} {bl:g}", "brightness_lumens": round(lum), "range": 160 if s <= 5 else round(min(2400, max(300, 60 * s ** .5)))}, o); n["light"] += 1
+        r, g, bl, s = (float(x) for x in k["_light"].split()); flat = float(k.get("_constant_attn", 0) or 0) > 0; lum = s * (42 if flat else 28 if k.get("_quadratic_attn") == "0" else 2.5 if s <= 5 else 2.35 if s == 400 else 3.2); o = vec(k["origin"]); lamps.append(o)
+        b.point({**OMNI, "color": f"{r:g} {g:g} {bl:g}", "brightness_lumens": round(lum), "range": 600 if flat else 160 if s <= 5 else round(min(2400, max(300, 60 * s ** .5)))}, o); n["light"] += 1
     n["probes"] = len([b.probe(*q, voxel(*q)) for q in rooms(lamps)])
     print(dict(n)); print("no closed shape:", bad); print("bytes", b.finish(os.path.join(OUT, "maps", MAP + ".vmap")))
 GUNS = set()

@@ -10,7 +10,7 @@ const SETTINGS = {
 };
 const PLACES = {                 // !go <name>: for testing alone
     cells: [-2057, 563, 4, 90], armory: [-3700, 1024, 4, 180], simon: [-2166, 3330, 4, 90], colors: [-640, 1900, 4, 90], dodge: [160, 2850, 240, 270], dodgetrain: [160, 3384, 240, 0], surf: [64, 2560, 240, 0], surfstart: [-608, 2840, 240, 90],
-    strafe: [-3716, 2990, 240, 180], backwards: [-3073, 4329, 4, 92], spleef: [1440, 4400, 240, 0], arena: [864, 5528, 240, 90], square: [700, 2850, 240, 270], volley: [720, 2850, 240, 270], paint: [884, 4000, 240, 90], rope: [-20, 2500, 4, 180], piano: [2740, -1036, 4, 0],
+    strafe: [-3716, 2990, 240, 180], backwards: [-3073, 4329, 4, 92], spleef: [1440, 4400, 240, 0], arena: [864, 5528, 240, 90], square: [700, 2850, 240, 270], volley: [720, 2850, 240, 270], paint: [884, 4255, 240, 270], rope: [-20, 2500, 4, 180], piano: [2740, -1036, 4, 0],
     climb: [820, -140, 240, 180], decathlon: [840, 1480, 4, 180], basket: [472, -144, 240, 0], disco: [-2560, -1536, 4, 180], credits: [2700, 500, 4, 0], secretdodge: [4550, 3226, -348, 270],
 };
 
@@ -378,11 +378,11 @@ function paint() {
     for (const c of canvas) {
         const p = c.artist; if (!p) continue; if (!p.alive || !people.has(p.slot)) { c.artist = undefined; continue; }
         if (now < c.next) continue; c.next = now + .1;
-        const { e, d } = look(p); if (d[1] < .02) continue; const k = (4088.6 - e[1]) / d[1], x = e[0] + d[0] * k, z = e[2] + d[2] * k; if (k < 0 || x < c.x[0] || x > c.x[1] || z < 248 || z > 504) continue;
+        const { e, d } = look(p); if (d[1] > -.02) continue; const k = (4090 - e[1]) / d[1], x = e[0] + d[0] * k, z = e[2] + d[2] * k; if (k < 0 || x < c.x[0] || x > c.x[1] || z < 248 || z > 504) continue;
         const near = r => c.dots.filter(q => Math.hypot(q.x - x, q.z - z) < r);
         if (c.color < 0) { const gone = new Set(near(ERASE[c.size])); for (const q of gone) if (q.e?.IsValid()) q.e.Remove(); c.dots = c.dots.filter(q => !gone.has(q)); continue; }
         if (c.dots.length >= MOST_DOTS) { c.artist = undefined; continue; } if (near(DOT[c.size]).length) continue;
-        const maker = engine("make_dot"), dotEntity = maker?.ForceSpawn({ x, y: 4088.7 - (c.dots.length % 40) * .01, z }, { pitch: 0, yaw: 90, roll: 0 })?.[0]; if (!dotEntity) continue;
+        const maker = engine("make_dot"), dotEntity = maker?.ForceSpawn({ x, y: 4090.1 + (c.dots.length % 40) * .01, z }, { pitch: 0, yaw: 90, roll: 0 })?.[0]; if (!dotEntity) continue;
         dotEntity.SetModelScale(DOT[c.size]); if (c.color > 0) dotEntity.FireInput({ input: "Skin", value: c.color }); c.dots.push({ x, z, e: dotEntity });
     }
 }
@@ -463,13 +463,22 @@ function runTriggers() {
         }
     }
 }
+// CS:GO adds the push to the player's own speed: running into the jump pad gives 250 + 650. In the air it is added once, on the ground friction eats it every tick.
+function push(e, a, d, speed) {
+    const v = arr(a.pawn.GetAbsVelocity()), before = a.pushed?.e === e && now - a.pushed.at < 2.5 * tickTime; a.pushed = { e, at: now }; let more = before ? 0 : speed;
+    if (a.pawn.GetGroundEntity()) {
+        const yaw = a.pawn.GetEyeAngles().yaw * RAD, held = k => (a.pawn.IsInputPressed(k) ? 1 : 0), f = held(CSInputs.FORWARD) - held(CSInputs.BACK), s = held(CSInputs.LEFT) - held(CSInputs.RIGHT), size = Math.hypot(f, s) || 1;
+        const own = ((Math.cos(yaw) * f - Math.sin(yaw) * s) * d[0] + (Math.sin(yaw) * f + Math.cos(yaw) * s) * d[1]) / size * 250; more = own + speed / (1 - 5.2 * tickTime) - dot(v, d);
+    }
+    if (more) a.pawn.Teleport({ velocity: xyz(add(v, d.map(q => q * more))) });
+}
 function touch(e, a) {
     if (e.c === "trigger_hurt") { if (!a.person || !passes(e.k.filtername, a)) return; const next = e.hits.get(a) ?? 0; if (now < next) return; e.hits.set(a, now + .5); hurt(a, e.damage / 2 > 5000 ? 5000 : e.damage / 2); return; }
     if (e.c === "trigger_teleport") {
         if (!passes(e.k.filtername, a)) return; const to = named(e.target)[0]; if (!to) return;
         if (a.person) { if (a.pawn.IsAlive()) movePlayer(a, to.o, to.a); } else if (a.move) a.move(to.o); return;
     }
-    if (e.c === "trigger_push") { if (!passes(e.k.filtername, a) || !a.person) return; const w = matrix(e.k.pushdir.split(" ").map(Number)), d = [w[0], w[3], w[6]], v = arr(a.pawn.GetAbsVelocity()), along = dot(v, d), want = num(e.k.speed); if (along < want) a.pawn.Teleport({ velocity: xyz(add(v, d.map(q => q * (want - along)))) }); return; }
+    if (e.c === "trigger_push") { if (!passes(e.k.filtername, a) || !a.person) return; const w = matrix(e.k.pushdir.split(" ").map(Number)), d = [w[0], w[3], w[6]]; push(e, a, d, num(e.k.speed)); return; }
     if (e.c === "trigger_gravity") { if (passes(e.k.filtername, a)) a.pull = num(e.k.gravity, 1); return; }
     if (now < e.next || !passes(e.k.filtername, a)) return;
     fire(e, "ontrigger", a); if (e.c === "trigger_once") { e.exists = false; return; } const rest = num(e.k.wait) || .2; e.next = rest < 0 ? Infinity : now + rest;
