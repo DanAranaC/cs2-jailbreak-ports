@@ -1,6 +1,6 @@
 # jb_arcade
 
-**Status 2026-12-25:** all games ported, full build `final1` installed on PC joao-victor (light, vis, nav, radar). All automatic checks passed. João has to see it with light and try the last fixes, see "Play test 6". Not published: Thorgot has to be asked first
+**Status 2026-12-25:** all games ported, last full build is `final1`. Installed now: `light8` with rough light, for play test 7 (see there). Not published: Thorgot has to be asked first
 
 ## Original
 - Steam Workshop item 1484815067, version b6 (2020-05-02). The Workshop file is a **zip** with the real 114 MB .bsp inside. VBSP version 21.
@@ -271,7 +271,9 @@ João: the map and the radar work. Light is wrong in places (Colors, dropper, su
 - **Shadows of things that are not there.** The importer set `lightmapstatic` 1 on every `func_brush`, although the original says `vrad_brush_cast_shadows` 0. The three hidden ladders over the Colors squares took about 60% of the light there, `cell_climb` (the cell games) left sun shadows in the jail, and the easy, medium and hard ramps of the surf shaded it at the same time. Fixed in `fix_playtest8.py` (613 entities to 0).
 - **Rooms without a light box.** The importer copied the boxes of `env_cubemap`, with gaps: only 53% of the walls had one. The hall had none between y 64 and 240 = the dark square on the carpet (carpets are entities, entities take light from the boxes). Also the reason for black knives. `make_light_boxes.py` found 39 boxes, 94% covered; the rest is an outer floor nobody sees. The box in the Strafe Jump shaft covered only the middle quarter.
 - 13 parts that never change (carpets, arrows, signs, rocks) are world meshes now, so they use the lightmap.
-- New tool `shadow_owner.py "x y z;pitch yaw"` (numbers of `getpos`): which entity takes the light away in this view. 7 seconds. Checked on copies: the wrong shadows are gone. **Not built yet.**
+- New tool `shadow_owner.py "x y z;pitch yaw"` (numbers of `getpos`): which entity takes the light away in this view. 7 seconds. Checked on copies: the wrong shadows are gone.
 - **Tutorial:** opens with inspect (F), closes with E, inspect or leaving. The first time in a minigame a line says so for 3 seconds. The Colors pictures explain themselves only while the card is open. Checked in the simulated matches.
-- **Armory:** the Dual Berettas showed one gun and a black box (the holster). They and the Revolver get the pose `dropped`, like in Undertale. Not built yet.
-- [ ] After the light build: is Colors too bright now? Its lamps were made stronger (`room_light.json`) when the ladders still shaded it. Compare with `tools/original_light.py`.
+- **Armory:** the Dual Berettas showed one gun and a black box (the holster). They and the Revolver get the pose `dropped`, like in Undertale.
+- **Installed 2026-12-25 19:05: `C:/Joao/arcade_import/light8`**, a build with ROUGH light (512, quality 0; `bake_vis.sh light8 512 0 8`), 9 minutes, 1845 compiled, 0 failed, for the play test. The full build comes after João says it looks good. Map files before it: `before_playtest8`.
+- Measured on it: 178 light files, 0 bad. 119 of 126 rooms as bright as in `final1` (within 15%); Colors +23% (now 0.94 of the original), Long Jump cell x2, two surf rooms +50%. The low number of the yard is normal: the sun is stored apart. Surf bots: 0 stops on hard. The bot tests for games and secrets were not finished on this build (João: not needed).
+- [ ] João looks at: his 9 spots, Dual Berettas and Revolver on the wall, tutorial on inspect.
