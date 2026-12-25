@@ -63,9 +63,11 @@ const LOSER_PLACES = [[-2752, 2368, 2], [-2688, 2368, 81], [-2624, 2368, 161], [
 const simon = { on: false, order: [], losers: 0, booths: [], bars: 0, barsEnd: 0, stopped: 0 };
 const boothBox = b => [[BOOTH_X[b] - 63, 3525, 0], [BOOTH_X[b] + 63, 3651, 75]];
 const inBooth = b => players.filter(p => touches(p, boothBox(b), 0));
+const lampId = [];
 function lamp(b, color, time) {
     for (const c of COLORS) show(`lit_${c}_${b + 1}`, c === color);
-    sound(`${color}_${b + 1}`); at(time + .4, "simon", () => show(`lit_${color}_${b + 1}`, false));
+    const id = lampId[b] = (lampId[b] ?? 0) + 1;
+    sound(`${color}_${b + 1}`); at(time + .4, "simon", () => { if (lampId[b] === id) show(`lit_${color}_${b + 1}`, false); }); // a newer light in this booth stays on
 }
 function lampsOff() { for (let b = 1; b <= 4; b++) for (const c of COLORS) show(`lit_${c}_${b}`, false); }
 function bars(count) { if (count === simon.bars) return; simon.bars = count; for (let i = 1; i <= 11; i++) show(`bar_${i}`, i <= count); }
@@ -85,9 +87,9 @@ function simonRound(t) {
     simon.order.push(pick(COLORS)); const n = simon.order.length;
     simon.booths.forEach(b => Object.assign(b, { open: false, done: false, step: 0 }));
     simon.order.forEach((color, i) => at(t + i * .5, "simon", () => { for (let b = 0; b < 4; b++) if (simon.booths[b].in) lamp(b, color, t + i * .5); }));
-    const ask = t + n * .5, limit = n / 2 + 2.5; // all colors shown: the clock starts, the buttons work 0.6 s later
+    const ask = t + n * .5, limit = n / 2 + 2.5; // the clock starts 0.5 s after the last color, as in the original
     at(ask, "simon", () => { simon.barsEnd = ask + limit; });
-    at(ask + .6, "simon", () => simon.booths.forEach(b => b.open = b.in));
+    at(ask - .5, "simon", () => simon.booths.forEach(b => b.open = b.in)); // João: answer as soon as the last color shows (original: 1.1 s later)
     at(ask + limit, "simon", () => {
         simon.barsEnd = 0; bars(0); const slow = [0, 1, 2, 3].filter(b => simon.booths[b].in && !simon.booths[b].done), place = simon.losers;
         for (const b of slow) lose(b, place, "too slow");
@@ -198,7 +200,14 @@ function stopDodge(recall = true) {
     if (recall) for (const p of players) if (touches(p, TUNNEL, 0) || touches(p, SHAFT, 0)) send(p, "dodge");
     cancel("dodge"); dodge.on = false; dodge.way = ""; setTraps(false); setClimb(true); resetPlatform();
 }
-function piston(group, input) { for (const p of MAP.pistons) if (p.group === group) tell(p.name, input); if (input === "Close") sound("piston"); }
+function piston(group, input) { for (const p of MAP.pistons) if (p.group === group) tell(p.name, input); if (input === "Close") at(now + .28, "dodge", () => smash(group)); } // 296 units at 1000 per second: heard when it hits the floor
+const SMASH = ["metal door", "flood gate", "barrel", "chain gate", "metal box (the first one)"];
+function smash(group) {                                 // comes from the piston of this group that is nearest to a player
+    let best, near = Infinity;
+    for (const m of MAP.pistons) if (m.group === group) for (const p of players) { const o = p.GetAbsOrigin(), d = Math.hypot(o.x - (m.lo[0] + m.hi[0]) / 2, o.y - (m.lo[1] + m.hi[1]) / 2); if (d < near) { near = d; best = m; } }
+    if (best) for (const e of Entities.FindByName("snd_piston")) e.Teleport({ position: { x: (best.lo[0] + best.hi[0]) / 2, y: (best.lo[1] + best.hi[1]) / 2, z: best.lo[2] + 20 } });
+    sound("piston");
+}
 function fireLaser(i, t) {
     dodge.busy[i] = t + 2.01; show("warn_" + i);
     at(t + 1, "dodge", () => { dodge.beam[i] = true; show("warn_" + i, false); show("beam_" + i); sound("laser_" + i); });
@@ -323,6 +332,7 @@ Instance.OnPlayerChat(({ player, text }) => safely("chat", () => {
     const [word, value] = text.trim().toLowerCase().split(/\s+/), pawn = player?.GetPlayerPawn(), room = pawn && rooms.get(slotOf(pawn)); if (!pawn?.IsValid() || !word.startsWith("!")) return;
     now = Instance.GetGameTime(); wake();
     if (word === "!stop") { if (check) return endCheck(false); stopSimon("SIMON stopped"); stopColors(); stopDodge(); return; }
+    if (word === "!smash") { const n = Number(value); if (!SMASH[n - 1]) return say(`!smash 1 to ${SMASH.length}: ${SMASH.map((s, i) => `${i + 1} ${s}`).join(", ")}`); tell("snd_piston", "SetSoundEventName", "Games.piston" + n); sound("piston"); return say(`smash sound ${n}: ${SMASH[n - 1]}`); }
     if (check || !pawn.IsAlive()) return;
     if (HOME[word.slice(1)]) return send(pawn, word.slice(1));
     if (word === "!check") return startCheck(pawn);

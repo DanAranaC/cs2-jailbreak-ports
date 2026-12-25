@@ -8,7 +8,7 @@ function world(count = 1) {
     const TRACKS = { dodge_track1: [160, 228], laser_track1: 2036, laser_track3: "hide", laser_track6: -894.5, laser_track5: "hide" };
     const trains = { dodge_platform: { x: 160, y: 3384, z: 228, v: 0, dir: 1 }, color_laser_y: { x: -640, y: 2472, z: -16, v: 0 }, color_laser_x: { x: -468, y: 2300, z: -16, v: 0 } }, movers = { simon_door: { z: -41, a: 40, d: -81, to: 1, at: 1, s: 100 } };
     const M = JSON.parse(src.match(/const MAP = (\{.*?\});\s+\/\//)[1]); for (const p of M.pistons) movers[p.name] = { x: (p.lo[0] + p.hi[0]) / 2, y: (p.lo[1] + p.hi[1]) / 2, a: p.z, d: 296, to: 1, at: 1, s: 1000 };
-    const entity = name => ({ IsValid: () => true, GetAbsOrigin: () => { const t = trains[name], m = movers[name]; return t ? { x: t.x, y: t.y, z: t.z } : m ? { x: m.x ?? 0, y: m.y ?? 0, z: m.a + m.d * m.at } : { x: 0, y: 0, z: 0 }; },
+    const entity = name => ({ IsValid: () => true, Teleport: o => { w.speaker = { name, ...o.position }; }, GetAbsOrigin: () => { const t = trains[name], m = movers[name]; return t ? { x: t.x, y: t.y, z: t.z } : m ? { x: m.x ?? 0, y: m.y ?? 0, z: m.a + m.d * m.at } : { x: 0, y: 0, z: 0 }; },
         FireInput: o => { w.names.add(name); const t = trains[name], m = movers[name], i = o.input; if (w.broken[name]) return;
             if (i === "Enable" || i === "Disable") { w.on[name] = i === "Enable"; if (w.on[name]) w.shown.push([w.now, name]); } if (i === "StartSound") w.heard.push([w.now, name]); if (m) m.to = i === "Open" ? 1 : 0;
             if (t) { if (i === "StartForward") { t.dir = 1; t.v ||= 300; } if (i === "StartBackward") { t.dir = -1; t.v = 300; } if (i === "Stop") t.v = 0; if (i === "SetSpeedReal") t.v = o.value;
@@ -41,11 +41,16 @@ function press(p, b, c) { look(p, X[b] + (c === "red" || c === "yellow" ? 8 : -8
     w.tick(250, () => { if (w.said.some(s => /finished|stopped|over/.test(s))) return;
         for (const k of COLORS) { const on = !!w.on["lit_" + k + "_1"]; if (on && !prev[k] && !a.mine) { seen.push(k); last = w.now; } prev[k] = on; if (!on) a.mine = a.mine === k ? "" : a.mine; }
         const n = Object.entries(w.on).filter(([k, v]) => /^bar_/.test(k) && v).length; if (n && !raise.at(-1)?.open) raise.push({ open: true, at: w.now, count: n, list: [...seen] }); if (!n && raise.at(-1)?.open) { raise.at(-1).open = false; raise.at(-1).len = w.now - raise.at(-1).at; seen.length = 0; done = 0; }
-        const r = raise.at(-1); if (r?.open && w.now > r.at + .7 && done < r.list.length && Math.round(w.now * 64) % 8 === 0) { a.mine = r.list[done]; press(a, 0, r.list[done]); if (raise.length === 1 && !wrongAt) { wrongAt = w.now; press(b, 1, COLORS.find(x => x !== r.list[0])); } done++; } });
+        const r = raise.at(-1); if (r?.open && w.now > r.at + .1 && done < r.list.length && Math.round(w.now * 64) % 8 === 0) { a.mine = r.list[done]; press(a, 0, r.list[done]); if (raise.length === 1 && !wrongAt) { wrongAt = w.now; press(b, 1, COLORS.find(x => x !== r.list[0])); } done++; } });
     ok(`Simon: ${raise.length} rounds, colors shown ${raise.map(r => r.list.length).join()}`, raise.length === 15 && raise.every((r, i) => r.list.length === i + 1));
     ok("Simon: answer time is n/2 + 2.5 s: " + raise.map(r => r.len.toFixed(1)).join(), raise.every((r, i) => Math.abs(r.len - ((i + 1) / 2 + 2.5)) < .04));
     ok("Simon: messages " + w.said.join(" | "), /booth 2: wrong color in round 1, loser/.test(w.said[0]) && /booth 3: too slow in round 1, 3rd/.test(w.said[1]) && /finished: 1 player\(s\) got all 15/.test(w.said[2]) && w.said.length === 3);
     ok("Simon: losers stand on their steps, winner stays", b.p.x === -2752 && c.p.x === -2688 && a.p.x === X[0] && d.p.x === -1952); ok("Simon: doors open again", w.movers.simon_door.at === 1 && !COLORS.some(k => w.on["lit_" + k + "_1"]));
+}
+{ // answering at once: the whole sequence is pressed from the moment the last color shows
+    const w = world(1), p = w.players[0]; all.push(w); p.p = { x: X[0], y: 3570, z: 2 }; w.chat(p, "!round 4"); const list = []; w.tick(.05); let wait = 0;
+    w.tick(6, () => { list.length = 0; for (const [, n] of w.heard) { const m = n.match(/^snd_(\w+)_1$/); if (m) list.push(m[1]); } if (list.length >= 4 && wait < 4) { press(p, 0, list[wait]); wait++; } });
+    w.tick(1.2); ok(`Simon: answers right after the last color count (${list.length} notes: 4 shown + 4 pressed) ` + w.said.join(), wait === 4 && !w.said.length && list.slice(0, 4).join() === list.slice(4, 8).join());
 }
 // ---- 9 Colors: every order kills exactly the players on the wrong place
 {
@@ -73,7 +78,8 @@ function press(p, b, c) { look(p, X[b] + (c === "red" || c === "yellow" ? 8 : -8
         a.p.z = t.x > 1950 && out ? Math.max(t.z + 8, -304) : a.p.z; if (!out) a.p.z = t.z + 8; if (t.x > 500 && t.x < 1800) { const f = w.M.falls.filter(f => f[0][0] > a.p.x - 20 && f[0][0] < a.p.x + 40), free = [3150, 3300, 3384, 3420, 3480, 3600].find(y => f.every(q => y < q[0][1] - 17 || y > q[1][1] + 17)); if (free) a.p.y = free; }
         c.p.z = t.z + 8; for (let i = 1; i <= 6; i++) { if (w.on["beam_" + i] && !before[i]) beams++; if (w.on["warn_" + i]) warn++; before[i] = w.on["beam_" + i]; } });
     ok("Dodge: " + w.said.join(" | "), /finished in 1[12]\d s/.test(w.said.at(-1))); ok(`Dodge: lava fall kills (${b.hp}), lava under the climb kills (${c.hp}), the guard is fine (${d.hp})`, b.hp <= 0 && c.hp <= 0 && d.hp === 100);
-    ok(`Dodge: ${beams} laser shots with warnings, after the way back they are off`, beams > 10 && warn > beams * 50 && ![1, 2, 3, 4, 5, 6].some(i => w.on["beam_" + i])); ok("Dodge: climb is back for the next game", w.on.dodge_climb);
+    ok(`Dodge: ${beams} laser shots with warnings, after the way back they are off`, beams > 10 && warn > beams * 50 && ![1, 2, 3, 4, 5, 6].some(i => w.on["beam_" + i])); const hitsAt = w.heard.filter(h => h[1] === "snd_piston"); ok(`Dodge: ${hitsAt.length} smashes, one every 1.5 s, heard at a piston (${Math.round(w.speaker.x)}, ${w.speaker.y})`, hitsAt.length > 5 && Math.abs(hitsAt[1][0] - hitsAt[0][0] - 1.5) < .04 && w.speaker.z < -300);
+    w.chat(d, "!smash 3"); ok("Dodge: " + w.said.at(-1), /smash sound 3: barrel/.test(w.said.at(-1))); ok("Dodge: climb is back for the next game", w.on.dodge_climb);
     const v = world(1), p = v.players[0]; all.push(v); p.p = { x: 160, y: 3384, z: 236 }; v.tick(.1); v.chat(p, "!start"); v.ride.add(p); v.tick(10); const away = v.trains.dodge_platform.x; v.chat(p, "!stop"); v.ride.clear(); ok("Dodge: stop brings players and platform back", away > 300 && p.p.x === 160 && p.p.z === 240 && v.trains.dodge_platform.z === 228 && v.trains.dodge_platform.v === 0);
     p.p = { x: 4590, y: 3146, z: -350 }; p.keys.add("look"); v.tick(); ok("Dodge: secret health shot", p.items[0] === "weapon_healthshot");
     const u = world(1), q = u.players[0]; all.push(u); q.p = { x: 160, y: 3384, z: 236 }; u.tick(.1); u.chat(q, "!start"); u.tick(71); const m = u.M.pistons[4]; let struck = 0; q.p = { x: (m.lo[0] + m.hi[0]) / 2, y: (m.lo[1] + m.hi[1]) / 2, z: -335 }; u.tick(7, () => { if (q.hp <= 0) struck ||= u.now; }); ok("Dodge: a piston kills whoever is under it", struck > 0);

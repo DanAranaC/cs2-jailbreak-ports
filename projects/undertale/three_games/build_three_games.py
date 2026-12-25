@@ -1,6 +1,6 @@
 """Creates the map three_games in the addon jail_ramp_test: Simon, 9 Colors and the Dodge course of jb_undertale at their original coordinates.
     python build_three_games.py      then  templates\\BUILD_MAP.bat jail_ramp_test three_games good
-Also writes the script, colors and sounds of the map. Rewrites the .vmap: close it in Hammer first."""
+Also writes the script, colors and sounds of the map. Rewrites the .vmap: close it in Hammer first. With --script only the script, colors and sounds are written: no build needed."""
 import json, math, os, re, struct, sys, wave
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, "..", "..", "..", "tools")]
 from meshgen import *
@@ -101,7 +101,8 @@ def tone(path, hz, seconds=.42, rate=44100):
 NOTES = dict(green=164.81, red=220.0, blue=329.63, yellow=277.18)
 def base(name, volume, far): return f'\t"{name}" = \n\t{{\n\t\ttype = "csgo_mega"\n\t\tvolume = {volume}\n\t\tpitch = 1.0\n\t\tdistance_volume_mapping_curve = \n\t\t[\n\t\t\t[0.0, 1.0, 0.0, 0.0, 2.0, 3.0],\n\t\t\t[{far}.0, 0.0, 0.0, 0.0, 2.0, 3.0],\n\t\t]\n\t}}\n'
 def event(name, parent, sound): return f'\t"{name}" = \n\t{{\n\t\tbase = "{parent}"\n\t\tvsnd_files_track_01 = "sounds/{sound}.vsnd"\n\t}}\n'
-events = base("Games.near", .5, 400) + base("Games.far", .8, 3000) + event("Games.laser", "Games.far", "ambient/common/energy/zap1") + event("Games.piston", "Games.far", "physics/metal/metal_box_impact_hard1") + event("Games.button", "Games.near", "buttons/blip1")
+SMASH = ["doors/metal_door_full_close_01", "ambient/common/machines/floodgate_stop1", "physics/metal/metal_barrel_impact_hard1", "ambient/cbble/chain_gate_b_01", "physics/metal/metal_box_impact_hard1"]   # !smash 1 to 5
+events = base("Games.near", .5, 400) + base("Games.far", .8, 3000) + event("Games.laser", "Games.far", "ambient/common/energy/zap1") + base("Games.smash", 1.0, 2000) + event("Games.piston", "Games.smash", SMASH[0]) + "".join(event(f"Games.piston{i}", "Games.smash", s) for i, s in enumerate(SMASH, 1)) + event("Games.button", "Games.near", "buttons/blip1")
 for c in NOTES: events += event(f"Games.{c}.near", "Games.near", f"three_games/{c}") + event(f"Games.{c}.far", "Games.far", f"three_games/{c}")
 def speaker(name, ev, pos): b.point(dict(classname="point_soundevent", targetname="snd_" + name, soundName=ev, startOnSpawn=0, toLocalPlayer=0, stopOnNew=1), pos)
 for c in NOTES:
@@ -132,4 +133,5 @@ if __name__ == "__main__":
     js = open(os.path.join(HERE, "three_games.js"), encoding="utf8").read(); assert js.count("/*MAPDATA*/{}") == 1
     data = json.dumps(dict(hurt=hurt, pistons=pistons, falls=falls, beams=beams), separators=(",", ":"))
     with open(os.path.join(C, "scripts", MAP + ".js"), "w", encoding="utf8", newline="") as f: f.write(js.replace("/*MAPDATA*/{}", data))
+    if "--script" in sys.argv: print("only script, colors and sounds written, .vmap not touched"); sys.exit()
     print("bytes", b.finish(os.path.join(C, MAP + ".vmap")))
