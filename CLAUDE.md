@@ -69,7 +69,8 @@ python tools/compare.py MAP.vmf PREFAB_FOLDER           what did the importer lo
 python tools/check_io.py PREFAB_FOLDER                  connections and entities that CS2 can not run
 python tools/bsp_info.py MAP.bsp OUT_FOLDER             entities and packed files of the original
 python tools/light_report.py ENV.vmap CUBEMAPS.vmap     lamps too close to walls or without a volume (needs numpy)
-python -I tools/check_light.py ADDON                    after a lit build: broken numbers in the light? (pink screen)
+python tools/check_files.py ADDON MAP                   files the map uses but the addon does not have (pink screen)
+python -I tools/check_light.py ADDON                    after a lit build: broken numbers in the light?
 python tools/vpk.py ls FILE TEXT                        find sounds, check a compiled map
 python tools/selftest.py PREFAB_FOLDER                  after changing vmap.py
 bash sim/all.sh                                         all script tests side by side (under a minute)

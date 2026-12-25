@@ -74,7 +74,7 @@ Cause: a big flat box as `convex_single` in a `func_brush` with **nodraw on its 
 It happened when CS2 with the tools was opened on the same addon during the build. Probably both used the folder `_vrad3` (not proven). The last good .vpk stays. Build with the tools closed, or only from Hammer.
 
 ## Whole screen pink and black, normal with `mat_fullbright 1` (Undertale, 2026-12-25)
-- Seen: everything is pink, also hands and radar. With fullbright the textures are fine, so the light is broken, not the materials.
-- Found: one probe volume in a narrow passage (112 units wide, `voxel_size` 64) had all its points inside walls. Its light became NaN, also in the atlas shared by the whole map. The map also had no `light_environment`, while the good test maps have one.
-- Changed both in one build: finer voxels in narrow volumes (`voxel()` in `build_full.py`), and the sky and `light_environment` of the test maps with the sun almost off. So it is not known which one caused the pink picture, and the result still has to be seen in the game.
-- Check after every lit build: `python -I tools/check_light.py ADDON` (exit code 1 = broken light numbers).
+- Seen: the map starts okay, then everything turns pink, also hands and radar. With fullbright it looks normal.
+- Found: the `post_processing_volume` uses `postprocess/basic_linear_post.vpost`, and the addon did not have that file. It is part of `addon_template`, not of CS2 itself. The map fades to it in 1 second (`fadetime`). Fix: copy it from `addon_template` into the addon and compile it. **To be confirmed in the game.**
+- Check: `python tools/check_files.py ADDON MAP` lists every missing file. The build itself says "OK" even when one is missing.
+- Not the cause, but a real fault found on the way: a probe volume in a narrow passage (112 units wide, `voxel_size` 64) had all its points inside walls and its light became NaN. Fix: finer voxels in narrow volumes. Check after a lit build: `python -I tools/check_light.py ADDON`.

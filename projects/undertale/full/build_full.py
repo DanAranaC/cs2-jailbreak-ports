@@ -3,7 +3,7 @@
     python build_full.py --script   only script, sounds and small models: no build needed
 Every original entity keeps its number: the CS2 entity is called e<number>, frame n of a changing picture e<number>_f<n>.
 The logic itself is not in the map. It goes as data into undertale.js, which runs it like the old engine did."""
-import collections, fnmatch, json, math, os, pickle, re, sys
+import collections, fnmatch, json, math, os, pickle, re, shutil, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
 from meshgen import *
@@ -267,6 +267,8 @@ def rooms(lamps, S=32):
 if __name__ == "__main__":
     for i in range(len(KV)):
         if cl(i) == "ambient_generic": sound_event(i)
+    pp = os.path.join(OUT, "postprocess", "basic_linear_post.vpost"); os.makedirs(os.path.dirname(pp), exist_ok=True)      # the post_processing_volume needs it, without it the screen turns pink
+    if not os.path.exists(pp): shutil.copyfile(os.path.join(os.path.dirname(OUT), "addon_template", "postprocess", "basic_linear_post.vpost"), pp)
     os.makedirs(os.path.join(OUT, "maps", "scripts"), exist_ok=True); write_sounds(); write_fx(); data = json.dumps(script_data(), separators=(",", ":")); open(os.path.join(WORK, "script_data.json"), "w").write(data); print("script data", len(data) // 1024, "KB")
     js = os.path.join(HERE, "undertale.js")
     if os.path.exists(js):
