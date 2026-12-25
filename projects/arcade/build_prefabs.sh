@@ -3,3 +3,5 @@
 cd "$(dirname "$0")/../.."; export PYTHONIOENCODING=utf-8
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/cs2_windows.ps1 | grep -q "not running" || { echo "CS2 or Hammer is open: close it first"; exit 1; }
 for s in fix_playtest5 fix_lighting fix_playtest6; do echo "== $s"; python projects/arcade/$s.py | cut -c1-300 || exit 1; done
+P="/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_arcade/maps/prefabs/jb_arcade_b6"; mkdir -p /c/Joao/arcade_import/before_surf; cp "$P"/*.vmap /c/Joao/arcade_import/before_surf/ # the next two start from this
+for s in fix_surf fix_rounds; do echo "== $s"; python projects/arcade/$s.py | cut -c1-600 || exit 1; done

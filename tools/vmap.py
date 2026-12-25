@@ -23,7 +23,7 @@ Model returned by load():
 
 Only binary files work. The top-level map .vmap written by the importer is keyvalues2 TEXT: edit it in Hammer.
 """
-import argparse, collections, copy, os, struct, sys
+import argparse, collections, copy, os, re, struct, sys
 
 FMT = {2: "i", 3: "f", 4: "B", 7: "i", 8: "4B", 9: "2f", 10: "3f", 11: "4f", 12: "3f", 13: "4f", 14: "16f", 15: "Q", 16: "B"}
 
@@ -64,6 +64,12 @@ def load(path):
     if r.p != len(b): raise ValueError(f"{path}: {len(b) - r.p} bytes left over")
     return dict(head=head, pre=pre, S=S, E=E)
 
+
+def parts(path):
+    """Element lists of a map: the .vmap itself, or its prefabs when it is a text file that only places prefabs (the importer makes those)"""
+    text = open(path, "rb").read()
+    if b"encoding binary" in text[:80]: return [load(path)["E"]]
+    root = path.replace("\\", "/").rsplit("/maps/", 1)[0]; return [load(f"{root}/{p.decode()}")["E"] for p in re.findall(rb'"targetMapPath" "string" "([^"]+)"', text)]
 
 def dumps(m):
     S = list(m["S"]); ix = {}

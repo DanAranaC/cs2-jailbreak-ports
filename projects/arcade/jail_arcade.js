@@ -1357,6 +1357,7 @@ onInput("bee_lang", () => safely("bee language", () => { if (bee.running) return
 onInput("bee_typing", () => safely("bee typing", () => { bee.typing = !bee.typing; setSign("bee_typing", bee.typing ? 1 : 0); }));
 // Typing mode: maps can not read the letters of a real keyboard, only the chat. So a chat message from a booth becomes the answer of that booth.
 Instance.OnPlayerChat(({ player, text }) => safely("bee chat", () => {
+    const speaker = player?.GetPlayerPawn?.(); if (text.startsWith("!")) { if (isPlayer(speaker)) testCommand(speaker, text); return; }
     const pawn = player?.GetPlayerPawn?.(); if (!bee.typing || !bee.running || !isPlayer(pawn)) return; const i = boothOf(pawn); if (i < 0) return;
     const answer = plain(text).replace(bee.game === "spell" ? /[^a-z ]/g : /[^0-9]/g, "").trim().slice(0, LONGEST[bee.game]);
     if (!answer || BLOCKED.test(answer.replaceAll(" ", ""))) return; bee.input[i] = answer; beeDraw(i);
@@ -1474,6 +1475,44 @@ function updateHelp(pawns, now) {
 }
 function tip(slot, text) { if (hud.status.get(slot)) return; setStatus(slot, text); later(3, () => { if (hud.status.get(slot) === text) setStatus(slot); }); }
 
+// ---------------------------------------------------------------- test commands in the chat, like in Undertale. Only with DEBUG and while just one team has players (bots do not count)
+const PLACES = {                 // !go <name>: x, y, z of the feet, view direction
+    cells: [448, -32, -680, 180], cellbutton: [749, -40, -160, 90], hall: [2000, 0, -505, 0], armory: [1936, 1100, -160, 90], colors: [1424, 1632, -508, 180], colorsguard: [1230, 1980, -160, 180], rope: [4504, -300, -155, 90], ropeguard: [4500, -680, 192, 90],
+    blob: [2048, -2700, -510, 270], blobguard: [2048, -2470, -160, 270], tron: [1638, -1930, -510, 270], tapper: [4140, 1296, -157, 180], tapperguard: [4660, 1632, -150, 0], bee: [3860, 2304, -510, 0], beeguard: [3470, 1616, -160, 0], surf: [1177, 3488, -507, 180], surfguard: [1216, 2960, -160, 270],
+    deathrace: [1608, 2792, -507, 0], strafe: [1600, -1048, -507, 180], climb: [4224, -1120, -154, 0], climbguard: [4260, -860, 200, 90], dodge: [2432, 3500, -960, 270], dodgeguard: [2900, -1570, -170, 0], disco: [5160, 32, 200, 0], discoguard: [5500, 32, 300, 0], blackboard: [4204, 720, -157, 90],
+};
+const SECRET_PLACES = {          // !go <name> too, and the chat says what to do. All as Terrorist, except fidget
+    lunge: [1041, -1585, -145, 180, "touch the purple wall: Lisa's bomb falls to the floor"], flight: [3917, 1632, -204, 0, "take the bomb: you fly where you look, right click = on / off"], grab: [2087, 775, 5, 0, "take the bomb: right click grabs a close player"],
+    compass1: [1726, 725, -505, 90, "press E on this arcade cabinet, then !go compass2"], compass2: [3060, 725, -505, 90, "press E on the cabinet, then !go compass3"], compass3: [2980, 575, -505, 90, "press E on the cabinet, then !go compass4"], compass4: [2900, -665, -505, 270, "press E on the cabinet, then !go compass"],
+    compass: [2047, 30, -120, 0, "take the bomb and follow the arrow. Stand on the spot for 3 seconds: rocket jump gun"], poison: [5743, -876, -155, 0, "touch this wall, then !go poison2"], poison2: [4174, -719, 5, 90, "the Tec-9: left click poisons the nearest enemy"],
+    lightning: [1180, 3936, -505, 180, "press E on the tiny button, then !go lightning2 within 22 seconds"], lightning2: [1170, 2705, -328, 180, "stand on the wall lamp: Five-SeveN, left click"], glow: [2457, -817, -350, 90, "the P250 makes you glow"],
+    car: [1880, 32, -481, 0, "press E on the button near the floor, then !go car2"], car2: [-63, -230, -658, 0, "take the pistols: you drive"], fidget: [980, 40, 290, 180, "only as guard: press E on the wall"], blackboard2: [4204, 720, -157, 90, "press E on the blackboard and reach the $: teleport decoys"],
+    deagle: [4712, 2376, -150, 0, "drop a Deagle here: decoys that push"], parachute: [1864, 1088, -110, 0, "press E, then hold E while falling"], parachute2: [3096, 2624, -500, 0, "press E"], exojump: [1864, 982, -100, 0, "press E, then crouch and jump"], exojump2: [3618, -575, -500, 0, "press E"], helmet: [4709, -817, 620, 0, "press E"],
+    ropegun: [4719, 776, 86, 0, "Deagle"], tappergun: [4017, 960, 110, 0, "CZ75"], climbgun: [3729, -2016, 180, 0, "then !go climbgun2: Glock"], climbgun2: [4192, -2800, -185, 270, "Glock"], gift: [5736, -1376, -185, 0, "press E on the wall, then !go gift2 within 15 seconds"], gift2: [4192, -2825, -185, 270, "press E: Deagle"],
+    colorsgun: [1169, 1982, 10, 180, "touch the wall, then !go colorsgun2"], colorsgun2: [1200, 1078, -505, 180, "press E: P2000"], decathlon: [2208, 4461, -370, 90, "press E on the tiny button: Tec-9"], darude: [5343, 770, 262, 90, "press the letters D A R U D E"], creator: [1938, 32, -505, 180, "press E: flashbang of the map maker"],
+    mac: [2048, -2536, 50, 270, "touch this, then !go mac2"], mac2: [2048, -3815, -150, 270, "MAC-10"],
+};
+const chat = (text) => { Console.Log(`${TAG}: ${text}`); Console.ServerCommand("say " + text); };
+function testAllowed() { const teams = new Set(); for (const c of Instance.GetAllPlayerControllers()) { if (c?.IsValid() && !c.IsBot() && c.GetTeamNumber() > 1) teams.add(c.GetTeamNumber()); } return DEBUG && teams.size < 2; }
+function pressButton(name, pawn) { const list = Entities.FindByName(name).filter((e) => e.IsValid() && e.GetClassName() === "func_button"); for (const b of list) b.FireInput({ input: "Press", activator: pawn, caller: pawn }); return list.length; }
+function checkMap() { // does everything exist that the script switches on and off?
+    const missing = []; for (const [sign, { frames }] of Object.entries(SIGNS)) for (let i = 0; i < frames; i++) if (!(i === 0 && sign.startsWith("colors_commands")) && !Entities.FindByName(`${sign}__f${i}`).length) missing.push(`${sign}__f${i}`);
+    for (const n of ["arcade_hud", "rope", "by_platform", "surf_easybrush", "surf_mediumbrush", "surf_hardbrush", "surf_ramp_hulls", "entryhall_tp_surf", "entryhall_tp_climb", "cell_lasers_beams", ...["disc", "face", "tile", "parachute", "exojump", "helmet", "swirl"].map((k) => `piece_${k}_maker`)]) if (!Entities.FindByName(n).length) missing.push(n);
+    chat(`CHECK: ${missing.length} things missing, ${reported.size} script problems`); if (missing.length) Console.Log(`${TAG}: missing: ${missing.join(", ")}`); for (const r of reported) Console.Log(`${TAG}: had a problem in: ${r}`); return missing;
+}
+function goTo(pawn, name) { const to = PLACES[name] ?? SECRET_PLACES[name]; if (!to) return false; pawn.Teleport({ position: point(to), angles: { pitch: 0, yaw: to[3], roll: 0 }, velocity: STILL }); return true; }
+function testCommand(pawn, line) {
+    const [word, a, b, ...rest] = line.trim().split(/\s+/); if (!["!go", "!open", "!press", "!fire", "!where", "!check"].includes(word.toLowerCase()) || !testAllowed()) return; const o = pawn.GetAbsOrigin();
+    switch (word.toLowerCase()) {
+        case "!check": checkMap(); break;
+        case "!go": if (!a || !goTo(pawn, a.toLowerCase())) { chat("!go " + Object.keys(PLACES).join(" ")); chat("secrets: !go " + Object.keys(SECRET_PLACES).join(" ")); } else if (SECRET_PLACES[a.toLowerCase()]) chat(SECRET_PLACES[a.toLowerCase()][4]); break;
+        case "!open": pressButton("cells", pawn); break;
+        case "!press": if (!a || !pressButton(a, pawn)) chat(`no button ${a ?? ""}`); break;
+        case "!fire": if (a && b) for (const e of Entities.FindByName(a)) e.FireInput({ input: b, value: rest.join(" ") || undefined, activator: pawn }); break;
+        case "!where": chat(`${Math.round(o.x)} ${Math.round(o.y)} ${Math.round(o.z)}, view ${Math.round(pawn.GetEyeAngles().yaw)}, team ${pawn.GetTeamNumber()}`);
+    }
+}
+
 // ---------------------------------------------------------------- button test: what does E hit?
 function logUse(pawns) {
     if (!DEBUG) return;
@@ -1498,6 +1537,7 @@ function resetRound() {
     safely("disco reset", () => playSong(0)); safely("tapper reset", tapperNewRound); safely("rogue reset", rogueNewRound); safely("follower reset", resetFollower);
     for (const [what, reset] of [["doors", resetDoors], ["escalators", resetEscalators], ["powers", resetPowers], ["cells", resetCells], ["secrets", resetSecrets], ["pieces", resetPieces], ["blob", resetBlob], ["tron", resetTron], ["bee", resetBee], ["surf times", resetSurfTimes], ["hud", resetHud]]) safely(what + " reset", reset);
     later(1, refreshSigns); later(3, refreshSigns); // in case the map puts its brushes back after the script
+    tell("round_start", "CancelPending"); later(0.2, () => tell("round_start", "Trigger")); // gates, cells after 45 s, grenade, drone gun: see fix_rounds.py
     settings.clock = true;
 }
 function wake() { Instance.SetNextThink(Instance.GetGameTime()); }

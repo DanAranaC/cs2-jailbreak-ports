@@ -13,3 +13,5 @@ work/*/source/
 *.mp3
 *.wav
 .claude/settings.local.json
+projects/arcade/tests/engine_surf_now.js
+projects/arcade/tests/engine_games_now.js

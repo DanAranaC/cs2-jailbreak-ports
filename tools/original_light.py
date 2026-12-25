@@ -15,7 +15,8 @@ def original(bsp):
         o, l = struct.unpack_from("<ii", d, 8 + 16 * i); b = d[o:o + l]
         if b[:4] != b"LZMA": return b
         a, c = struct.unpack_from("<II", b, 4); return lzma.decompress(b[12:17] + struct.pack("<Q", a) + b[17:17 + c], format=lzma.FORMAT_ALONE)
-    L = np.frombuffer(lump(8), np.uint8); F = lump(7); TI = lump(6); planes = np.frombuffer(lump(1), "<f4").reshape(-1, 5); V = np.frombuffer(lump(3), "<f4").reshape(-1, 3); ed = np.frombuffer(lump(12), "<u2").reshape(-1, 2); se = np.frombuffer(lump(13), "<i4"); out = []
+    hdr = not len(lump(8)); L = np.frombuffer(lump(53 if hdr else 8), np.uint8); F = lump(58 if hdr else 7);  # some maps only have HDR light
+    TI = lump(6); planes = np.frombuffer(lump(1), "<f4").reshape(-1, 5); V = np.frombuffer(lump(3), "<f4").reshape(-1, 3); ed = np.frombuffer(lump(12), "<u2").reshape(-1, 2); se = np.frombuffer(lump(13), "<i4"); out = []
     for i in range(struct.unpack_from("<i", lump(14), 44)[0]):
         pn, _, _, fe, _, ti, disp = struct.unpack_from("<HBBihhh", F, i * 56); lo = struct.unpack_from("<i", F, i * 56 + 20)[0]; mx, my, sx, sy = struct.unpack_from("<4i", F, i * 56 + 28)
         if lo < 0 or disp >= 0: continue
@@ -28,12 +29,14 @@ def original(bsp):
 def grids(addon, name):
     """the probe volumes in map order: box, voxel size, light[block, x, y, z] with blocks +x +y +z -x -y -z"""
     A = os.path.join(CS2, "game", "csgo_addons", addon, "_vrad3"); t = os.path.getmtime(os.path.join(A, "lpv_atlas_ambientcube.exr")); files = [f for f in sorted(glob.glob(A + "/lpv_[0-9]*_ambientcube.exr")) if os.path.getmtime(f) > t - 900]
-    E = vmap.load(os.path.join(CS2, "content", "csgo_addons", addon, "maps", name + ".vmap"))["E"]; boxes = []
-    for x in E:
+    boxes = []
+    for E, x in ((E, x) for E in vmap.parts(os.path.join(CS2, "content", "csgo_addons", addon, "maps", name + ".vmap")) for x in E):
         if x["t"] == "CMapEntity" and vmap.cls(E, x) == "env_combined_light_probe_volume": o = np.array(vmap.origin(x)); boxes.append((o + [float(q) for q in vmap.getp(E, x, "box_mins").split()], o + [float(q) for q in vmap.getp(E, x, "box_maxs").split()], float(vmap.getp(E, x, "voxel_size"))))
     assert len(files) == len(boxes), "the light files do not belong to this map"
     for (lo, hi, v), f in zip(boxes, files):
-        im = read(f); a = np.stack([im[c] for c in "RGB"], -1); n = np.maximum(np.ceil((hi - lo) / v), 2).astype(int); assert a.shape[:2] == (7 * n[1], n[0] * n[2]), "unknown grid"; yield lo, hi, v, n, a.reshape(7, n[1], n[2], n[0], 3).transpose(0, 3, 1, 2, 4) @ Y
+        im = read(f); a = np.stack([im[c] for c in "RGB"], -1); n = np.maximum(np.ceil((hi - lo) / v), 2).astype(int); known = a.shape[:2] == (7 * n[1], n[0] * n[2])
+        if not known: print("skipped a very big volume (its grid was made coarser)", lo.round().tolist(), hi.round().tolist()); continue
+        yield lo, hi, v, n, a.reshape(7, n[1], n[2], n[0], 3).transpose(0, 3, 1, 2, 4) @ Y
 
 def measure(P, N, G):
     """light of the build at points P that look into direction N, and the volume each point is in (-1 = none)"""

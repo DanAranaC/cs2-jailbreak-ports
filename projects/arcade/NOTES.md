@@ -242,3 +242,14 @@ Map: `projects/arcade/fix_playtest6.py`, runs after `fix_playtest5.py` and `fix_
 - **13, 14, 15:** real models, still words, one player per round. **19 and MAC-10:** turning swirl of 8 bands (`env_spritetrail` does not exist), ends when the weapon is taken.
 - Measured with bots: poison 15, lightning 20 for the first target, grab holds the target 64 units in front, parachute disappears when taken. **Not seen by anybody yet:** how Lisa, the swirl, the disc, the models and words look.
 - **Installed 2026-12-25 12:45:** `C:/Joao/arcade_import/bake_nav`, light + vis + nav, 65 minutes, 1824 compiled, 0 failed. Light, light probes, vis and collision are byte for byte the same as in `bake_vis` (the edits were entities only). Secrets tested on this build with bots. Spare without nav: `bake_vis`.
+
+## Surf like Undertale, round start, self-testing (2026-12-25). NOT INSTALLED YET: needs a full build
+Files are now in `projects/arcade/` (`data/`, `tests/`, `history/` = one-time scripts). `work/arcade/` only holds the original.
+- **Surf (`fix_surf.py`, `surf.py`):** the importer had merged the curves into big meshes. Now every original piece is an own convex hull. Bots slide over every joint in the real engine (1722 launches that start free): dead stops before 7 / 8 / 11 (easy / medium / hard), now 0 / 0 / 0. Left: hits on 90 degree corners at 1500 speed.
+- **Round start (`fix_rounds.py`):** in the test server the `logic_auto` removed itself and `OnMultiNewRound` never came: surf and strafe jump gates stayed closed, the cells button locked, cells never opened after 45 s. Now the relay `round_start`, triggered by `resetRound()`.
+- **Test commands** (chat, only with `DEBUG` and one team of humans): `!go NAME`, `!open`, `!press BUTTON`, `!fire`, `!where`, `!check`. `!go` alone lists the names.
+- **Real engine tests with bots:** `python projects/arcade/tests/engine_games.py`, then `bash projects/arcade/tests/engine_test.sh projects/arcade/tests/engine_games_now.js 110`. Surf: `python projects/arcade/surf.py test`, then the same with `engine_surf_now.js 85`. `tests/use_map.sh FOLDER` picks the build.
+- `quick_build.sh FOLDER`: test build without light, 90 s. `build_all.sh FOLDER quick|full`: prefabs, build, all checks. `install.sh FOLDER`: puts a full build into the game. **build_all.sh and install.sh were written but never run yet.**
+- Light of the installed build against the original (`tools/original_light.py`): mean 0.95, original 0.98. Darkest compared to the original: cell games at 706 1360 -626 (0.16) and -26 -32 -539 (0.23).
+
+**Next:** 1. check the result of the games test on build `rounds1`. 2. `bash projects/arcade/build_all.sh final1 full` (about 75 minutes, in the background, CS2 closed). 3. `install.sh final1`. 4. simulated test for the chat commands. 5. docs 2/5/7/8, CLAUDE.md, README.
