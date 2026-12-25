@@ -252,4 +252,4 @@ Files are now in `projects/arcade/` (`data/`, `tests/`, `history/` = one-time sc
 - `quick_build.sh FOLDER`: test build without light, 90 s. `build_all.sh FOLDER quick|full`: prefabs, build, all checks. `install.sh FOLDER`: puts a full build into the game. **build_all.sh and install.sh were written but never run yet.**
 - Light of the installed build against the original (`tools/original_light.py`): mean 0.95, original 0.98. Darkest compared to the original: cell games at 706 1360 -626 (0.16) and -26 -32 -539 (0.23).
 
-**Next:** 1. check the result of the games test on build `rounds1`. 2. `bash projects/arcade/build_all.sh final1 full` (about 75 minutes, in the background, CS2 closed). 3. `install.sh final1`. 4. simulated test for the chat commands. 5. docs 2/5/7/8, CLAUDE.md, README.
+**Next:** 1. (done: games test on build `rounds1`, 46 ok, 0 failed) 2. `bash projects/arcade/build_all.sh final1 full` (about 75 minutes, in the background, CS2 closed). 3. `install.sh final1`. 4. simulated test for the chat commands. 5. docs 2/5/7/8, CLAUDE.md, README.
