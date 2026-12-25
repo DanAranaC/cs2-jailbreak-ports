@@ -3,7 +3,7 @@
     python build_full.py --script   only script, sounds and small models: no build needed
 Every original entity keeps its number: the CS2 entity is called e<number>, frame n of a changing picture e<number>_f<n>.
 The logic itself is not in the map. It goes as data into undertale.js, which runs it like the old engine did."""
-import collections, fnmatch, json, math, os, pickle, re, shutil, sys
+import glob, collections, fnmatch, json, math, os, pickle, re, shutil, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "..", "tools"))
 from meshgen import *
@@ -76,7 +76,10 @@ def model_of(i): s = os.path.splitext(KV[i]["model"].replace("\\", "/").split("/
 EVENTS = {}
 def sound_event(i):
     k = KV[i]; key = (k["message"].replace("\\", "/").lstrip("*#)").lower(), min(6000, int(float(k.get("radius", 1250)))), int(float(k.get("health", 10)))); return EVENTS.setdefault(key, f"UT.{len(EVENTS)}_" + re.sub(r"\W", "_", os.path.splitext(key[0])[0].split("/")[-1]))
-FXS = dict(click=("buttons/blip1", 600, .5), breaks=("physics/wood/wood_plank_break1", 1500, .8), glass=("physics/glass/glass_sheet_break1", 1500, .8), door=("doors/door_wood_full_open_01", 900, .7), gate=("doors/metal_door_move_01", 1500, .7), smash=("doors/metal_door_full_close_01", 2000, 1.0), zap=("ambient/common/energy/spark5", 1200, .7), rock=("doors/door_metal_gate_move1", 2000, .8))
+FXS = dict(click=("buttons/blip1", 600, .5), breaks=("physics/wood/wood_plank_break1", 1500, .8), glass=("physics/glass/glass_sheet_break1", 1500, .8), door=("doors/door_wood_full_open_01", 900, .7), gate=("doors/metal_door_move_01", 1500, .7), smash=("doors/metal_door_full_close_01", 2000, 1.0), zap=("ambient/common/energy/spark5", 1200, .7), rock=("doors/door_metal_gate_move1", 2000, .8),
+    win=("ui/armsrace_level_up_e", 1200, .8), record=("ui/xp_levelup", 1500, .8), lose=("ui/armsrace_level_down", 900, .8), wrong=("ui/weapon_cant_buy", 900, .8), beep=("ui/counter_beep", 1200, .9), go=("ui/counter_beep_done", 1500, 1.0), tick=("ui/beep07", 900, .6), coin=("ui/item_store_add_to_cart", 900, .7), power=("ui/xp_star_spend", 1200, .7),
+    boing=("player/footsteps/jump_launch_01", 1200, 1.0), party=("ui/chickens/photobooth_fx_confetti_01", 1500, .7), whoosh=("ui/armsrace_knife_reached_swish", 1200, .7), heal=("items/healthshot_success_01", 900, .7))
+SIGNS = [s for f in sorted(glob.glob(os.path.join(HERE, "extras", "*.signs.json"))) for s in json.load(open(f, encoding="utf8"))]     # dict(id, at: middle on the wall, face: 0 90 180 270, lines, px, name)
 def write_sounds():
     ev = lambda n, f, far, vol: f'\t"{n}" = \n\t{{\n\t\ttype = "csgo_mega"\n\t\tvolume = {vol}\n\t\tpitch = 1.0\n\t\tdistance_volume_mapping_curve = \n\t\t[\n\t\t\t[0.0, 1.0, 0.0, 0.0, 2.0, 3.0],\n\t\t\t[{far}.0, 0.0, 0.0, 0.0, 2.0, 3.0],\n\t\t]\n\t\tvsnd_files_track_01 = "sounds/{f}.vsnd"\n\t}}\n'
     t = "".join(ev(n, os.path.splitext(f)[0], max(300, far), round(.08 * max(4, vol), 2)) for (f, far, vol), n in EVENTS.items()) + "".join(ev("UTfx." + n, *v) for n, v in FXS.items())
@@ -215,6 +218,14 @@ def build():
     for j in range(INKS): b.point(dict(classname="prop_dynamic", targetname=f"ink_piece{j}", model=f"models/undertale/ink{j}.vmdl", solid=0, StartDisabled=0, rendercolor="255 255 255", renderamt=255), (-3900, 1000, 300)); b.point(dict(classname="point_template", targetname=f"make_ink{j}", Template01=f"ink_piece{j}", spawnflags=2), (-3900, 1000, 300))
     b.point(dict(classname="custom_hud_layout", targetname="draw_hud", layout="panorama/layout/custom_game/draw.vxml", observable=0), (1064, 4200, 300))
     k = b.text(" ", (1064, 4091, 520), (0, 180, 90), .3); setp(E, E[k], "targetname", "draw_clue")
+    for j, (px, color) in enumerate(((.12, "255 255 255 255"), (.3, "255 255 255 255"), (.6, "255 216 58 255"))):     # K.text of extras/kit.js
+        o = (-3900, 1040, 300); k = b.text(" ", o, (0, 180, 90), px, color); setp(E, E[k], "targetname", f"text_piece{j}"); b.point(dict(classname="point_template", targetname=f"make_text{j}", Template01=f"text_piece{j}", spawnflags=2), o)
+    for j in range(4): b.point(dict(classname="info_particle_system", targetname=f"fx_party{j}", effect_name="particles/pet_photo/confetti/photo_confetti.vpcf", start_active=0), (-3900, 1040, 330))
+    for s in SIGNS:
+        px, (x, y, z), f = s.get("px", .1), s["at"], s["face"]; w, h = max(map(len, s["lines"])) * 38 * px + 90 * px, (len(s["lines"]) * 72 + 60) * px; u = {0: (1, 0), 90: (0, 1), 180: (-1, 0), 270: (0, -1)}[f]; at = lambda d, side, up: (x + u[0] * d - u[1] * side, y + u[1] * d + u[0] * side, z + up)
+        for grow, d, mat in ((2, .5, FX + "dot6.vmat"), (0, .8, FX + "dot9.vmat")):     # a white frame and a dark plate behind the text, like the boxes in Undertale
+            q = at(.1, -w / 2 - grow, -h / 2 - grow), at(d, w / 2 + grow, h / 2 + grow); lo, hi = tuple(map(min, *q)), tuple(map(max, *q)); b.link(b.mesh(box(lo, hi), [mat], "none"))
+        k = b.text("\n".join(s["lines"]), at(1.3, 0, 0), (0, f + 90, 90), px); setp(E, E[k], "targetname", "sign_" + s["id"]); n["sign"] += 1
     for m, o in [("pillar3", (-713.75, 789.25, 143.25)), ("pillar4", (-479.25, 737.25, 51.25)), ("pillar2", (-321, 557, 79)), ("pillar2", (-2553.15, 4236.22, 79))] + [("pillar", (x, y, 256.25)) for x, y in ((-448, 640), (-1760, 1408), (-2688, 3808), (-3456, 3808), (-3600, 3104), (320, 480))]: b.point(dict(classname="prop_static", model=f"models/undertale/{m}.vmdl", solid=6, rendercolor="255 255 255", renderamt=255, skin="default"), o)
     for s in FXS:
         for j in range(3): b.point(dict(classname="point_soundevent", targetname=f"fx_{s}{j}", soundName="UTfx." + s, startOnSpawn=0, toLocalPlayer=0, stopOnNew=1), (-2160, 1040, 64 + j))
@@ -259,6 +270,11 @@ def display(i):
     if rifle: return (x, y + s * (z0 + z1) / 2, min(52, 81.5 - s * (x1 - x0) / 2) - s * (x0 + x1) / 2), (-90, 90, 0), s
     return (x, y - s * (x0 + x1) / 2, 66 - s * (z0 + z1) / 2), (0, 90, 0), s
 
+def with_extras(t):
+    """puts extras/*.js into the script: kit.js first, every other file in a block of its own. sim_world.mjs does the same"""
+    d = os.path.join(HERE, "extras"); fs = sorted(f for f in os.listdir(d) if f.endswith(".js") and f != "kit.js"); read = lambda f: open(os.path.join(d, f), encoding="utf8").read(); assert t.count("/*EXTRAS*/") == 1
+    return t.replace("/*EXTRAS*/", "\n".join([read("kit.js")] + [f"{{ // ---- extras/{f}\n{read(f)}\n}}" for f in fs]))
+
 # ---------------------------------------------------------------- light
 WALLS = rooms.planes(OF[0]); BOX = (-4128, -2624, -12352), (4672, 8000, 2112)
 def flat_sign(i):
@@ -275,5 +291,5 @@ if __name__ == "__main__":
     os.makedirs(os.path.join(OUT, "maps", "scripts"), exist_ok=True); write_sounds(); write_fx(); data = json.dumps(script_data(), separators=(",", ":")); open(os.path.join(WORK, "script_data.json"), "w").write(data); print("script data", len(data) // 1024, "KB")
     js = os.path.join(HERE, "undertale.js")
     if os.path.exists(js):
-        t = open(js, encoding="utf8").read(); assert t.count("/*MAPDATA*/{}") == 1; open(os.path.join(OUT, "maps", "scripts", MAP + ".js"), "w", encoding="utf8", newline="").write(t.replace("/*MAPDATA*/{}", data))
+        t = open(js, encoding="utf8").read(); t = with_extras(t); assert t.count("/*MAPDATA*/{}") == 1; open(os.path.join(OUT, "maps", "scripts", MAP + ".js"), "w", encoding="utf8", newline="").write(t.replace("/*MAPDATA*/{}", data))
     if not SCRIPT_ONLY: build()

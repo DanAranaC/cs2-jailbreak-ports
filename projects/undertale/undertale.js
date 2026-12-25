@@ -1,7 +1,7 @@
 // jb_undertale (original map and all of its logic by thorgot) for CS2.
 // The map file only holds things that can be seen or touched, named e<number>. The original entities are in DATA, and this script runs them
 // the way the old engine did: every tick it does the events whose time has come, then buttons, triggers, trains and moving pieces.
-import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CSMoveType, CSGrenadeType, CSWeaponType } from "cs_script/point_script";
+import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CSMoveType, CSGrenadeType, CSWeaponType, CSGearSlot, CustomCameraMode } from "cs_script/point_script";
 
 const DATA = /*MAPDATA*/{};      // filled in by build_full.py
 const SETTINGS = {
@@ -64,6 +64,16 @@ const turned = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] +
 const flipped = m => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
 function anglesOf(m) { const flat = Math.hypot(m[0], m[3]); return { pitch: Math.atan2(-m[6], flat) / RAD, yaw: (flat > .001 ? Math.atan2(m[3], m[0]) : Math.atan2(-m[1], m[4])) / RAD, roll: flat > .001 ? Math.atan2(m[7], m[8]) / RAD : 0 }; }
 
+// ---------------------------------------------------------------- doors for the files in extras/: they can listen to everything and change the original logic
+const hooks = {};
+function on(event, action) { (hooks[event] ??= []).push(action); }                                  // tick reset round hurt damage death jump land bullet shot knife grenade pickup use chat ping win
+function emit(event, ...a) { for (const f of hooks[event] ?? []) { const answer = safely(`extra ${event}`, () => f(...a)); if (answer !== undefined) return answer; } }     // the first answer counts
+const listen = (kind, pattern, what, action) => { const list = named(pattern); if (!list.length) throw Error(`nothing in the map is called ${pattern}`); for (const e of list) (e[kind] ??= []).push([what, action]); };
+const before = (pattern, input, action) => listen("inHooks", pattern, input, action);               // before an input arrives: action(e, param, activator, caller), true = swallow it
+const output = (pattern, event, action) => listen("outHooks", pattern, event, action);              // when an output fires (names in small letters): action(e, activator, value), true = its connections do not run
+const pressed = (pattern, action) => listen("pressHooks", pattern, "*", action);                    // somebody presses a button that is free: action(e, person), true = the original does nothing
+const asked = (list, what, ...a) => { let stop = false; for (const [w, f] of list) if ((w === "*" || w === what) && safely(`extra ${what} ${a[0].name}`, () => f(...a)) === true) stop = true; return stop; };
+
 // ---------------------------------------------------------------- the original entities
 const ENTS = [], BY_NAME = new Map(), BY_CLASS = new Map(), wildcards = new Map();
 for (const [id, d] of Object.entries(DATA.ents ?? {})) {
@@ -115,8 +125,9 @@ function post(time, target, input, param, activator, caller) {
     events.splice(i, 0, ev);
 }
 function later(delay, action, name = "later") { post(now + delay, undefined, name, action); }
-function fire(e, output, activator, value) {
-    for (const o of e.outs.get(output) ?? []) {
+function fire(e, event, activator, value) {
+    if (e.outHooks && asked(e.outHooks, event, e, activator, value)) return;
+    for (const o of e.outs.get(event) ?? []) {
         if (o.left === 0) continue;
         if (o.left > 0) o.left--;
         post(now + o.delay, o.target, o.input, o.param !== "" ? o.param : value, activator, e);
@@ -193,6 +204,7 @@ function passFilter(f, actor, damage) {
 const SILENT = new Set(["turnon", "turnoff", "lighton", "lightoff"]);
 function tell(e, input, param, activator, caller) {
     if (!e.exists && !(input === "forcespawn")) return;
+    if (e.inHooks && asked(e.inHooks, input, e, param, activator, caller)) return;
     if (input === "kill") return remove(e);
     if (input === "addoutput") { const [key, ...rest] = text(param).split(" "); if (key === "targetname") Console.Log(`undertale: rename of ${e.name} to ${rest.join(" ")} not done`); return; }
     const run = CLASSES[e.c] ?? (e.c.startsWith("trigger_") ? trigger : e.c.startsWith("filter_") ? filter : e.c.startsWith("weapon_") ? () => { } : undefined);
@@ -303,6 +315,7 @@ function button(e, input, param, activator) {
 }
 function press(e, activator) {
     if (!e.exists || e.locked || now < e.ready) return false;
+    if (e.pressHooks && asked(e.pressHooks, "*", e, activator)) { e.ready = now + .3; return true; }
     const b = e.d.b[0], d = (e.k.movedir ?? "0 0 0").split(" ").map(Number), v = matrix([d[0], d[1], 0]), size = Math.abs(v[0]) * (b[3] - b[0]) + Math.abs(v[3]) * (b[4] - b[1]) + Math.abs(v[6]) * (b[5] - b[2]);
     const travel = e.flags & 1 ? 0 : Math.max(0, (size - num(e.k.lip)) / Math.max(1, num(e.k.speed, 5))), rest = num(e.k.wait);
     fire(e, "onpressed", activator); e.ready = rest < 0 ? Infinity : now + travel * 2 + rest;
@@ -474,6 +487,7 @@ function screens() {
     }
 }
 Instance.OnCustomHudClicked?.(({ player, buttonId }) => safely("menu", () => {
+    if (buttonId.startsWith("kit_")) { const q = people.get(player.GetPlayerSlot()); now = Instance.GetGameTime(); wake(); if (q) kitClick(q, buttonId); return; }
     const p = people.get(player.GetPlayerSlot()), c = canvas.find(q => q.artist === p); if (!p?.menu || !c) return; now = Instance.GetGameTime(); wake(); const [, what, n] = buttonId.match(/^([a-z]+)(\d*)$/) ?? [];
     if (what === "word") return p.menu === "words" && pickWord(Number(n)); if (p.menu !== "menu") return;
     if (what === "col") { c.color = Number(n); c.rubber = false; onWall(c); openMenu(p); } else if (what === "size") { c.size = Number(n); onWall(c); openMenu(p); } else if (what === "eraser") { c.rubber = true; onWall(c); openMenu(p); }
@@ -761,6 +775,7 @@ function reset() {
     later(1, refresh, "pictures"); later(3, refresh, "pictures"); // the engine draws some changes of the first moment not at all
     later(.5, rules, "rules");
     for (const e of classes("logic_auto")) fire(e, "onmultinewround");
+    emit("reset");
 }
 let solo = false;
 function rules() {               // alone in the server: no end of the round and a new life after death, so everything can be tested
@@ -776,10 +791,10 @@ function think() {
     safely("players", readPlayers); safely("grenades", runNades); safely("balls", runBalls);
     for (const e of TIMERS) if (e.on && e.exists && now >= e.next) { e.next = now + wait(e); fire(e, "ontimer"); }
     safely("events", runEvents);
-    for (const p of people.values()) if (p.alive && p.pawn.WasInputJustPressed(CSInputs.USE)) safely("use", () => use(p));
+    for (const p of people.values()) if (p.alive && p.pawn.WasInputJustPressed(CSInputs.USE)) safely("use", () => { if (!p.kit?.tour && emit("use", p) !== true) use(p); });
     for (const p of people.values()) if (p.alive && p.pawn.WasInputJustPressed(CSInputs.LOOK_AT_WEAPON)) safely("inspect", () => inspect(p));
     safely("moving things", moveThings); safely("platform", watchPlatform); safely("pistons", watchPistons); safely("items", runItems);
-    safely("triggers", runTriggers); safely("lasers", runBeams); safely("events", runEvents); safely("paint", paint);
+    safely("triggers", runTriggers); safely("lasers", runBeams); safely("events", runEvents); safely("paint", paint); emit("tick");
     for (const p of people.values()) if (p.alive && p.pawn.IsValid() && p.pawn.IsAlive()) safely("movement", () => movement(p));
 }
 Instance.SetThink(think);
@@ -787,34 +802,37 @@ Instance.OnActivate(() => safely("start", reset));
 Instance.OnRoundStart(() => safely("round start", reset));
 Instance.OnPlayerReset(({ player }) => { wake(); Instance.QueueAfterThinks(() => safely("spawn", () => {   // everybody starts with a knife only, like in the original
     if (!player.IsValid()) return; const p = personOf(player); if (p) { p.speed = 1; p.noFall = false; p.hop = undefined; if (p.item) dropItem(p); }
-    player.DestroyWeapons(); player.GiveNamedItem("weapon_knife"); player.SetColor({ r: 255, g: 255, b: 255, a: 255 }); rules();
+    player.DestroyWeapons(); player.GiveNamedItem("weapon_knife"); player.SetColor({ r: 255, g: 255, b: 255, a: 255 }); rules(); if (p) emit("spawn", p);
 })); });
 
 // ---------------------------------------------------------------- game events
 Instance.OnBulletImpact(({ weapon, position, hitEntity }) => safely("bullet", () => {
-    const p = personOf(weapon.GetOwner()); if (!p) return; now = Instance.GetGameTime(); strike(hitEntity, arr(position), weapon.GetData().GetDamage(), p);
+    const p = personOf(weapon.GetOwner()); if (!p) return; now = Instance.GetGameTime(); if (emit("bullet", p, arr(position), hitEntity, weapon) === true) return; strike(hitEntity, arr(position), weapon.GetData().GetDamage(), p);
     if (holder(SPECIAL.rocket) === p && weapon.GetData().GetType() === CSWeaponType.SHOTGUN && now >= (p.rocketAt ?? 0)) {   // rocket jump gun: pushes away from the hit point
         p.rocketAt = now + .5; const v = sub(arr(p.pawn.GetAbsOrigin()), arr(position)), far = len(v) || 1; p.pawn.Teleport({ velocity: xyz(add(arr(p.pawn.GetAbsVelocity()), v.map(q => q * 600 / far))) });
     }
 }));
 Instance.OnKnifeAttack(({ weapon }) => safely("knife", () => {
-    const p = personOf(weapon.GetOwner()); if (!p?.pawn?.IsValid()) return; now = Instance.GetGameTime(); const { e, d } = look(p), end = add(e, d.map(v => v * 64));
+    const p = personOf(weapon.GetOwner()); if (!p?.pawn?.IsValid()) return; now = Instance.GetGameTime(); const { e, d } = look(p), end = add(e, d.map(v => v * 64)); emit("knife", p, end);
     const hit = Instance.TraceLine({ start: xyz(e), end: xyz(end), ignoreEntity: p.pawn }); if (hit.didHit) strike(hit.hitEntity, arr(hit.end), 34, p);
 }));
 Instance.OnGrenadeThrow(({ weapon, projectile }) => safely("grenade", () => {
-    const g = { e: projectile, name: "", boom: projectile.GetGrenadeType?.() === CSGrenadeType.HE, by: personOf(projectile.GetThrower?.() ?? weapon?.GetOwner?.()) }; g.at = arr(projectile.GetAbsOrigin()); g.box = [...g.at, ...g.at]; g.move = to => { projectile.Teleport({ position: xyz(to) }); g.at = to; g.box = [...to, ...to]; }; nades.push(g);
+    const g = { e: projectile, name: "", boom: projectile.GetGrenadeType?.() === CSGrenadeType.HE, by: personOf(projectile.GetThrower?.() ?? weapon?.GetOwner?.()) }; g.at = arr(projectile.GetAbsOrigin()); g.box = [...g.at, ...g.at]; g.move = to => { projectile.Teleport({ position: xyz(to) }); g.at = to; g.box = [...to, ...to]; }; nades.push(g); if (g.by) emit("grenade", g.by, g);
 }));
 Instance.OnWeaponPickup(({ weapon }) => safely("pickup", () => {
-    const m = weapon.GetEntityName().match(/^gun(\d+)$/), e = m && ENTS[Number(m[1])]; if (!e) return; now = Instance.GetGameTime(); wake(); const p = personOf(weapon.GetOwner()); e.taken = true; if (p) fire(e, "onplayerpickup", p); if (p && e.name === SPECIAL.bhop) p.meter = 50;
+    const m = weapon.GetEntityName().match(/^gun(\d+)$/), e = m && ENTS[Number(m[1])]; if (!e) return; now = Instance.GetGameTime(); wake(); const p = personOf(weapon.GetOwner()); e.taken = true; if (p) fire(e, "onplayerpickup", p); if (p && e.name === SPECIAL.bhop) p.meter = 50; if (p) emit("pickup", p, e);
 }));
-Instance.OnModifyPlayerDamage(({ player, damageTypes }) => { if (damageTypes & CSDamageTypes.FALL && personOf(player)?.noFall) return { abort: true }; });
+Instance.OnModifyPlayerDamage(({ player, damage, damageTypes, attacker, weapon, hitGroup }) => { const p = personOf(player), fall = !!(damageTypes & CSDamageTypes.FALL); if (fall && p?.noFall) return { abort: true }; if (p) return emit("hurt", p, { by: personOf(attacker), damage, fall, weapon, hitGroup }); });     // an extra may answer { abort: true } or { damage: 5 }
+Instance.OnPlayerLand?.(({ player }) => { const p = personOf(player); if (p) { now = Instance.GetGameTime(); emit("land", p); } });
+Instance.OnGunFire?.(({ weapon }) => { const p = personOf(weapon.GetOwner()); if (p) { now = Instance.GetGameTime(); emit("shot", p, weapon); } });
+Instance.OnPlayerPing?.(({ player, position }) => { const p = people.get(player.GetPlayerSlot()); if (p) { now = Instance.GetGameTime(); emit("ping", p, arr(position)); } });
 Instance.OnPlayerDamage(({ player, damage, attacker, weapon }) => safely("damage", () => {
-    const by = personOf(attacker); if (!by || by === personOf(player)) return;
+    const by = personOf(attacker), hit = personOf(player); if (hit) emit("damage", hit, by, damage, weapon); if (!by || by === hit) return;
     if (holder(SPECIAL.vampire) === by && weapon?.GetClassName?.() === "weapon_deagle") hurt(by, -Math.min(25, Math.floor(damage / 6)) || 0);
     if (holder(SPECIAL.bhop) === by) { by.charge += damage; const more = Math.min(10, Math.floor(by.charge / 25)); by.charge %= 25; by.meter = Math.min(50, by.meter + more); }
 }));
-Instance.OnPlayerKill(({ player }) => safely("death", () => { const p = personOf(player); if (p) { p.alive = false; dropItem(p); } }));
-Instance.OnPlayerJump(({ player }) => safely("jump", () => { const p = personOf(player); if (p) { now = Instance.GetGameTime(); jumped(p); } }));
+Instance.OnPlayerKill(({ player, attacker }) => safely("death", () => { const p = personOf(player); if (p) { p.alive = false; dropItem(p); emit("death", p, personOf(attacker)); } }));
+Instance.OnPlayerJump(({ player }) => safely("jump", () => { const p = personOf(player); if (p) { now = Instance.GetGameTime(); jumped(p); emit("jump", p); } }));
 
 // ---------------------------------------------------------------- secrets, chat and tests
 const within = (p, b) => p.at.every((v, i) => v >= b[i] && v <= b[i + 3]);
@@ -832,7 +850,7 @@ Instance.OnPlayerChat(({ player, text: line }) => safely("chat", () => {
     const pawn = player?.GetPlayerPawn(), p = personOf(pawn); if (!p) return; now = Instance.GetGameTime(); wake(); const lower = line.trim().toLowerCase(); if (pawn.IsAlive()) placePlayer(p, arr(pawn.GetAbsOrigin()));
     if (within(p, [-1856, 4288, 107, -1792, 4352, 175]) && lower.includes("notice me senpai thorgot")) post(now, "rocketjump_relay", "trigger", "", p);
     if (within(p, [-4028, 536, -1, -3964, 600, 64]) && lower.includes("the blood is the life")) post(now, "vampire_relay", "trigger", "", p);
-    guess(p, line); if (lower === "!drop") return dropItem(p);
+    guess(p, line); if (lower === "!drop") return dropItem(p); if (emit("chat", p, line) === true) return;
     if (!solo || !lower.startsWith("!")) return; const [word, a, b, ...rest] = lower.split(/\s+/);   // the rest only works alone
     if (word === "!check") return check();
     if (word === "!go") { const to = PLACES[a] ?? SECRETS[a]; if (!to) { say(`!go ${Object.keys(PLACES).join(" ")}`); return say(`secrets: !go ${Object.keys(SECRETS).join(" ")}`); } if (PLACES[a]) p.name = "default"; else say(to[4]); return pawn.IsAlive() && movePlayer(p, to.slice(0, 3), [0, to[3]]); }
@@ -841,4 +859,6 @@ Instance.OnPlayerChat(({ player, text: line }) => safely("chat", () => {
     if (word === "!fire" && a && b) return post(now, a, b, rest.join(" "), p);
     if (word === "!where") return say(`${p.at.map(v => v.toFixed(0)).join(" ")} name "${p.name}" team ${p.team}`);
 }));
+/*EXTRAS*/
+
 Instance.OnScriptReload({ after: () => safely("reload", reset) });
