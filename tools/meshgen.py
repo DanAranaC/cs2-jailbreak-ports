@@ -99,6 +99,10 @@ class Builder:
         setp(self.E, e, "box_mins", " ".join(f"{-x:g}" for x in h)); setp(self.E, e, "box_maxs", " ".join(f"{x:g}" for x in h)); setp(self.E, e, "voxel_size", voxel); setp(self.E, e, "flood_fill", 0)     # 1 = skips every room behind a closed door, their light then comes from the room next to it
         return self.link(k)
 
+    def cubemap(self, o, lo, hi, level=1):
+        """env_cubemap_box: the picture is taken at o and used inside the box lo - hi. A higher level goes before a lower one."""
+        d = lambda q: " ".join(f"{a - c:g}" for a, c in zip(q, o)); return self.point(dict(classname="env_cubemap_box", targetname="", StartDisabled=0, bakenearz="2.0", bakefarz="4096.0", moveable=0, box_mins=d(lo), box_maxs=d(hi), indoor_outdoor_level=level, edge_fade_dists="16 16 16", clientSideEntity=1), o)
+
     def text(self, message, pos, ang, px=.5, color="255 255 255 255"):
         k = self.clone(self._text); e = self.E[k]; set_origin(e, *pos); set_angles(e, *ang)
         for a, b in dict(message=message, fullbright=1, color=color, world_units_per_pixel=px, font_size=60, justify_horizontal=1, justify_vertical=1).items(): setp(self.E, e, a, b)

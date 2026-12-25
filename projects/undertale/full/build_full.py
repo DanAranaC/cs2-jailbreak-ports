@@ -85,9 +85,9 @@ def write_sounds():
 PAINT = paint_ui.PAINT
 def write_fx():
     d, md = os.path.join(OUT, "materials", "undertale_fx"), os.path.join(OUT, "models", "undertale"); os.makedirs(d, exist_ok=True); os.makedirs(md, exist_ok=True)
-    def vm(n, c, a=1, back=False): open(os.path.join(d, n + ".vmat"), "w", newline="\n").write('"Layer0"\n{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n' + ('\t"F_RENDER_BACKFACES"\t\t"1"\n' if back else "") + '\t"TextureColor"\t\t"[%.6f %.6f %.6f 1.000000]"\n' % tuple((x / 255) ** 2.2 for x in c) + (f'\t"F_BLEND_MODE"\t\t"1"\n\t"TextureTranslucency"\t\t"[{a:.6f} {a:.6f} {a:.6f} 0.000000]"\n' if a < 1 else '\t"F_BLEND_MODE"\t\t"0"\n') + "}\n")
+    def vm(n, c, a=1, back=False): open(os.path.join(d, n + ".vmat"), "w", newline="\n").write('"Layer0"\n{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n' + ('\t"F_RENDER_BACKFACES"\t\t"1"\n' if back else "") + '\t"TextureColor"\t\t"[%.6f %.6f %.6f 1.000000]"\n' % tuple(x / 255 for x in c) + (f'\t"F_BLEND_MODE"\t\t"1"\n\t"TextureTranslucency"\t\t"[{a:.6f} {a:.6f} {a:.6f} 0.000000]"\n' if a < 1 else '\t"F_BLEND_MODE"\t\t"0"\n') + "}\n")
     vm("beam", (255, 20, 20)); vm("cone_red", (255, 30, 30), .25, True); vm("cone_green", (30, 255, 60), .25, True); vm("water", (60, 130, 220), .45, True)
-    global INKS; INKS = paint_ui.write(OUT, lambda n, c: vm(n, c, 1, True), FX); vm("plate", (150, 140, 178)); vm("frame", (6, 6, 10))
+    global INKS; INKS = paint_ui.write(OUT, lambda n, c: vm(n, c, 1, True), FX)
 
 # ---------------------------------------------------------------- data for the script
 KEEP = set("spawnflags startdisabled filtername wait health damage damagetype target delay min max startvalue initialvalue comparevalue refiretime userandomtime lowerrandombound upperrandombound negated filtertype filterteam filterclass speed maxspeed gravity pushdir parentname altpath skin gunname entitytemplate movedir lip spawnpos distance renderamt".split()) | {f"filter0{k}" for k in range(1, 6)} | {f"template{k:02d}" for k in range(1, 17)} | {f"case{k:02d}" for k in range(1, 17)}
@@ -187,7 +187,7 @@ def build():
             m = model_of(i)
             if not m: continue
             solid = 6 if k.get("solid", "6") != "0" and m.startswith("models/undertale") else 0; kv = dict(classname="prop_dynamic_override" if m.startswith("weapons/") else "prop_dynamic", targetname=f"e{i}", model=m, solid=solid, StartDisabled=int(not on or k.get("StartDisabled") == "1"), rendercolor="255 255 255", renderamt=255)
-            if m.endswith("weapon_pist_revolver.vmdl"): kv.update(use_animgraph=0, StartingAnim="dropped", IdleAnim="dropped")     # without a pose its speed loader floats next to it
+            if m.endswith(("weapon_pist_revolver.vmdl", "weapon_pist_elite.vmdl")): kv.update(use_animgraph=0, StartingAnim="dropped", IdleAnim="dropped")     # without a pose the speed loader of the revolver and the holster of the berettas are visible
             size = 1
             if "/v_" in k["model"] or "m4a1_s" in k["model"]: o, a, size = display(i)
             e = E[b.point(kv, o, a)]; e["a"]["scales"][1] = pvec(size, size, size); n["model"] += 1
@@ -212,7 +212,7 @@ def build():
             o = (-3900 + 24 * (j % 8), 1100 + 24 * (j // 8), 300 + 40 * q); b.point(dict(classname=g, targetname=f"gun{q}_" + g[7:], spawnflags=flag, CanBePickedUp=1), o); b.point(dict(classname="point_template", targetname=first + g[7:], Template01=f"gun{q}_" + g[7:], spawnflags=2), o)
     for j in range(INKS): b.point(dict(classname="prop_dynamic", targetname=f"ink_piece{j}", model=f"models/undertale/ink{j}.vmdl", solid=0, StartDisabled=0, rendercolor="255 255 255", renderamt=255), (-3900, 1000, 300)); b.point(dict(classname="point_template", targetname=f"make_ink{j}", Template01=f"ink_piece{j}", spawnflags=2), (-3900, 1000, 300))
     b.point(dict(classname="custom_hud_layout", targetname="draw_hud", layout="panorama/layout/custom_game/draw.vxml", observable=0), (1064, 4200, 300))
-    k = b.text(" ", (1064, 4091, 520), (0, 180, 90), .3); setp(E, E[k], "targetname", "draw_clue"); armory(b)
+    k = b.text(" ", (1064, 4091, 520), (0, 180, 90), .3); setp(E, E[k], "targetname", "draw_clue")
     for m, o in [("pillar3", (-713.75, 789.25, 143.25)), ("pillar4", (-479.25, 737.25, 51.25)), ("pillar2", (-321, 557, 79)), ("pillar2", (-2553.15, 4236.22, 79))] + [("pillar", (x, y, 256.25)) for x, y in ((-448, 640), (-1760, 1408), (-2688, 3808), (-3456, 3808), (-3600, 3104), (320, 480))]: b.point(dict(classname="prop_static", model=f"models/undertale/{m}.vmdl", solid=6, rendercolor="255 255 255", renderamt=255, skin="default"), o)
     for s in FXS:
         for j in range(3): b.point(dict(classname="point_soundevent", targetname=f"fx_{s}{j}", soundName="UTfx." + s, startOnSpawn=0, toLocalPlayer=0, stopOnNew=1), (-2160, 1040, 64 + j))
@@ -227,20 +227,24 @@ def build():
         elif c == "post_processing_volume": setp(E, e, "minexposure", "0.8"); setp(E, e, "maxexposure", "1.0")     # never brighter than the original: the game hardly counts red light, so with 2.0 the red tunnels were glaring
     # light: lumens per unit of _light, measured against the light stored in the original bsp (compare_light.py). 14 like in the Arcade port was 4.4 times too much
     OMNI = dict(classname="light_omni2", brightness_units=1, brightness_legacy=1, enabled=1, directlight=1, colormode=0, bouncelight=1, bouncescale="1.0", shape=0, size_params="16.0 24.0 0.15", outer_angle="180.0", inner_angle="180.0", castshadows=2, rendertocubemaps=1, brightnessscale="1.0", showlight=0, fog=0, fogshadows=-1, fogstrength=-5)
-    lamps = []
+    lamps = []; FIT = json.load(open(os.path.join(HERE, "lamps.json"))); used = set()     # lamps.json: correction per lamp, from fit_lamps.py
     for k in KV:
         if k["classname"] != "light": continue
-        r, g, bl, s = (float(x) for x in k["_light"].split()); flat = float(k.get("_constant_attn", 0) or 0) > 0; lum = s * (42 if flat else 28 if k.get("_quadratic_attn") == "0" else 2.0 if s <= 5 else 2.35 if s == 400 else 3.2); o = off_wall(vec(k["origin"])); lamps.append(o)
+        r, g, bl, s = (float(x) for x in k["_light"].split()); flat = float(k.get("_constant_attn", 0) or 0) > 0; lum = s * (42 if flat else 28 if k.get("_quadratic_attn") == "0" else 2.0 if s <= 5 else 2.35 if s == 400 else 3.2); at = vec(k["origin"]); key = " ".join(f"{q:g}" for q in at); used.add(key); o = off_wall(at); lamps.append(o)
+        lum *= min(1.1 if s <= 5 else 1.8, max(.5, FIT[key])) * (1.5 if -5000 < at[2] < -600 else 1)     # the deep surf rooms are brighter than the original on purpose
+        if NINE(at): o = (o[0], o[1], 130.); lum = 160; lamps[-1] = o     # 9 Colors: the old lamps lost light slowly and hung 45 above the tiles. Here that burns the tiles, so they hang higher
         b.point({**OMNI, "color": f"{r:g} {g:g} {bl:g}", "brightness_lumens": round(lum), "range": 900 if flat else 160 if s <= 5 else round(min(2400, max(300, 60 * s ** .5)))}, o); n["light"] += 1
     for o, lum in (((4180, 3384, -180), 1680), ((800, 1900, 640), 900)):     # end of the dodge course (the old lamps there never got weaker with distance) and the dark room above the fence
         b.point({**OMNI, "color": "255 255 255", "brightness_lumens": lum, "range": 900}, o); lamps.append(o); n["extra light"] += 1
     n["probes"] = len([b.probe(*q, voxel(*q)) for q in rooms(lamps)])
+    assert used == set(FIT), "lamps.json does not fit"; n["reflections"] = reflections(b, lamps)
     print(dict(n)); print("no closed shape:", bad); print("bytes", b.finish(os.path.join(OUT, "maps", MAP + ".vmap")))
-GUNS = set()
+GUNS = set(); NINE = lambda o: abs(o[0] + 640) < 140 and abs(o[1] - 2300) < 140 and abs(o[2] - 45.35) < 1
 # size of the CS2 gun models in their own directions (barrel +x, up +z): lowest and highest point, read from the model files
 GUN_BOX = dict(elite=(-3.75, -.83, -4.9, 6.67, .85, 1.82), p250=(-3.36, -.7, -4.4, 4.65, .7, 1.13), tec9=(-3.59, -.98, -7.77, 9.79, 1.47, 2.42), fiveseven=(-3.48, -.69, -4.63, 4.62, .69, .98), cz75a=(-3.87, -.68, -5.7, 7.03, .7, 1.1), deagle=(-4.32, -.88, -4.85, 7.24, .87, 1.81), revolver=(-4.94, -.98, -4.68, 7.24, .99, 2.49),
                p90=(-14.31, -.98, -5.57, 6.07, 1.37, 3.22), aug=(-16.45, -1.29, -10.5, 14.81, 2.49, 3.03), m4a4=(-16.85, -1.53, -8.39, 18.55, 2.06, 3.12), m4a1_silencer=(-17.16, -2.07, -8.44, 30.31, 1.52, 3.35), ak47=(-14.62, -1.6, -9.46, 23.14, 1.22, 1.55), ssg08=(-18.36, -3.03, -8.15, 32.81, 1.99, 4.48))
-GUN_NAME = dict(elite="DUAL BERETTAS", p250="P250", tec9="TEC-9", fiveseven="FIVE-SEVEN", cz75a="CZ75-AUTO", deagle="DESERT EAGLE", revolver="R8 REVOLVER", p90="P90", aug="AUG", m4a4="M4A4", m4a1_silencer="M4A1-S", ak47="AK-47", ssg08="SSG 08"); WALL = -3552
+# the guns do not sit at the zero point of their model: this bone ("weapon_offset") moves them, read from the same files
+GUN_AT = dict(elite=(1.96, 0, 2.64), p250=(3.72, 0, 4.64), tec9=(6.99, 0, 4.41), fiveseven=(1.8, 0, 6.5), cz75a=(3.63, 0, 4.68), deagle=(1.78, 0, 2.86), revolver=(2.98, 0, 2.63), p90=(10.61, -.19, 5.76), aug=(3.55, -.21, 4.47), m4a4=(18.23, -.19, 12.4), m4a1_silencer=(3.47, 0, 4.72), ak47=(2.97, -.19, 2.98), ssg08=(3.63, -.27, 4.19)); WALL = -3552
 def shelf():
     """the guns of the armory: entity -> gun, y of its button. The buttons are gun_button_1-7 (pistols) and 16-21, 48 units apart"""
     B = [vec(KV[i]["origin"])[1] for i in range(len(KV)) if name(i).startswith("gun_button_")]; out = {}
@@ -248,12 +252,10 @@ def shelf():
         if cl(i).startswith("prop_dynamic") and ("/v_" in KV[i]["model"] or "m4a1_s" in KV[i]["model"]): y = vec(KV[i]["origin"])[1]; out[i] = model_of(i).split("/")[2], min((q for q in B), key=lambda q: abs(q - y - (4 if y < 1000 else 18)))
     assert len(out) == 13 and len({q[1] for q in out.values()}) == 13, out; return out
 def display(i):
-    """every gun flat in the middle of a frame under its button, barrel to the right, as large as the frame allows"""
-    g, y = shelf()[i]; x0, y0, z0, x1, y1, z1 = GUN_BOX[g]; s = min(39 / (x1 - x0), 21 / (z1 - z0), 2.4); return (WALL - 1.7 - s * y1, y + s * (x0 + x1) / 2, 63 - s * (z0 + z1) / 2), (0, 270, 0), s
-def armory(b):
-    for g, y in shelf().values():
-        b.link(b.mesh(box((WALL - 1, y - 23, 48), (WALL, y + 23, 80)), [FX + "frame.vmat"], "none")); b.link(b.mesh(box((WALL - 1.4, y - 21.5, 49.5), (WALL - .5, y + 21.5, 78.5)), [FX + "plate.vmat"], "none")); b.text(GUN_NAME[g], (WALL - 1, y, 42), (0, 270, 90), .1)
-    b.text("ARMOR", (WALL - 1, 844, 42), (0, 270, 90), .1)
+    """like the old map (angles from the original): rifles hang upright with the barrel up, pistols lie flat with the barrel to the left, each in the middle under its button"""
+    g, y = shelf()[i]; x0, y0, z0, x1, y1, z1 = (a + b for a, b in zip(GUN_BOX[g], GUN_AT[g] * 2)); rifle = y < 1000; s = 1.1 if rifle else 1.4; x = WALL - .3 + s * y0
+    if rifle: return (x, y + s * (z0 + z1) / 2, min(52, 81.5 - s * (x1 - x0) / 2) - s * (x0 + x1) / 2), (-90, 90, 0), s
+    return (x, y - s * (x0 + x1) / 2, 66 - s * (z0 + z1) / 2), (0, 90, 0), s
 
 # ---------------------------------------------------------------- light
 WORLD = [(np.array([f["n"] for f in x["f"]], float), np.array([f["d"] for f in x["f"]], float)) for x in OF[0] if not x["c"] & 0x30020]
@@ -277,17 +279,40 @@ def grown(x, r=.2):
     lo, hi = bounds([x]); c = [(l + h) / 2 for l, h in zip(lo, hi)]; return {**x, "f": [{**f, "p": [tuple(v + math.copysign(r, v - m) for v, m in zip(p, c)) for p in f["p"]], "d": f["d"] + r} for f in x["f"]]}
 def voxel(lo, hi):
     """Narrow passages need a fine grid: with 64 all points of one were inside its walls, the light became 0/0 (NaN)."""
-    d = [h - l for l, h in zip(lo, hi)]; return 24 if min(d) < 200 and max(d) < 1400 else 48 if min(d) < 200 else 64 if max(d) < 1400 else 96
-def rooms(lamps, S=32):
-    """Boxes around the rooms: cells of 32 units that can be reached from a lamp, split until the boxes fit well."""
+    d = [h - l for l, h in zip(lo, hi)]
+    if d[2] <= 800 and min(d) >= 200: return 48     # rooms with low lamps: with 96 there was no point between the lamps and the floor, so hands and guns got the light from above the lamps
+    return 24 if min(d) < 200 and max(d) < 1400 else 48 if min(d) < 200 else 64 if max(d) < 1400 else 96
+def air_cells(lamps, S=32, doors=False):
+    """the cells of 32 units that can be reached from a lamp. doors: closed doors count as walls"""
     from scipy import ndimage
     lo = np.array([-4128, -2624, -12352]); size = np.ceil((np.array([4672, 8000, 2112]) - lo) / S).astype(int); solid = np.zeros(size, bool)
-    for x in OF[0]:
+    for x in OF[0] + [x for i in OF if doors and i and "door" in cl(i) for x in OF[i]]:
         if x["c"] & 0x30020: continue
         l, h = (np.array(q) for q in bounds([x])); a, z = np.maximum(0, np.floor((l - lo) / S)).astype(int), np.minimum(size, np.ceil((h - lo) / S)).astype(int); g = np.stack(np.meshgrid(*[lo[q] + S * (np.arange(a[q], z[q]) + .5) for q in range(3)], indexing="ij"), -1); s = np.ones(g.shape[:3], bool)
         for f in x["f"]: s &= g @ np.array(f["n"]) <= f["d"] + S * .5 * np.abs(f["n"]).sum()     # any touch counts, so thin walls stay closed
         solid[a[0]:z[0], a[1]:z[1], a[2]:z[2]] |= s
-    lab, _ = ndimage.label(~solid); ids = {lab[tuple(((np.array(o) - lo) // S).astype(int))] for o in lamps} - {0, lab[0, 0, 0]}; air = np.isin(lab, list(ids)); out = []
+    lab, _ = ndimage.label(~solid); ids = {lab[tuple(((np.array(o) - lo) // S).astype(int))] for o in lamps} - {0, lab[0, 0, 0]}; air = np.isin(lab, list(ids)); return lo, size, lab, air
+def reflections(b, lamps, S=32, big=250, small=16, fill=.3):
+    """One reflection picture per room, taken at a free place inside it. Before, one picture served all rooms of a big light volume: guns in the blue armory looked pink."""
+    from scipy import ndimage
+    lo, size, _, air = air_cells(lamps, S, True); wide = ndimage.binary_opening(air, np.ones((3, 3, 3))); free = ndimage.distance_transform_edt(np.pad(air, 1))[1:-1, 1:-1, 1:-1]; count = 0
+    for part, least in ((wide, big), (air & ~ndimage.binary_dilation(wide, np.ones((3, 3, 3))), small)):     # rooms, then narrow passages
+        lab, _ = ndimage.label(part); todo = [(j + 1, s) for j, s in enumerate(ndimage.find_objects(lab))]
+        while todo:
+            j, s = todo.pop(); m = lab[s] == j; c = int(m.sum())
+            if c < least: continue
+            if c / m.size < fill and c > 2 * least or max(m.shape) > 90:     # not a box: cut the longest side
+                ax = int(np.argmax(m.shape)); cut = m.shape[ax] // 2
+                for part_ in (slice(0, cut), slice(cut, m.shape[ax])):
+                    q = m[tuple(part_ if a == ax else slice(None) for a in range(3))]
+                    if q.any(): r = [np.flatnonzero(q.any(tuple(a for a in range(3) if a != k))) for k in range(3)]; todo.append((j, tuple(slice(s[k].start + (part_.start if k == ax else 0) + int(r[k][0]), s[k].start + (part_.start if k == ax else 0) + int(r[k][-1]) + 1) for k in range(3))))
+                continue
+            I = np.argwhere(m); mid = (np.array(m.shape) - 1) / 2; best = I[np.argmax(np.minimum(free[s][m], 5) - .15 * np.linalg.norm(I - mid, axis=1))]; o = lo + S * (np.array([q.start for q in s]) + best + .5)
+            l, h = lo + S * np.array([q.start for q in s]) - S, lo + S * np.array([q.stop for q in s]) + S; b.cubemap(o, l, h, 1 if c > 2000 else 2); count += 1
+    return count
+def rooms(lamps, S=32):
+    """Boxes around the rooms, split until the boxes fit well."""
+    lo, size, lab, air = air_cells(lamps, S); out = []
     def shrink(a, z):
         s = air[a[0]:z[0], a[1]:z[1], a[2]:z[2]]
         if not s.any(): return None

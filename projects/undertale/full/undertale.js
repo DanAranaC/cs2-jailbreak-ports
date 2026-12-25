@@ -373,7 +373,7 @@ function code(e, input, param, activator) {
 
 // ---------------------------------------------------------------- paint: two sheets of paper, and "draw and guess" on the left one
 // A drawing is made of line pieces of fixed lengths (DATA.steps, in units of the brush). Two pieces of the same length, one from each end, cover any line exactly.
-const BRUSH = [1.25, 2.5, 5, 10], WHITE = 6, BLACK = 9, MOST_PIECES = 1500, SHEET = [248, 504], PAPER = 4090.1, STEPS = DATA.steps ?? [0], PAINT_ROOM = [480, 4080, 230, 1290, 4460, 480];
+const BRUSH = [1.25, 2.5, 5, 10], WHITE = 6, BLACK = 9, MOST_PIECES = 1500, SHEET = [248, 504], PAPER = 4090.6, STEPS = DATA.steps ?? [0], PAINT_ROOM = [480, 4080, 230, 1290, 4460, 480];
 const canvas = [[936, 1192], [576, 832]].map(x => ({ x, color: BLACK, size: 1, rubber: false, paper: WHITE, strokes: [], pieces: 0, order: 1 }));
 function piece(kind, x, y, z, roll, scale, skin) {
     const e = engine("make_ink" + kind)?.ForceSpawn({ x, y, z }, { pitch: 0, yaw: 90, roll })?.[0]; if (!e) return;
@@ -383,12 +383,17 @@ const erase = e => { if (e?.IsValid()) e.Remove(); };
 function paper(c) { if (!c.sheet?.IsValid()) c.sheet = piece(STEPS.length, (c.x[0] + c.x[1]) / 2, PAPER, (SHEET[0] + SHEET[1]) / 2, 0, 1, c.paper); }
 function removeStroke(c, stroke) { for (const l of stroke) for (const q of l.parts) { erase(q.e); c.pieces--; } }
 function wipe(c) { for (const s of c.strokes) safely("clean paper", () => removeStroke(c, s)); Object.assign(c, { strokes: [], pieces: 0, order: 1, pen: undefined }); }
-function fresh(c) { wipe(c); erase(c.sheet); Object.assign(c, { sheet: undefined, paper: WHITE, color: BLACK, size: 1, rubber: false }); }
-function fill(c) { c.paper = c.color; c.sheet?.FireInput({ input: "Skin", value: c.paper }); for (const s of c.strokes) for (const l of s) if (l.rubber) for (const q of l.parts) q.e.FireInput({ input: "Skin", value: c.paper }); }
+function fresh(c) { wipe(c); erase(c.sheet); Object.assign(c, { sheet: undefined, paper: WHITE, color: BLACK, size: 1, rubber: false }); onWall(c); }
+function fill(c) { c.paper = c.color; c.rubber = false; c.color = c.paper === BLACK ? WHITE : BLACK;  c.sheet?.FireInput({ input: "Skin", value: c.paper }); for (const s of c.strokes) for (const l of s) if (l.rubber) for (const q of l.parts) q.e.FireInput({ input: "Skin", value: c.paper }); }
+const ON_WALL = ["red", "green", "blue", "cyan", "magenta", "yellow", "white", "gray", "darkgray", "erase"], WALL_SIZE = ["", "small", "medium", "large"];
+function onWall(c) {      // the frames around the buttons on the wall follow the menu
+    const n = canvas.indexOf(c) + 1, light = (what, on) => { for (const e of named(`draw_tt_${what}_${n}`)) picture(e, "settextureindex", on ? "0" : "1"); };
+    ON_WALL.forEach((w, j) => light(w, j === (c.rubber ? 9 : c.color))); WALL_SIZE.forEach((w, j) => w && light(w, j === c.size));
+}
 function undo(c) { c.pen = undefined; const s = c.strokes.pop(); if (s) removeStroke(c, s); }
 function drawLine(c, l) {
     const [ax, az] = l.a, [bx, bz] = l.b, long = Math.hypot(bx - ax, bz - az); let kind = 0; while (kind + 1 < STEPS.length && STEPS[kind + 1] * l.r <= long) kind++;
-    const roll = Math.atan2(bz - az, ax - bx) / RAD, want = long < l.r * .4 ? [[bx, bz, 0]] : [[ax, az, roll], [bx, bz, roll > 0 ? roll - 180 : roll + 180]], y = PAPER + l.order * .005;
+    const roll = Math.atan2(bz - az, ax - bx) / RAD, want = long < l.r * .4 ? [[bx, bz, 0]] : [[ax, az, roll], [bx, bz, roll > 0 ? roll - 180 : roll + 180]], y = PAPER + .1 + l.order * .005;
     want.forEach(([x, z, turn], j) => {
         const old = l.parts[j]; if (old?.kind === kind && old.e.IsValid()) return old.e.Teleport({ position: { x, y, z }, angles: { pitch: 0, yaw: 90, roll: turn } });
         const e = piece(kind, x, y, z, turn, l.r, l.rubber ? c.paper : l.color); if (!e) return; if (old) erase(old.e); else c.pieces++; l.parts[j] = { kind, e };
@@ -399,7 +404,7 @@ function penTo(c, at) {
     const line = a => ({ a, b: a, via: [], parts: [], order: c.order++, color: c.color, rubber: c.rubber, r: BRUSH[c.size] * (c.rubber ? 2 : 1) });
     if (!c.pen) { c.pen = line(at); c.strokes.push([c.pen]); return drawLine(c, c.pen); }
     let l = c.pen; if (Math.hypot(at[0] - l.b[0], at[1] - l.b[1]) < .4) return;
-    if (l.via.length > 60 || STEPS.at(-1) * l.r * 2 < Math.hypot(at[0] - l.a[0], at[1] - l.a[1]) || l.via.some(q => offLine(q, l.a, at) > .25 + l.r * .2)) { l = c.pen = line(l.b); c.strokes.at(-1).push(l); }     // it bends: a new line starts where the last one ended
+    if (l.via.length > 60 || STEPS.at(-1) * l.r * 2 < Math.hypot(at[0] - l.a[0], at[1] - l.a[1]) || l.via.some(q => offLine(q, l.a, at) > .15 + l.r * .1)) { l = c.pen = line(l.b); c.strokes.at(-1).push(l); }     // it bends: a new line starts where the last one ended
     l.via.push(at); l.b = at; drawLine(c, l);
 }
 function release(c) { const p = c.artist; c.artist = c.pen = undefined; if (p?.menu === "menu") openMenu(p); }
@@ -416,7 +421,7 @@ function paint() {
         if (p.menu || game && quiz.state !== "draw" || !p.pawn.IsInputPressed(CSInputs.USE) && !p.pawn.IsInputPressed(CSInputs.ATTACK)) { c.pen = undefined; continue; }
         const { e, d } = look(p); if (d[1] > -.02) { c.pen = undefined; continue; } const k = (4090 - e[1]) / d[1], x = e[0] + d[0] * k, z = e[2] + d[2] * k, r = BRUSH[c.size] * (c.rubber ? 2 : 1);
         if (k < 0 || x < c.x[0] || x > c.x[1] || z < SHEET[0] || z > SHEET[1]) { c.pen = undefined; continue; }
-        if (now < (c.next ?? 0)) continue; c.next = now + .03; if (c.pieces >= MOST_PIECES) { c.pen = undefined; pop(p, "The paper is full: undo or clear"); continue; }
+        if (now < (c.next ?? 0)) continue; c.next = now + .014; if (c.pieces >= MOST_PIECES) { c.pen = undefined; pop(p, "The paper is full: undo or clear"); continue; }
         penTo(c, [Math.max(c.x[0] + r, Math.min(c.x[1] - r, x)), Math.max(SHEET[0] + r, Math.min(SHEET[1] - r, z))]);
     }
 }
@@ -442,8 +447,8 @@ function screens() {
 Instance.OnCustomHudClicked?.(({ player, buttonId }) => safely("menu", () => {
     const p = people.get(player.GetPlayerSlot()), c = canvas.find(q => q.artist === p); if (!p?.menu || !c) return; now = Instance.GetGameTime(); wake(); const [, what, n] = buttonId.match(/^([a-z]+)(\d*)$/) ?? [];
     if (what === "word") return p.menu === "words" && pickWord(Number(n)); if (p.menu !== "menu") return;
-    if (what === "col") { c.color = Number(n); c.rubber = false; openMenu(p); } else if (what === "size") { c.size = Number(n); openMenu(p); } else if (what === "eraser") { c.rubber = true; openMenu(p); }
-    else if (what === "fill") { fill(c); openMenu(p); } else if (what === "undo") undo(c); else if (what === "clear") wipe(c); else if (what === "close") openMenu(p); else if (what === "play") { openMenu(p); startQuiz(p); } else if (what === "stop") { openMenu(p); if (quiz.on) stopQuiz(`${playerName(p)} stopped the game`); }
+    if (what === "col") { c.color = Number(n); c.rubber = false; onWall(c); openMenu(p); } else if (what === "size") { c.size = Number(n); onWall(c); openMenu(p); } else if (what === "eraser") { c.rubber = true; onWall(c); openMenu(p); }
+    else if (what === "fill") { fill(c); onWall(c); openMenu(p); } else if (what === "undo") undo(c); else if (what === "clear") wipe(c); else if (what === "close") openMenu(p); else if (what === "play") { openMenu(p); startQuiz(p); } else if (what === "stop") { openMenu(p); if (quiz.on) stopQuiz(`${playerName(p)} stopped the game`); }
 }));
 
 // draw and guess, like Gartic: everybody in the paint room plays, words count in English and in Portuguese

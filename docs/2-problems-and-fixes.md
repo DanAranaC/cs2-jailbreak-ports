@@ -98,3 +98,12 @@ It happened when CS2 with the tools was opened on the same addon during the buil
 
 ## Loose part next to a weapon model (Undertale, 2026-12-25, not yet seen in game)
 - The revolver has its speed loader as an own bone. A prop without a pose shows it floating. Fix: `use_animgraph 0`, `StartingAnim` and `IdleAnim` = `dropped`.
+
+## Metal has the color of another room (Undertale, 2026-12-25)
+- Seen: pink guns in a blue armory, normal in other rooms, and `buildcubemaps` changes nothing. Cause: an `env_combined_light_probe_volume` takes one reflection picture at its own position. A big volume over several rooms gives all of them the picture of one room. Fix: one `env_cubemap_box` per room, with its position inside that room (`reflections` in Undertale's `build_full.py`). The pictures can be checked: `env_cubemap_array.vtex_c` in the map .vpk is BC6H, 256 x 256, 6 sides per place.
+
+## A lamp close to a surface burns a spot
+- Old lamps with `_linear_attn` lose light slowly and can hang close to a floor. `light_omni2` loses it with the square of the distance. Hang it higher and make it weaker.
+
+## Something thin is invisible or flickers in front of a wall
+- Check what else is there: a lightmapped copy, decals, a second brush. Paint in Undertale was 0.1 units in front of the canvas, but a copy of the canvas was 0.2 in front.

@@ -3,29 +3,16 @@
 **Status 2026-12-25: first complete version. Tested only in the simulator, nobody has played it in the game yet.**
 Load: `map_workshop jail_undertale jb_undertale`. Only on PC felipe. Original map by thorgot, CC BY-NC-ND 4.0: **do not publish without permission**.
 
-## START HERE: open points after play test of build 9 (2026-12-25)
-Nothing below is fixed yet. João had to leave and turned the PC off. State: commit c57a04f = build 9, map and script in the addon are the same. João's screenshots: `C:\Joao\undertale_import\playtest_build9\32-41` (PC felipe, not in the repo), next to them the light measuring scripts `spots.py`, `vols.py`, `flip.py`, `kv3.py`. "Seen" = in the screenshots, "Guess" = not checked.
-
-1. **Armory: João wants it like the OLD MAP** (his words). So take out the frames, plates and name labels from `armory()` in `build_full.py`.
-   - Next step: read position, angles, model and sequence of the 13 gun props from the original .bsp (`shelf()` finds them, they are first person `v_` models) and copy how they stood there. If it is still unclear, ask João for a picture of the old armory. The version before the frames is `C:\Joao\undertale_import\build_full_before8.py`, but he did not like that one either (small, not under the buttons).
-   - Seen (32, 33): SSG 08, AK-47 and M4A1-S sit in their frames. M4A4 and P90 are about half a frame too far right, M4A4 also too high, AUG a little. All pistols sit too high and to the right. Dual Berettas are broken: a very large cut-off piece, and a thin part goes through the button above.
-   - The sizes come out as calculated, the positions do not. Guess: `GUN_BOX` does not fit the pose that the game shows. Do not use it again without checking.
-2. **Metal is magenta** (33, 34): pistols in the hand and on the wall in the armory, purple in the red corridor. The same pistols are normal grey at 9 Colors (35). Guess: wrong or missing reflections (cubemaps) in these rooms. João confirmed: `buildcubemaps` was run correctly and it stays the same, so running it again is not the fix. Look at the `env_cubemap` / combined volume of these rooms: position, size, and which one the armory really uses.
-3. **Paint** (40, 41):
-   - The lines and the text bar work, the face he drew is clean, only a bit angular. Curves could follow the hand more closely (`offLine` limit in `penTo`).
-   - João: "really cool, just the texture bugs sometimes when I draw just a little". Seen in 40: dark holes in a small scribble. Guess: flicker between surfaces that are too close. The first pieces are only 0.005 units in front of the paper (`PAPER + l.order * .005` in `drawLine`), later ones are further away, so it hits small drawings most. Try a larger first gap (about 0.3) and larger steps.
-   - **The paper is not visible.** The canvas stays black, although the color chip says the paper is brown. Guess: `ink9` faces the wrong way or is behind the canvas.
-   - He drew with the eraser (the bar says "Hold E: erase"), so he got the paper color. With a visible paper this explains itself. Still make it clearer, for example go back to the brush after "fill".
-   - Colors on the canvas are much darker than the chip: brown 128 64 24 looks like about 65 18 0. Guess: the color in the `.vmat` is taken as linear. Compare with the wall buttons, those look right.
-   - The frame on the wall buttons stays on red, it does not follow the R menu.
-   - The menu gave him brown, which is only in the R menu, so the menu and the cursor work. Draw and guess: no report yet, ask.
-4. **Surf** (36, 37): the hard surf is too dark (37, hands and walls almost black). On the ramp of 36 there is a hard diamond-shaped shadow and thin dark lines where ramp pieces meet. The world copies for ramp light were new in build 9. The measured ramp light of build 8 was half of the original at the bright end (0.28 against 0.54), build 9 was not measured per spot.
-5. **9 Colors** (35): still too bright in the middle of the tiles: white, yellow and green are fully burnt out. The sign "9 Colors" is dull grey with dark text.
-6. **Lava rooms** (38 stepping stones, 39 lava columns): 39 is very dark, the hands are black. 38 looks fine to me. Compare both with the original light. I do not know the exact places, find them by the pictures.
-7. **Red corridor** (34): darker than before, but a very strong pure red. Measured equal to the original (0.46 against 0.45). Ask João if it is okay now.
-8. No report yet: revolver at spleef (in the armory picture 33 no loose part is visible), cell lamps, end of the backwards race, volleyball sign, wall of the old screenshot 7, end of the dodge course.
-
-Order for next time: read the original armory, fix paper and paint colors, reflections, then light of surf and 9 Colors, and one `fine` build for all of it (`build_all.sh 10 fine`, CS2 closed).
+## START HERE: state after the play test of build 9 (2026-12-25)
+Fixed in build 13, **not seen in the game yet**. João's screenshots of build 9: `C:\Joao\undertale_import\playtest_build9\32-41` (PC felipe). The map he played: `C:\Joao\undertale_import\jb_undertale_build9.vpk`.
+- **Armory like the old map** (his words): no frames or names. Angles from the original: rifles upright with the barrel up (`-90 90 0`), pistols flat with the barrel to the left (`0 90 0`). `display()` in `build_full.py`. Sizes 1.1 and 1.4 are my choice, the old first person models could not be measured.
+- The gun models are moved by a bone `weapon_offset`, not by their mesh: `GUN_AT` (read from the model files, agrees with his screenshots). The black piece on the Dual Berettas was their holster, pose `dropped` should hide it, like the speed loader of the revolver.
+- **Pink metal:** one reflection picture served a whole light volume (the one of the armory was taken in a pink room). Now `reflections()` makes about 90 `env_cubemap_box`, one per room or passage.
+- **Paint:** the paper (y 4090.1) was behind the lightmapped copy of the canvas (4090.2, from `flat_sign`), and so were the first lines. Now 4090.6. Colors were darkened twice (`TextureColor` in a `.vmat` is a normal color, no power of 2.2). After "fill" the brush is a color that can be seen. The frames on the wall buttons follow the R menu.
+- **Light:** `fit_lamps.py` compares every lamp with the light stored in the original and writes `lamps.json`. On purpose different from the original: deep surf rooms (z -5000 to -600) 1.5 times brighter, and the nine lamps of 9 Colors hang higher.
+- The light grid needs points below the lamps: with 96 units it measured (and lit hands and guns) wrongly in the area with 9 Colors, surf start, Simon. Now 48 there (`voxel()`). After changing lamps: quick build `build_all.sh N fast` (about 1 minute of light), `fit_lamps.py`, then `fine`. Run the fit only once per build.
+- The original has no HDR light and no tonemap entity, so it never changed its exposure.
+- No report yet: Draw and guess, revolver at spleef, is the red corridor okay. One ramp had a hard diamond-shaped shadow (36), not changed.
 
 ## How it is made
 No Valve importer. The map is rebuilt from the original .bsp, and the original entity logic runs inside the script.
