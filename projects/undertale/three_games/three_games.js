@@ -24,6 +24,7 @@ function say(text) { Console.Log(`games: ${text}`); Console.ServerCommand(`say $
 function tell(name, input, value) { const order = { input }; if (value !== undefined) order.value = value; for (const e of Entities.FindByName(name)) if (e?.IsValid()) e.FireInput(order); }
 const show = (name, on = true) => tell(name, on ? "Enable" : "Disable");
 const sound = name => tell("snd_" + name, "StartSound");
+function soundAt(name, event, position) { for (const e of Entities.FindByName("snd_" + name)) if (e?.IsValid()) e.Teleport({ position }); tell("snd_" + name, "SetSoundEventName", event); sound(name); }
 const placeOf = name => { const e = Entities.FindByName(name)[0]; return e?.IsValid() ? e.GetAbsOrigin() : undefined; };
 // Runs `action` at an exact game time. Everything of one game can be dropped with cancel(game).
 function at(time, game, action) { waiting.push({ time, game, action }); }
@@ -201,12 +202,15 @@ function stopDodge(recall = true) {
     cancel("dodge"); dodge.on = false; dodge.way = ""; setTraps(false); setClimb(true); resetPlatform();
 }
 function piston(group, input) { for (const p of MAP.pistons) if (p.group === group) tell(p.name, input); if (input === "Close") at(now + .28, "dodge", () => smash(group)); } // 296 units at 1000 per second: heard when it hits the floor
-const SMASH = ["metal door", "flood gate", "barrel", "chain gate", "metal box (the first one)"];
+const SMASH = ["metal door", "flood gate", "barrel", "chain gate", "metal box (the first one)", "metal door + barrel"];
+let smashSound = 6;
+function smashAt(position) {                             // number 6 uses the button speaker as second speaker
+    soundAt("piston", "Games.piston" + (smashSound === 6 ? 1 : smashSound), position); if (smashSound === 6) soundAt("button", "Games.piston3", position);
+}
 function smash(group) {                                 // comes from the piston of this group that is nearest to a player
     let best, near = Infinity;
     for (const m of MAP.pistons) if (m.group === group) for (const p of players) { const o = p.GetAbsOrigin(), d = Math.hypot(o.x - (m.lo[0] + m.hi[0]) / 2, o.y - (m.lo[1] + m.hi[1]) / 2); if (d < near) { near = d; best = m; } }
-    if (best) for (const e of Entities.FindByName("snd_piston")) e.Teleport({ position: { x: (best.lo[0] + best.hi[0]) / 2, y: (best.lo[1] + best.hi[1]) / 2, z: best.lo[2] + 20 } });
-    sound("piston");
+    if (best) smashAt({ x: (best.lo[0] + best.hi[0]) / 2, y: (best.lo[1] + best.hi[1]) / 2, z: best.lo[2] + 20 });
 }
 function fireLaser(i, t) {
     dodge.busy[i] = t + 2.01; show("warn_" + i);
@@ -259,7 +263,7 @@ function use(pawn) {
         const v = [b.at[0] - e.x, b.at[1] - e.y, b.at[2] - e.z], along = v[0] * d.x + v[1] * d.y + v[2] * d.z; if (along < 0 || along > 110) continue;
         const off = Math.hypot(v[0] - d.x * along, v[1] - d.y * along, v[2] - d.z * along); if (off < miss) { miss = off; best = b; }
     }
-    if (best) { sound("button"); best.press(); }
+    if (best) { soundAt("button", "Games.button", e); best.press(); }
 }
 
 // ---------------------------------------------------------------- !check: measures every moving part of the map
@@ -282,9 +286,13 @@ function startCheck(pawn) {
         at(s + 1.3, "check", () => { const b = placeOf(l.train), moved = a && b ? b[l.axis] - a[l.axis] : NaN; result(l.train, Math.abs(moved - 256) < 20 && Math.abs(b.z - l.z) < 2, `${moved.toFixed(0)} units in 1 s, should be 256`); });
         at(s + 3, "check", () => { tell(l.train, "SetSpeedReal", 0); tell(l.train, "TeleportToPathNode", l.hidden); });
     });
-    at(t, "check", () => { check.legStart = now; startDodge(false); });
+    at(t, "check", () => { check.legStart = now; measureHeight("at the start", 228); startDodge(false); });
 }
-const LEGS = [["down", p => p.z < -341, 7.6], ["to the climb", p => p.x > 2366, 29.4], ["fast part", p => p.x > 3456, 4.4], ["to the end", p => p.x > 4351, 11.9], ["way back", p => p.x < 162, 55.9], ["up", p => p.z > 227, 1.9]];
+function measureHeight(where, want) {                   // map height of the platform, and where the feet of the player are on it
+    const spot = placeOf("dodge_platform"), p = players.find(q => slotOf(q) === check.slot); if (!spot || !p) return;
+    check.result("platform height " + where, Math.abs(spot.z - want) < 1, `${spot.z.toFixed(2)}, should be ${want}. Feet ${(p.GetAbsOrigin().z - spot.z).toFixed(2)} above it, should be 8`);
+}
+const LEGS = [["down", p => p.x > 235, 8.6], ["to the climb", p => p.x > 2366, 28.4], ["fast part", p => p.x > 3456, 4.4], ["to the end", p => p.x > 4351, 11.9], ["way back", p => p.x < 162, 55.9], ["up", p => p.z > 227, 1.9]];
 function updateCheck(pawn) {
     const spot = placeOf("dodge_platform"), p = pawn.GetAbsOrigin(); if (!spot || !dodge.on && check.leg < LEGS.length && now < check.legStart) return;
     if (dodge.on) {
@@ -294,6 +302,7 @@ function updateCheck(pawn) {
     const leg = LEGS[check.leg]; if (!leg) return endCheck(true);
     if (leg[1](spot)) {
         const extra = check.leg === 4 ? 2 : 0, time = now - check.legStart - extra; check.result("platform " + leg[0], Math.abs(time - leg[2]) < 1 + leg[2] * .05, `${time.toFixed(1)} s, should be ${leg[2]} s`);
+        if (check.leg < 5) measureHeight(["in the tunnel", "before the fast part", "after the fast part", "at the end", "before going up"][check.leg], -343);
         check.leg++; check.legStart = now; if (check.leg === LEGS.length) check.result("player stays on the platform", check.drift < 24 && check.lost < 32, `slid ${check.drift.toFixed(1)} units, ${check.lost} ticks off the platform`);
     } else if (now - check.legStart > leg[2] * 1.5 + 5) { check.result("platform " + leg[0], false, `not there after ${(now - check.legStart).toFixed(0)} s, it is at ${spot.x.toFixed(0)} ${spot.z.toFixed(0)}`); endCheck(false); }
 }
@@ -332,7 +341,7 @@ Instance.OnPlayerChat(({ player, text }) => safely("chat", () => {
     const [word, value] = text.trim().toLowerCase().split(/\s+/), pawn = player?.GetPlayerPawn(), room = pawn && rooms.get(slotOf(pawn)); if (!pawn?.IsValid() || !word.startsWith("!")) return;
     now = Instance.GetGameTime(); wake();
     if (word === "!stop") { if (check) return endCheck(false); stopSimon("SIMON stopped"); stopColors(); stopDodge(); return; }
-    if (word === "!smash") { const n = Number(value); if (!SMASH[n - 1]) return say(`!smash 1 to ${SMASH.length}: ${SMASH.map((s, i) => `${i + 1} ${s}`).join(", ")}`); tell("snd_piston", "SetSoundEventName", "Games.piston" + n); sound("piston"); return say(`smash sound ${n}: ${SMASH[n - 1]}`); }
+    if (word === "!smash") { const n = Number(value); if (!SMASH[n - 1]) return say(`!smash 1 to ${SMASH.length}: ${SMASH.map((s, i) => `${i + 1} ${s}`).join(", ")}`); smashSound = n; smashAt(pawn.GetEyePosition()); return say(`smash sound ${n}: ${SMASH[n - 1]}`); }
     if (check || !pawn.IsAlive()) return;
     if (HOME[word.slice(1)]) return send(pawn, word.slice(1));
     if (word === "!check") return startCheck(pawn);
