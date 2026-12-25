@@ -80,6 +80,11 @@ Rewards, in finishing order with some random: armory vent, then a random spot on
 - Games that matter most: **9 Colors, Dodge course, Surf, Simon**. Do these first.
 - Surf and bhop speed settings: servers usually set their own, so the map only needs sensible defaults.
 
+## Progress
+- [x] Surf: test map `surf_course2`, played (`surf_course/NOTES.md`)
+- [x] Simon, 9 Colors, Dodge course: test map `three_games`, played (`three_games/NOTES.md`)
+- [ ] everything else, then all games together in the real map with the original look
+
 ## Suggested order
 1. One surf ramp in a small test map, João surfs it.
 2. Movement: strafe, bhop, climbs, decathlon.

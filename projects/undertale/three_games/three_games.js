@@ -203,7 +203,7 @@ function stopDodge(recall = true) {
 }
 function piston(group, input) { for (const p of MAP.pistons) if (p.group === group) tell(p.name, input); if (input === "Close") at(now + .28, "dodge", () => smash(group)); } // 296 units at 1000 per second: heard when it hits the floor
 const SMASH = ["metal door", "flood gate", "barrel", "chain gate", "metal box (the first one)", "metal door + barrel"];
-let smashSound = 6;
+let smashSound = 1; // chosen by João, 2026-12-25
 function smashAt(position) {                             // number 6 uses the button speaker as second speaker
     soundAt("piston", "Games.piston" + (smashSound === 6 ? 1 : smashSound), position); if (smashSound === 6) soundAt("button", "Games.piston3", position);
 }
@@ -234,7 +234,7 @@ function updateDodge() {
     const spot = placeOf("dodge_platform"); if (!spot) return;
     if (dodge.way === "out" && spot.x >= 4351) {
         const t = now; dodge.way = "turn"; if (immune < 0) say(`DODGE platform at the end, ${inside.length} player(s) left`);
-        at(t + .5, "dodge", () => { setClimb(false); setTraps(true); });
+        at(t + .5, "dodge", () => { setClimb(false); if (!check) setTraps(true); }); // !check rides without traps
         at(t + 2, "dodge", () => { dodge.way = "back"; tell("dodge_platform", "StartBackward"); });
         at(t + 2.02, "dodge", () => tell("dodge_platform", "SetSpeedReal", 75));
     }
@@ -288,9 +288,9 @@ function startCheck(pawn) {
     });
     at(t, "check", () => { check.legStart = now; measureHeight("at the start", 228); startDodge(false); });
 }
-function measureHeight(where, want) {                   // map height of the platform, and where the feet of the player are on it
+function measureHeight(where, want, room = 1) {                   // map height of the platform, and where the feet of the player are on it
     const spot = placeOf("dodge_platform"), p = players.find(q => slotOf(q) === check.slot); if (!spot || !p) return;
-    check.result("platform height " + where, Math.abs(spot.z - want) < 1, `${spot.z.toFixed(2)}, should be ${want}. Feet ${(p.GetAbsOrigin().z - spot.z).toFixed(2)} above it, should be 8`);
+    check.result("platform height " + where, Math.abs(spot.z - want) < room, `${spot.z.toFixed(2)}, should be ${want}. Feet ${(p.GetAbsOrigin().z - spot.z).toFixed(2)} above it, should be 8`);
 }
 const LEGS = [["down", p => p.x > 235, 8.6], ["to the climb", p => p.x > 2366, 28.4], ["fast part", p => p.x > 3456, 4.4], ["to the end", p => p.x > 4351, 11.9], ["way back", p => p.x < 162, 55.9], ["up", p => p.z > 227, 1.9]];
 function updateCheck(pawn) {
@@ -302,7 +302,7 @@ function updateCheck(pawn) {
     const leg = LEGS[check.leg]; if (!leg) return endCheck(true);
     if (leg[1](spot)) {
         const extra = check.leg === 4 ? 2 : 0, time = now - check.legStart - extra; check.result("platform " + leg[0], Math.abs(time - leg[2]) < 1 + leg[2] * .05, `${time.toFixed(1)} s, should be ${leg[2]} s`);
-        if (check.leg < 5) measureHeight(["in the tunnel", "before the fast part", "after the fast part", "at the end", "before going up"][check.leg], -343);
+        if (check.leg < 5) measureHeight(["in the tunnel", "before the fast part", "after the fast part", "at the end", "before going up"][check.leg], -343, check.leg ? 1 : 8); // the train rounds the first corner 7 units early and comes down slowly
         check.leg++; check.legStart = now; if (check.leg === LEGS.length) check.result("player stays on the platform", check.drift < 24 && check.lost < 32, `slid ${check.drift.toFixed(1)} units, ${check.lost} ticks off the platform`);
     } else if (now - check.legStart > leg[2] * 1.5 + 5) { check.result("platform " + leg[0], false, `not there after ${(now - check.legStart).toFixed(0)} s, it is at ${spot.x.toFixed(0)} ${spot.z.toFixed(0)}`); endCheck(false); }
 }

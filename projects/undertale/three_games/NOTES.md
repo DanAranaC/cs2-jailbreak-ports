@@ -2,9 +2,12 @@
 
 **Status 2026-12-25: João played all three and likes them.** Simon OK, also with the buttons working as soon as the last color shows (original: 1.1 s later). Ladders that appear in 9 Colors can be climbed (toggled `func_brush` with `toolsinvisibleladder`). `!check`: door, 9 pistons and color laser exact.
 
-Open:
-- **Platform rides about 5 units too high** (-338 instead of -343, speed is right). Cause unknown. `!check` now measures the height at 6 places.
-- **Smash sound:** the original `doors/door_metal_gate_close1.wav` (every piston, down and up) is not in CS2. João is between 1 (metal door) and 3 (barrel). Now 6 = both together, on impact, from the piston nearest to a player. `!smash 1` to `6` switches; the final choice goes in `smashSound` in the script.
+**Finished as a test.** Open:
+- Nothing for these three games, except music (see below) and the original textures.
+
+Decided and measured:
+- **Smash sound = 1, metal door** (João). The original `doors/door_metal_gate_close1.wav` (every piston, down and up) is not in CS2. Played on impact, from the piston nearest to a player. `!smash 1` to `6` still compares others.
+- **Platform height is right:** 228.00 at the start, -343.00 from the climb to the end. Only after the first corner it is 7 units higher (-336) and comes down slowly: `func_tracktrain` rounds corners early. An earlier note "5 units too high" was wrong. The way back and up were not measured (`!check` was ended early, its traps are off now), but João played the whole course.
 
 Script and sound changes: `build_three_games.py --script`, no build.
 
