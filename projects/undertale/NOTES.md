@@ -97,6 +97,10 @@ Tutorial, modes, options and records for every minigame. Guide for the code: `ex
 - **Cell lasers:** round body, radius 14, 4 units less at feet and head (`BODY`). Smaller than 13.5 would fit between lines that are 27 apart and open a short cut.
 - **Cells open by themselves** 60 s after the freeze time, with a chat line 10 s before.
 
+- **Dropper (strafe jump):** no legs and no knife below the platform (`DROPPER`), same code as spleef.
+- **9 Colors, new panel left of the start button** (not in the original): damage of a wrong tile 0, 25, 50 or IK, and the game stops by itself when N prisoners are alive. Defaults IK and OFF = the original, back to them every round. Buttons `colors_*` are made in `script_data()` (`COLOR_BUTTONS`), the plates and texts in `build()`. One order hurts once. A prisoner who leaves the room still counts until death. If several die in the same order, fewer than N can be left.
+- **Minimap:** `make_radar.py` draws it from the real walls, no map build needed. Two pictures (`verticalsections`, keys copied from de_nuke): the jail, and below z -200 surf, dodge and dropper. Vents are left out on purpose (`HIDDEN`). Not seen in the game yet.
+
 ## Play test of the secrets (2026-12-25)
 - **Cheese could not be taken:** the grenade is inside the solid `cheese_brush`. In CS2 a solid brush hides an item. Now that brush is not solid, and touching the table brings the grenade to the player.
 - **One worn item per player:** hearts, knives, crowns are all a renamed C4 and appear at the same place. CS:GO dropped one with G. Here the new item replaces the old one, which stays on the floor.

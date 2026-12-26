@@ -97,6 +97,8 @@ def write_fx():
 # ---------------------------------------------------------------- data for the script
 KEEP = set("spawnflags startdisabled filtername wait health damage damagetype target delay min max startvalue initialvalue comparevalue refiretime userandomtime lowerrandombound upperrandombound negated filtertype filterteam filterclass speed maxspeed gravity pushdir parentname altpath skin gunname entitytemplate movedir lip spawnpos distance renderamt".split()) | {f"filter0{k}" for k in range(1, 6)} | {f"template{k:02d}" for k in range(1, 17)} | {f"case{k:02d}" for k in range(1, 17)}
 SKIPPED = {"light", "info_player_terrorist", "info_player_counterterrorist", "info_player_start", "func_dustmotes", "worldspawn", "env_sprite", "water_lod_control", "infodecal", "logic_measure_movement", "point_clientcommand", "func_buyzone"}
+# 9 Colors: settings on the wall left of the start button (made for the port). name of the button, sign, middle on the wall
+COLOR_BUTTONS = [("colors_damage_" + n, t, (x, 1568, 82)) for n, t, x in (("0", "0", -400), ("25", "25", -424), ("50", "50", -448), ("ik", "IK", -472))] + [("colors_stop_less", "-", (-424, 1568, 42)), ("colors_stop_more", "+", (-448, 1568, 42))]
 r2 = lambda v: round(v, 3) + 0
 def script_data():
     out = {}
@@ -119,6 +121,7 @@ def script_data():
         elif d["n"] in MADE: d["made"] = 1
         if c == "env_beam": d["s"], d["e"] = beam(i)
         out[i] = d
+    for j, (n, _, (x, y, z)) in enumerate(COLOR_BUTTONS): out[len(KV) + 10 + j] = dict(c="func_button", n=n, k=dict(spawnflags="1025", wait="0.2", speed="5", lip="0", movedir="0 0 0", health="0"), b=[[x - 10, y, z - 9, x + 10, y + 1, z + 9]], h=[[[x - 10, y, z - 9, x + 10, y + 1, z + 9]]])
     return dict(ents=out, absent=[i for i in OF if i and cl(i) in BRUSH and i not in (ROPE, PLATFORM, STONE) and not pieces(i)] + [i for i in range(len(KV)) if cl(i).startswith("prop_dynamic") and not model_of(i)], ropehurt=next(i for i in range(len(KV)) if name(i) == "ropehurt"), rope=ROPE, platform=PLATFORM, stone=STONE, paint=PAINT, steps=paint_ui.STEPS, models={i: model_of(i) for i in range(len(KV)) if cl(i).startswith("prop_dynamic") and model_of(i)})
 def beam(i): return [next(list(vec(KV[j]["origin"])) for j in range(len(KV)) if name(j) == KV[i][k].lower()) for k in ("LightningStart", "LightningEnd")]
 
@@ -227,6 +230,10 @@ def build():
         for grow, d, mat in ((2, .5, FX + "dot6.vmat"), (0, .8, FX + "dot9.vmat")):     # a white frame and a dark plate behind the text, like the boxes in Undertale
             q = at(.1, -w / 2 - grow, -h / 2 - grow), at(d, w / 2 + grow, h / 2 + grow); lo, hi = tuple(map(min, *q)), tuple(map(max, *q)); b.link(b.mesh(box(lo, hi), [mat], "none"))
         k = b.text("\n".join(s["lines"]), at(1.3, 0, 0), (0, f + 90, 90), px); setp(E, E[k], "targetname", "sign_" + s["id"]); n["sign"] += 1
+    plate = lambda x0, z0, x1, z1, d0, d1, dot: b.link(b.mesh(box((x0, 1568 + d0, z0), (x1, 1568 + d1, z1)), [FX + f"dot{dot}.vmat"], "none"))
+    plate(-496, 26, -376, 118, .1, .5, 6); plate(-494, 28, -378, 116, .1, .8, 9)
+    for _, t, (x, y, z) in COLOR_BUTTONS: plate(x - 10, z - 9, x + 10, z + 9, .1, 1.1, 6); plate(x - 8.5, z - 7.5, x + 8.5, z + 7.5, .1, 1.4, 9); b.text(t, (x, y + 1.9, z), (0, 180, 90), .16)
+    for t, m, z in (("damage", "WRONG TILE: DEATH", 103), ("stop", "STOP WITH: OFF", 62)): k = b.text(m, (-436, 1569.3, z), (0, 180, 90), .11, "255 216 58 255"); setp(E, E[k], "targetname", "sign_colors_" + t)
     for m, o in [("pillar3", (-713.75, 789.25, 143.25)), ("pillar4", (-479.25, 737.25, 51.25)), ("pillar2", (-321, 557, 79)), ("pillar2", (-2553.15, 4236.22, 79))] + [("pillar", (x, y, 256.25)) for x, y in ((-448, 640), (-1760, 1408), (-2688, 3808), (-3456, 3808), (-3600, 3104), (320, 480))]: b.point(dict(classname="prop_static", model=f"models/undertale/{m}.vmdl", solid=6, rendercolor="255 255 255", renderamt=255, skin="default"), o)
     for s in FXS:
         for j in range(3): b.point(dict(classname="point_soundevent", targetname=f"fx_{s}{j}", soundName="UTfx." + s, startOnSpawn=0, toLocalPlayer=0, stopOnNew=1), (-2160, 1040, 64 + j))

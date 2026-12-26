@@ -661,7 +661,7 @@ function push(e, a, d, speed) {
     if (more) a.pawn.Teleport({ velocity: xyz(add(v, d.map(q => q * more))) });
 }
 function touch(e, a) {
-    if (e.c === "trigger_hurt") { if (!a.person || !passes(e.k.filtername, a)) return; const next = e.hits.get(a) ?? 0; if (now < next) return; e.hits.set(a, now + .5); hurt(a, e.damage / 2 > 5000 ? 5000 : e.damage / 2); return; }
+    if (e.c === "trigger_hurt") { if (!a.person || !passes(e.k.filtername, a)) return; const next = e.hits.get(a) ?? 0; if (now < next) return; if (e.damage && COLORS.damage !== 999 && COLOR_HURTS.has(e)) return colorHurt(a); e.hits.set(a, now + .5); hurt(a, e.damage / 2 > 5000 ? 5000 : e.damage / 2); return; }
     if (e.c === "trigger_teleport") {
         if (!passes(e.k.filtername, a)) return; const to = named(e.target)[0]; if (!to) return;
         if (a.person) { if (a.pawn.IsAlive()) movePlayer(a, to.o, to.a); } else if (a.move) a.move(to.o); return;
@@ -775,14 +775,31 @@ function runItems() {
 }
 
 // Spleef: who plays sees no legs and holds no knife, so the floor is easy to see. Both come back on the way out.
+// The dropper (strafe jump): the same during the fall, the knife goes without a gun too.
+const DROPPER = [-3776, 2336, -12300, -3264, 2848, 230];      // below the platform at 240
 const SPLEEF = { game: named("spleef_weapon_trigger")[0], room: named("spleef_strip_trigger")[0].d.b[0], out: named("spleef_stop_tp")[0].d.b[0] };
 function runSpleef() {
     for (const p of people.values()) {
-        const inside = p.alive && SPLEEF.game.on && (meets(p.box, SPLEEF.room) || meets(p.box, SPLEEF.out)); if (inside !== !!p.noLegs) { p.noLegs = inside; tintPlayer(p); }
+        const drop = p.alive && meets(p.box, DROPPER), inside = drop || p.alive && SPLEEF.game.on && (meets(p.box, SPLEEF.room) || meets(p.box, SPLEEF.out)); if (inside !== !!p.noLegs) { p.noLegs = inside; tintPlayer(p); }
         const pawn = p.pawn; if (!p.alive || !pawn?.IsValid()) { p.knifeGone = false; continue; } const knife = pawn.FindWeaponBySlot(CSGearSlot.KNIFE);
-        if (inside && knife && !K.games.some(g => g.id === "spleef" && g.mode !== g.modes[0].id) && (pawn.FindWeaponBySlot(CSGearSlot.RIFLE) || pawn.FindWeaponBySlot(CSGearSlot.PISTOL))) { pawn.DestroyWeapon(knife); p.knifeGone = true; }
+        if (inside && knife && (drop || !K.games.some(g => g.id === "spleef" && g.mode !== g.modes[0].id) && (pawn.FindWeaponBySlot(CSGearSlot.RIFLE) || pawn.FindWeaponBySlot(CSGearSlot.PISTOL)))) { pawn.DestroyWeapon(knife); p.knifeGone = true; }
         else if (!inside && p.knifeGone) { p.knifeGone = false; if (!knife) pawn.GiveNamedItem("weapon_knife"); }
     }
+}
+
+// 9 Colors, two settings on the wall that the original did not have: damage of a wrong tile, and with how many living prisoners the game stops by itself. A new round sets both back to the original.
+const COLORS = { on: false, damage: 999, stop: 0, start: 0, in: new Set(), out: new Set(), room: [-960, 1568, -200, -192, 3040, 236] };
+const COLOR_HURTS = new Set(classes("trigger_hurt").filter(e => /^(hurt_|simonsays_laser_hurt)/.test(e.name) && meets(boxOf(e), COLORS.room)));
+function colorText() { send("sign_colors_damage", "SetMessage", `WRONG TILE: ${COLORS.damage === 999 ? "DEATH" : COLORS.damage ? COLORS.damage + " DAMAGE" : "NO DAMAGE"}`); send("sign_colors_stop", "SetMessage", COLORS.stop ? `STOP WITH ${COLORS.stop} ALIVE` : "STOP WITH: OFF"); }
+for (const [name, damage] of [["0", 0], ["25", 25], ["50", 50], ["ik", 999]]) output("colors_damage_" + name, "onin", () => { COLORS.damage = damage; colorText(); });
+for (const [name, step] of [["less", -1], ["more", 1]]) output("colors_stop_" + name, "onin", () => { COLORS.stop = Math.min(20, Math.max(0, COLORS.stop + step)); colorText(); });
+output("ninecolorson", "onin", () => { COLORS.on = true; COLORS.start = 0; COLORS.in.clear(); COLORS.out.clear(); }); output("ninecolorsoff", "onin", () => { COLORS.on = false; });
+function colorHurt(p) { if (!COLORS.damage || now < (p.colorHurt ?? -9) + 1) return; p.colorHurt = now; hurt(p, COLORS.damage); }      // one order hurts once
+function runColors() {           // who was in the room during the game plays until death: leaving the room does not end the game for the others
+    if (!COLORS.on) return; for (const p of COLORS.in) if (!p.alive || people.get(p.slot) !== p) { COLORS.in.delete(p); COLORS.out.add(p); }
+    for (const p of people.values()) if (p.alive && p.team === 2 && !COLORS.out.has(p) && meets(p.box, COLORS.room)) COLORS.in.add(p);
+    COLORS.start = Math.max(COLORS.start, COLORS.in.size); if (!COLORS.stop || COLORS.start <= COLORS.stop || COLORS.in.size > COLORS.stop) return;
+    say(`9 Colors: ${COLORS.in.size ? `only ${COLORS.in.size} left` : "nobody is left"}, the game stops`); fire(named("ninecolorsoff")[0], "onin");
 }
 
 // ---------------------------------------------------------------- the balls of volleyball
@@ -829,7 +846,7 @@ function reset() {
     safely("first look", refresh); for (const b of BALLS) safely("ball", () => parkBall(b));
     later(.2, () => { for (const e of WEAPONS) if (e.exists) safely("weapons of the map", () => makeWeapon(e)); }, "weapons");
     later(1, refresh, "pictures"); later(3, refresh, "pictures"); // the engine draws some changes of the first moment not at all
-    later(.5, rules, "rules");
+    COLORS.on = false; COLORS.damage = 999; COLORS.stop = 0; later(.5, colorText, "9 Colors"); later(.5, rules, "rules");
     const closed = () => CELL_DOORS.some(e => e.exists);     // nobody opened the cells: they open one minute after the freeze time
     later(SETTINGS.mp_freezetime + 50, () => { if (closed()) say("The cells open by themselves in 10 seconds"); }, "cells");
     later(SETTINGS.mp_freezetime + 60, () => { if (!closed()) return; say("One minute is over: the cells are open"); post(now, "celldoor", "break", ""); for (const e of named("celldoors")) e.locked = true; }, "cells");
@@ -852,7 +869,7 @@ function think() {
     safely("events", runEvents);
     for (const p of people.values()) if (p.alive && p.pawn.WasInputJustPressed(CSInputs.USE)) safely("use", () => { if (!p.kit?.tour && emit("use", p) !== true) use(p); });
     for (const p of people.values()) if (p.alive && p.pawn.WasInputJustPressed(CSInputs.LOOK_AT_WEAPON)) safely("inspect", () => inspect(p));
-    safely("moving things", moveThings); safely("platform", watchPlatform); safely("pistons", watchPistons); safely("items", runItems); safely("buttons", runButtons); safely("spleef", runSpleef);
+    safely("moving things", moveThings); safely("platform", watchPlatform); safely("pistons", watchPistons); safely("items", runItems); safely("buttons", runButtons); safely("spleef", runSpleef); safely("9 Colors", runColors);
     safely("triggers", runTriggers); safely("lasers", runBeams); safely("events", runEvents); safely("paint", paint); emit("tick");
     for (const p of people.values()) if (p.alive && p.pawn.IsValid() && p.pawn.IsAlive()) safely("movement", () => movement(p));
 }
