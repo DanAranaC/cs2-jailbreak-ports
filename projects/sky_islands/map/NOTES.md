@@ -1,6 +1,6 @@
 # sky_base: the full map in debug blocks (PC felipe)
 
-Step 2 of `../PLAN.md`, with the first parts of step 3. Addon `jail_sky_islands`, map `sky_base`. **Not built or played yet.**
+Step 2 of `../PLAN.md`, with the first parts of step 3. Addon `jail_sky_islands`, map `sky_base`. Built 2026-12-26, not played yet.
 Textures, sky and sounds are made by test map 1 (`../tests/sky_test1/build_sky_test1.py`), this map only uses them.
 
 | File | What |
@@ -8,9 +8,10 @@ Textures, sky and sounds are made by test map 1 (`../tests/sky_test1/build_sky_t
 | `build_sky_base.py` | makes map and script. `--script` = script only, no build. `SKY_OUT` = other folder, for a dry run |
 | `sky_base.js` | the script. Places come from the generator (`/*MAPDATA*/`) |
 | `sky_base.sim.mjs` | tests, all parts side by side (10 s). Also walks every way, checks spawns, jumps, wind and roads against the blocks |
+| `build.sh` | light 2048, no vis, no nav, checks. `nolight` for logic |
 | `blocks.json`, `picture.py`, `map.png` | all shapes as numbers, and the picture from above |
 
-Before writing the map: João closes `sky_base` in Hammer without saving. He builds in Hammer (F9).
+Before writing the map: João closes `sky_base` in Hammer without saving. Then **Claude builds with `build.sh`** (CS2 may stay open, `sky_base` not loaded in the game): Hammer's window switched vis and nav on by itself, and vis hangs after "Outside detection" in this open sky.
 
 ## What is in it
 - **Main island:** 12 cells on 2 floors (3 spawns each), gallery and stairs, armory with 2 doors that open only for guards, 10 gun plates, lighthouse with the sky table on top (wind lift goes up), mushroom, ledges.
