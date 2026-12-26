@@ -8,8 +8,8 @@ import vmap
 from check_light import CS2, read
 Y = np.array([.2126, .7152, .0722])
 
-def original(bsp):
-    """points, directions and brightness (1 = a white wall is white) of the lightmaps"""
+def original(bsp, color=False):
+    """points, directions and brightness (1 = a white wall is white; color: red, green, blue) of the lightmaps"""
     d = open(bsp, "rb").read()
     def lump(i):
         o, l = struct.unpack_from("<ii", d, 8 + 16 * i); b = d[o:o + l]
@@ -23,7 +23,7 @@ def original(bsp):
         n = planes[pn, :3]; e = se[fe]; v0 = V[ed[e][0] if e >= 0 else ed[-e][1]]; lv = np.frombuffer(TI, "<f4", 8, ti * 72 + 32).reshape(2, 4); w, h = sx + 1, sy + 1; q = L[lo:lo + 4 * w * h].reshape(-1, 4)
         s, t = np.meshgrid(np.arange(w), np.arange(h)); A = np.vstack([lv[:, :3], n])
         if abs(np.linalg.det(A)) < 1e-9: continue
-        P = np.linalg.solve(A, np.stack([s.ravel() + mx - lv[0, 3], t.ravel() + my - lv[1, 3], np.full(w * h, v0 @ n)])).T; out.append(np.hstack([P, np.tile(n, (w * h, 1)), (q[:, :3] * np.exp2(q[:, 3:].astype(np.int8).astype(float)) / 255 @ Y)[:, None]]))
+        P = np.linalg.solve(A, np.stack([s.ravel() + mx - lv[0, 3], t.ravel() + my - lv[1, 3], np.full(w * h, v0 @ n)])).T; out.append(np.hstack([P, np.tile(n, (w * h, 1)), (q[:, :3] * np.exp2(q[:, 3:].astype(np.int8).astype(float)) / 255 @ (np.eye(3) if color else Y[:, None]))]))
     return np.vstack(out)
 
 def grids(addon, name):
