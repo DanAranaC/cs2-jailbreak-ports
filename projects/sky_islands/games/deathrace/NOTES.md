@@ -1,7 +1,7 @@
 # Timer deathrace (addon `jail_sky_games`, map `deathrace`, both PCs)
 
 Second game of our own map. Race over a pit, green and blue blocks take turns. Plan accepted by João 2026-12-26.
-**State 2026-12-26:** version 1: "the beat is right, but too simple". Version 2: "I like it", best parts LAUNCH and MACHINES, but the machines did not make you fall, the beeps got annoying, and he wanted much more: very hard parts, ladders, surf, a track that is not only straight and turn. **Version 3: two tracks, 33 parts, own music**, simulator 273 ok with two seeds, built on joao-victor without errors, waiting for the play test. Only the mode Race.
+**State 2026-12-26:** version 1: "the beat is right, but too simple". Version 2: "I like it", best parts LAUNCH and MACHINES, but the machines did not make you fall, the beeps got annoying, and he wanted much more: very hard parts, ladders, surf, a track that is not only straight and turn. **Version 3: two tracks, 33 parts, own music**, built and partly played: cables "soo cool" but hard to get on, CRUMBLE had no reason to wait, GLASS could be hopped over, GAUNTLET models ugly. **Version 3.1 answers these four**, simulator 282 ok with three seeds, **not built yet** (CS2 was open). Not played yet: ladders, surf, the sky climb. Only the mode Race.
 
 Load: `map_workshop jail_sky_games deathrace`
 
@@ -14,6 +14,7 @@ Load: `map_workshop jail_sky_games deathrace`
 | File | What |
 |---|---|
 | `build_deathrace.py` | the map: `Frame` = a stage (start, direction, length, height), `Piece` = a part in it, the lists behind `stage(...)` = which part is in which stage |
+| `machines.py` | the shapes of rams and arms with painted light. `python machines.py` makes a preview picture in TEMP |
 | `music.py` | makes the music and all effects (own, calculated, nobody's copyright). Runs with the map build, the wav files are not in git |
 | `deathrace.js` | beat, course, glass, machines, pads, power-ups, race, screens |
 | `../core.js` | **shared with all next games:** helpers, menu, screens, keys, camera, bhop, events. The game gives `GAME`, `PLAY`, `ADV`, `MODS`, `game_` |
@@ -40,7 +41,7 @@ Every stage has several parts, the script takes one of them for every race, neve
 | 6 (down to 160) | SURF (easy, medium: one ramp, from hard on: two with a change), CABLE |
 | 7 | ZIGZAG, SPRINT, GAUNTLET h |
 
-New parts: NEEDLES = small posts. LASERS = red curtains with the beat, low beams to jump over, a touch = back. CABLE = it carries you, A and D change the cable, red walls. BOUNCE = every block throws you on, steer to the right color. MAZE = 5 x 5, three colors, dead ends. BARRELS = roll down a ramp. LADDERS = green and blue ladders take turns. ZIGZAG = pink pads from side to side.
+New parts: NEEDLES = small posts. CRUMBLE = two orange blocks per row, one of them is red and breaks at once, a new choice with every color, it blinks 0.8 s before. LASERS = red curtains with the beat, low beams to jump over, a touch = back. CABLE = it carries you, A and D change the cable, red walls. BOUNCE = every block throws you on, steer to the right color. MAZE = 5 x 5, three colors, dead ends. BARRELS = roll down a ramp. LADDERS = green and blue ladders take turns. ZIGZAG = pink pads from side to side.
 Colors: green, blue, red take turns | gold = safe | light blue = glass | orange = breaks | pink = launch | purple = machines and power-ups.
 Power-ups: double jump (3 times), save (the pit throws you up once). The good glass shines every 4 / 8 / 14 s, on extreme and insane never.
 One color lasts 3 / 2.4 / 1.9 / 1.5 / 1.3 s (easy to insane. **João: the beat is right, keep it**).
@@ -64,6 +65,9 @@ Ideas came from looking at entity names of installed maps (Moonjail, Oasis, Umbr
 - The switch in the extreme sprint left 0.29 s: too little for a reaction of 0.15 s and the step. Now 0.36 s.
 - Orange blocks that hold 0.6 s can not be crossed. Now 0.75 s on extreme.
 - Who was thrown off the last stage of the sky climb flew out of the area that the script watches and never came back. The area is wider now.
+
+- **Who holds jump touches the floor for less than a tick**, `GetGroundEntity` does not see it, and glass that breaks 0.08 s later is too late. `runTouch`: falls in one tick, goes up in the next = landed. `breaks` pulls him down for 0.4 s. Glass panes are now 40 apart (a player is 32 wide), before you could walk on both.
+- The cable took only who was less than 45 over or under the edge: a jump is 57 high, so jumping missed it. Now -110 to 100, up to 170 after the edge.
 
 ## Only the game can show
 The simulator **can not surf** (it skips the ramp after 5 s) and climbs ladders in a simple way: both must be tried. Does the music fit the switch, and is it still nice after ten minutes? Does the cable pull smoothly?

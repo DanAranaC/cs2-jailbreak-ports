@@ -47,7 +47,7 @@ function setUp(s, ghosts, clock) {       // shows the parts of this course, hide
     state.size = s; state.solid = {}; state.plates = {}; state.tone = {}; state.curtain = {}; state.ghosts = ghosts; state.sets = SETS.filter(q => q.size === s && active(q.q)); const on = new Set(state.sets);
     for (const q of SETS) { if (!on.has(q)) { show("b_" + q.key, false); for (let k = 0; k < 4; k++) show(`q_${q.key}_${k}`, false); } show("g_" + q.key, on.has(q) && ghosts); }
     for (const q of MAP.pieces) {
-        const yes = active(q); if (q.solid.length) show("solid_" + q.id, yes); for (const [kind, name] of Object.entries(LIKE)) q[kind].forEach((_, i) => show(`${name}_${q.id}_${i}`, yes)); if (q.ramp.length) show("ramp_" + q.id, yes);
+        const yes = active(q); if (q.solid.length) show("solid_" + q.id, yes); for (const [kind, name] of Object.entries(LIKE)) q[kind].forEach((_, i) => show(`${name}_${q.id}_${i}`, yes)); if (q.ramp.length) show("ramp_" + q.id, yes); if (q.fists.length) show("rails_" + q.id, yes);
         q.tiles.forEach((t, i) => { show(`tile_${q.id}_${i}`, yes); tint(`tile_${q.id}_${i}`, tileColor(t)); }); if (q.box.length) show("box_" + q.id, yes && options.adv.boxes === "on"); q.curtains.forEach((_, i) => show(`curtain_${q.id}_${i}`, false)); q.ladders.forEach((_, i) => { show(`ladder_${q.id}_${i}`, false); show(`ladghost_${q.id}_${i}`, yes); });
         if (q.cable.length) { show("cable_" + q.id, yes); stops[q.id].forEach((row, r) => row.forEach((b, k) => show(`stop_${q.id}_${r}_${k}`, yes && b))); } if (q.surf.length) for (const z of [0, 1]) show(`surf_${q.id}${z}`, yes && z === s);
     }
@@ -73,20 +73,29 @@ function music() {       // one bar per color. The bar starts exactly with the s
 }
 
 // ---------------------------------------------------------------- glass and orange blocks. tiles = what is broken or about to break
-const inRect = (p, r, z, d = 14) => p.at[0] > r[0] - d && p.at[0] < r[2] + d && p.at[1] > r[1] - d && p.at[1] < r[3] + d && Math.abs(p.at[2] - z) < 6;
+const inRect = (p, r, z, d = 14) => { const h = p.at[2] - z; return p.at[0] > r[0] - d && p.at[0] < r[2] + d && p.at[1] > r[1] - d && p.at[1] < r[3] + d && h > -6 && h < (p.bounced ? 16 : 6); };
+function runTouch() {        // who holds jump is on the floor for less than a tick, GetGroundEntity does not see it. But he falls in one tick and goes up in the next: that is a landing too
+    for (const p of players) { if (!p.alive || !near(p)) { p.touch = p.bounced = false; continue; } const z = p.pawn.GetAbsVelocity().z, on = grounded(p); p.bounced = !on && p.fallen < -40 && z > 60 && now > (p.padAt ?? 0) && now > (p.thrownAt ?? 0); p.touch = on || p.bounced; p.fallen = on ? 0 : z; if (now < (p.sink ?? 0)) sink(p); }
+}
+function sink(p) { const v = p.pawn.GetAbsVelocity(); p.pawn.Teleport({ velocity: V(clamp(v.x, -40, 40), clamp(v.y, -40, 40), Math.min(v.z, -260)) }); }      // the block under him broke: no jump saves him
+const breaks = p => { p.sink = now + .4; p.fly = p.steer = undefined; p.touch = false; sink(p); };
+// CRUMBLE: in every row one block is red, a new choice with every color. WARN = so long before it blinks
+const WARN = .8, hotAt = (q, row, t) => { const x = Math.sin(Math.floor(t / beatTime(0)) * 12.9898 + row * 78.233 + q.stage) * 43758.5453; return x - Math.floor(x) < .5 ? 0 : 1; };
+const pairs = {}, pairOf = (q, i) => (pairs[q.id] ??= q.tiles.map((t, k) => q.tiles.slice(0, k).some(o => o.row === t.row) ? 1 : 0))[i], RED = [255, 30, 50], ORANGE = [255, 140, 40];
 function runTiles() {
     for (const q of all()) if (q.tiles.length) {
-        const good = q.tiles[0].glass && glass[q.id];
-        for (const p of players) if (p.alive && near(p) && trackOf(p) === q.track && grounded(p)) q.tiles.forEach((t, i) => {
-            const key = q.id + "_" + i; if (tiles.has(key) || !inRect(p, t.r, t.z) || good && good[t.row] === t.col) return; const hold = good ? .08 : CRUMBLE[level()] * { auto: 1, slow: 1.5, fast: .7 }[options.adv.crumble];
-            tiles.set(key, { t, fall: now + hold, back: now + hold + (good ? game.on ? 1e9 : 6 : 2.6) }); if (!good) sound("crumble", p.at);       // in a race broken glass stays broken: who is behind sees the way
+        const good = q.tiles[0].glass && glass[q.id], turn = now % beatTime(0);
+        for (const p of players) if (p.alive && near(p) && trackOf(p) === q.track && p.touch) q.tiles.forEach((t, i) => {
+            const key = q.id + "_" + i; if (tiles.has(key) && (good || tiles.get(key).gone)) return; const hot = !good && turn > .2 && hotAt(q, t.row, now) === pairOf(q, i);
+            if (hot && inRect(p, t.r, t.z, 5) || good && good[t.row] !== t.col && inRect(p, t.r, t.z)) { tiles.set(key, { t, fall: now, back: now + (good ? game.on ? 1e9 : 6 : 2.6) }); breaks(p); if (!good) sound("glass", p.at); return; }       // at once, also for somebody who hops on. In a race broken glass stays broken: who is behind sees the way
+            if (good || tiles.has(key) || !inRect(p, t.r, t.z)) return; const hold = CRUMBLE[level()] * { auto: 1, slow: 1.5, fast: .7 }[options.adv.crumble]; tiles.set(key, { t, fall: now + hold, back: now + hold + 2.6 }); sound("crumble", p.at);
         });
         if (good) { const every = SHINE[level()], on = every > 0 && now % every < .7; if (on !== !!state["shine" + q.id]) { state["shine" + q.id] = on; q.tiles.forEach((t, i) => { if (good[t.row] === t.col) tint(`tile_${q.id}_${i}`, on ? [255, 255, 255] : tileColor(t)); }); } }
+        else q.tiles.forEach((t, i) => { const key = q.id + "_" + i, me = pairOf(q, i), hot = hotAt(q, t.row, now) === me, soon = !hot && beatTime(0) - turn < WARN && hotAt(q, t.row, now + WARN) === me, half = Math.floor(now * 10) % 2, look = hot ? 1 : soon ? 2 + half : tiles.has(key) ? 4 + half : 0; if (state.tone[key] !== look) { state.tone[key] = look; tint("tile_" + key, look === 1 || look === 3 ? RED : look === 5 ? [255, 255, 255] : ORANGE); } });       // red = breaks at once, orange and red = will be red, orange and white = is breaking
     }
     for (const [key, t] of tiles) {
         const name = "tile_" + key, me = t.t; if (!t.gone && now >= t.fall) { t.gone = true; show(name, false); if (me.glass) sound("glass", [(me.r[0] + me.r[2]) / 2, (me.r[1] + me.r[3]) / 2, me.z]); }
-        else if (!t.gone && !me.glass) { const w = Math.floor(now * 10) % 2; if (t.w !== w) { t.w = w; tint(name, w ? [255, 255, 255] : [255, 60, 30]); } }
-        if (now >= t.back || t.back > 1e8 && !game.on) { tiles.delete(key); tint(name, tileColor(me)); show(name); for (const p of players) lifted(p, me.r, me.z); }
+        if (now >= t.back || t.back > 1e8 && !game.on) { tiles.delete(key); if (me.glass) tint(name, tileColor(me)); show(name); for (const p of players) lifted(p, me.r, me.z); }
     }
 }
 
@@ -117,7 +126,7 @@ function toSide(p, f, pressed) { const c = pressed ? k => p.pawn.WasInputJustPre
 function runPads() {
     for (const p of players) {
         if (!p.alive || !near(p)) continue; const q = course[trackOf(p)][stageAt(p)], f = q.f;
-        if (grounded(p)) {
+        if (p.touch) {
             if (now > (p.padAt ?? 0)) p.steer = undefined; if (now <= (p.padAt ?? 0) || !(q.pads.length)) continue; const t = q.pads.find(t => inRect(p, t.r, t.z, 10)) ?? q.blocks[size()].find(b => b.to !== undefined && isSolid(b.beat, b.color) && inRect(p, b.r, b.z, 15)); if (!t) continue;
             const g = gravity(p), z = landing(q, t.to), up = RISE * Math.sqrt(g / 800), long = (up + Math.sqrt(up * up - 2 * g * (z - t.z))) / g, u = uOf(f, p), side = t.tu === undefined ? 0 : (t.tu - (t.cu ?? 0)) / long; p.padAt = now + .4; p.fly = undefined; p.steer = { f, side: t.tu === undefined ? 0 : side }; p.pawn.Teleport({ velocity: speedOf(f, (t.to - sOf(f, p)) / long, p.steer.side, up) }); sound("launch", p.at); continue;
         }
@@ -129,7 +138,7 @@ function runPads() {
 function runCables() {
     for (const p of players) {
         if (!p.alive || !near(p)) { p.ride = undefined; continue; }
-        if (!p.ride) { const q = course[trackOf(p)][stageNo(p)]; if (!q.cable.length || now < (p.rideOff ?? 0)) continue; const s = sOf(q.f, p), u = uOf(q.f, p); if (s < 6 || s > 70 || Math.abs(u) > 125 || Math.abs(p.at[2] - heightAt(q, s)) > 45) continue; const c = q.cable[0].u; p.ride = { q, k: c.reduce((b, x, i) => Math.abs(x - u) < Math.abs(c[b] - u) ? i : b, 0) }; p.fly = undefined; p.steer = undefined; sound("launch", p.at); }
+        if (!p.ride) { const q = course[trackOf(p)][stageNo(p)]; if (!q.cable.length || now < (p.rideOff ?? 0)) continue; const s = sOf(q.f, p), u = uOf(q.f, p); const h = p.at[2] - heightAt(q, s); if (s < -12 || s > 170 || Math.abs(u) > 140 || h > 100 || h < -110) continue; /* run, jump or fall: the cable catches everybody at the edge */ const c = q.cable[0].u; p.ride = { q, k: c.reduce((b, x, i) => Math.abs(x - u) < Math.abs(c[b] - u) ? i : b, 0) }; p.fly = undefined; p.steer = undefined; sound("launch", p.at); }
         const { q, k } = p.ride, f = q.f, c = q.cable[0], s = sOf(f, p), u = uOf(f, p); if (s > f[4] + 12 || !active(q)) { p.ride = undefined; p.rideOff = now + 1; continue; }
         const d = toSide(p, f, true); if (d) p.ride.k = clamp(k + d, 0, 2);
         if (stops[q.id].some((row, r) => row.some((b, i) => b && Math.abs(s - c.first - c.step * r) < 20 && Math.abs(u - c.u[i]) < 46))) { p.ride = undefined; p.rideOff = now + 1.5; thrown(p, speedOf(f, -200, 0, 60)); continue; }
@@ -164,7 +173,7 @@ const game = { on: false, count: false, party: false, runners: new Map(), done: 
 const recordKey = (l = options.play.level) => l + current() + codeOf(current()), clockText = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`, seconds = () => parseInt(options.play.limit) * 60;
 const racing = p => game.on && game.runners.has(p.slot) && !p.done, on = (p, [x0, y0, x1, y1, z]) => p.at[2] > z - 6 && p.at[2] < z + 80 && p.at[0] > x0 - 14 && p.at[0] < x1 + 14 && p.at[1] > y0 - 14 && p.at[1] < y1 + 14;
 const lowOf = p => Math.min(...stagesOf(p)[stageNo(p)].z) - 150;       // deeper = fallen
-function backTo(p, track = trackOf(p)) { const t = MAP.tracks[track], k = Math.min(p.cp ?? 0, t.stages.length - 1), q = t.stages[k], [x, y, z] = q.back, side = random(-85, 85), away = random(-35, 35); p.ride = p.steer = undefined; p.row = -1; move(p, k ? [x + (q.f[2] ? side : away), y + (q.f[2] ? away : side), z + 4] : [...pick(t.start)], q.yaw); }
+function backTo(p, track = trackOf(p)) { const t = MAP.tracks[track], k = Math.min(p.cp ?? 0, t.stages.length - 1), q = t.stages[k], [x, y, z] = q.back, side = random(-85, 85), away = random(-35, 35); p.ride = p.steer = p.sink = undefined; p.row = -1; move(p, k ? [x + (q.f[2] ? side : away), y + (q.f[2] ? away : side), z + 4] : [...pick(t.start)], q.yaw); }
 const far = p => { const k = p.cp ?? 0, l = stagesOf(p); return p.done ? 99 : k + clamp(sOf(l[Math.min(k, l.length - 1)].f, p) / l[Math.min(k, l.length - 1)].f[4], 0, .99); };        // how far he is on the whole track
 const safeCount = n => n < 2 ? 1 : clamp({ "first half": Math.ceil(n / 2), "all but one": n - 1, "first 5": 5, "first 3": 3, "only the first": 1 }[options.play.safe], 1, n - 1);
 const candidates = () => { const list = players.filter(p => p.alive && near(p)), t = list.filter(p => p.team === 2); return t.length ? t : DEBUG ? list : []; };       // guards do not race. Only when João tests alone
@@ -201,7 +210,7 @@ function runPlayers(dt) {
         if (!p.alive) { camera(p, 0); continue; } if (!near(p)) continue; const track = trackOf(p), t = MAP.tracks[track], n = t.stages.length, guard = p.team === 3 && !game.runners.has(p.slot), top = track ? 560 : 60, gallery = p.at[2] > top && (track ? Math.abs(p.at[0] - MAP.sky) < 170 && p.at[1] > -350 && p.at[1] < -10 : Math.abs(p.at[1]) > 650);
         if (gallery) continue; if (p.at[2] < lowOf(p)) { fell(p); continue; }      // a fall is never a trap, for nobody
         if (game.count && game.runners.has(p.slot) && !on(p, t.first)) backTo(p);
-        if (!game.count && grounded(p)) { for (let k = 0; k < n; k++) if (on(p, t.stages[k].goal)) checkpoint(p, k + 1); if (!racing(p) && !p.done && !guard && on(p, t.first)) p.cp = 0; }
+        if (!game.count && p.touch) { for (let k = 0; k < n; k++) if (on(p, t.stages[k].goal)) checkpoint(p, k + 1); if (!racing(p) && !p.done && !guard && on(p, t.first)) p.cp = 0; }
         hop(p, options.adv.bhop === "on" && !p.ride); const race = racing(p); if (race && options.mods.has("moon") && !p.ride) moon(p, dt); if (p.camera !== 2) camera(p, race && !p.bot && options.mods.has("third") ? 1 : 0);
     }
 }
@@ -235,10 +244,10 @@ function runBots() {
 const idle = p => game.on || game.count ? hint(p, "Stop the race first") : true;
 function goTrack(k) { if (game.on || game.count) return; for (const p of players) if (p.alive && near(p) && trackOf(p) !== k) { p.cp = 0; p.done = false; if (p.team === 3) move(p, k ? [...pick(MAP.tracks[1].ready)] : [-300 + 60 * random(0, 10), -720, 104], 90); else backTo(p, k); } }
 const game_ = {
-    near: isNear, help: ["Reach the end. Every race has a new course. A fall: back to the start of the part.", "GREEN, BLUE and RED take turns with the music. The white fields go out, then the block goes.", "GOLD is safe. ORANGE breaks. PINK throws you: steer with A and D. GLASS: one of two breaks.", "PURPLE machines throw you off. RED light sends you back. CABLE: A and D change the cable.", "Small purple box: a power-up. Hold jump to hop.", "Guards: press E at the green desk."],
+    near: isNear, help: ["Reach the end. Every race has a new course. A fall: back to the start of the part.", "GREEN, BLUE and RED take turns with the music. The white fields go out, then the block goes.", "GOLD is safe. ORANGE breaks, RED breaks at once. PINK throws you: steer with A and D. GLASS: one of two breaks.", "PURPLE machines throw you off. RED light sends you back. CABLE: A and D change the cable.", "Small purple box: a power-up. Hold jump to hop.", "Guards: press E at the green desk."],
     about: () => `${current() ? "Seven parts up into the sky and down again." : "Five lanes over a pit."} One color lasts ${beatTime(0).toFixed(1)} seconds.`, locked: key => (game.on || game.count) && ["safe", "course", "level", "track"].includes(key), changed: key => { if (game.on || game.count) { state.size = -1; return; } refresh(); if (key === "track") goTrack(current()); }, start, stop,
     abort: () => { game.on = game.count = game.party = false; game.runners.clear(); game.done = []; for (const p of people.values()) { p.cp = 0; p.done = false; p.ride = p.steer = undefined; power(p); } },
-    tick: { beat: runBeat, sliders: runSliders, tiles: runTiles, machines: runMachines, pads: runPads, cables: runCables, powers: runPowers, players: runPlayers, bots: runBots, race: runRace, screens: runScreens },
+    tick: { touch: runTouch, beat: runBeat, sliders: runSliders, tiles: runTiles, machines: runMachines, pads: runPads, cables: runCables, powers: runPowers, players: runPlayers, bots: runBots, race: runRace, screens: runScreens },
     reset: () => { if (!state.mixed) { state.mixed = true; for (const k of [0, 1]) mixCourse(k); } if (!game.on && !game.count) { game.runners.clear(); show("gate", false); refresh(); } state.size = -1; state.color = undefined; state.board = []; game.boardAt = undefined; if (!game.party) lights([150, 170, 255], 1); for (const s of sliders) { s.wait = now + .1; tell(s.name, "Stop"); s.to = Math.abs(s.x - s.ends[0]) < Math.abs(s.x - s.ends[1]) ? 1 : 0; } },
     spawned: p => { p.cp = 0; p.done = false; p.ride = p.steer = undefined; power(p); game.runners.delete(p.slot); }, left: p => { game.runners.delete(p.slot); game.done = game.done.filter(q => q !== p); },
     tests: {

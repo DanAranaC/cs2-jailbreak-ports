@@ -5,7 +5,7 @@ All blocks of one color, size and beat of a part are ONE entity: a switch is one
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from common import *
-import ui
+import ui, machines as mach
 A, X, PIT, L, PITCH, HALF, WALLTOP, SKY = 800, 620, -330, 1240, 260, 112, 130, 2600        # half of the island, end of the blocks, bottom, length of a lane, from lane to lane, half width, height of the light walls, middle of the second track
 DARK, WALL, PATH, CELL, WHITE, FIELD, GHOST, ICE = (M(n) for n in ("dark", "wall", "path", "cell", "white", "field", "ghost", "ice")); CLIP, LADDER = "materials/tools/toolsplayerclip.vmat", "materials/tools/toolsinvisibleladder.vmat"
 COLORS = [("GREEN", (40, 230, 90)), ("BLUE", (50, 110, 255)), ("RED", (255, 45, 60))]; GOLD, MACHINE, PINK, ORANGE, GLASS, DANGER = "255 196 60", "190 80 255", "255 90 200", "255 140 40", "150 225 255", "255 50 60"
@@ -78,12 +78,12 @@ def lasers(p):
 def glass(p):
     n = max(5, round(p.L / 177)); w = p.L / n
     for i, (a, b) in enumerate(slots(n, w * .69, 0, p.L)):
-        for k in (0, 1): p.part("tiles", a, b, (-106, 10)[k], (-10, 106)[k], row=i, col=k, glass=1)
+        for k in (0, 1): p.part("tiles", a, b, (-110, 20)[k], (-20, 110)[k], row=i, col=k, glass=1)       # the gap is wider than a player: nobody stands on both
 def crumble(p):
     n = max(5, round(p.L / 177)); w = p.L / n
     for i, (a, b) in enumerate(slots(n, w * .67, 0, p.L)):
         for k in range(3):
-            if k != (1, 0, 2, 1, 2, 0, 1)[i]: p.part("tiles", a, b, -111 + 75 * k, -39 + 75 * k, z=min(i, n - 1 - i) * 14, row=i, col=k, glass=0)
+            if k != (1, 0, 2, 1, 2, 0, 1)[i]: p.part("tiles", a, b, -110 + 77 * k, -44 + 77 * k, z=min(i, n - 1 - i) * 14, row=i, col=k, glass=0)
     p.box(p.L / 2, 75, 42)
 LEDGES = [(300, 350), (610, 660), (940, 990)]        # always solid. Waiting for a sliding block must be safe: on medium two colors take exactly as long as a slider needs to come back (simulator)
 def sliders(p):
@@ -162,7 +162,7 @@ def stage(track, k, f, *makers):
         make, name, tip, *more = m; hard = "hard" in more; p = Piece(track, k, f, name, tip, hard); make(p) if make is not machines else machines(p, "slide" in more, hard)
 STAIRS, SNAKE, NEEDLES = (stairs, "STAIRS", "up and down with the beat"), (snake, "SNAKE", "left, right, left"), (needles, "NEEDLES", "small posts, one jump per color", "hard")
 THREE, TWO, LASERS, MAZE = (three, "THREE COLORS", "green, blue, red: find the way"), (two_ways, "TWO WAYS", "one side: 5 long jumps, other side: longer but safe"), (lasers, "LASERS", "red curtains go with the beat. Jump over the low beams"), (maze, "MAZE", "three colors, one way through, many dead ends")
-GLASSES, CRUMBLES, CABLE = (glass, "GLASS BRIDGE", "one of two panes breaks. Watch the others"), (crumble, "CRUMBLE", "orange breaks under your feet, do not stop"), (cable, "CABLE", "you hang on a cable. A and D: change to the next one")
+GLASSES, CRUMBLES, CABLE = (glass, "GLASS BRIDGE", "one of two panes breaks. Watch the others"), (crumble, "CRUMBLE", "orange breaks slowly, RED at once. It changes with the beat"), (cable, "CABLE", "just run or jump off the edge. A and D: next cable")
 SPRINT, LAUNCH, BOUNCE, ZIGZAG = (sprint, "SPRINT", "faster and faster, rest on gold"), (launch, "LAUNCH", "pink shoots you forward. A and D steer in the air"), (bounce, "BOUNCE", "every block throws you on. A and D: to the right color"), (zigzag, "ZIGZAG", "pink shoots you from side to side")
 SPIRAL, BARRELS, CLIMB, SURF = (spiral, "SPIRAL", "around the pillar and up"), (barrels, "BARRELS", "run up, jump over the barrels"), (climb, "LADDERS", "the ladders take turns"), (surf, "SURF", "hold A or D against the ramp, never W")
 MACH = lambda *w: (machines, "MACHINES", "jump over the arm, run past the walls", *w); GAUNT = lambda *w: (machines, "GAUNTLET", "more arms, more walls, no rest", "hard", *w)
@@ -187,9 +187,9 @@ for q in PIECES:
     if q["solid"]: g.brush("solid_" + q["id"], [tile(b["r"], b["z"], b["z"] - q["z"][0] + 16 if b.get("pillar") else b.get("deep", 16)) for b in q["solid"]], on=on, color=GOLD)
     for i, b in enumerate(q["pads"]): g.brush(f"pad_{q['id']}_{i}", [tile(b["r"], b["z"], 16)], on=on, color=PINK)
     for i, b in enumerate(q["tiles"]): g.brush(f"tile_{q['id']}_{i}", [tile(b["r"], b["z"], 8, ICE if b["glass"] else CELL)], on=on, color=GLASS if b["glass"] else ORANGE)
-    for i, m in enumerate(q["arms"]):
-        x, y, z = m["at"]; n = m["long"]; g.brush(f"arm_{q['id']}_{i}", [g.cubes([((x - n, y - 6, z + 8), (x + n, y + 6, z + 24)), ((x - 9, y - 9, z), (x + 9, y + 9, z + 46))], CELL)], on=on, solid=False, color=MACHINE, at=(x, y, z))
-    for i, m in enumerate(q["fists"]): x, y, z = m["at"]; a, b = m["half"] if along else m["half"][::-1]; g.brush(f"fist_{q['id']}_{i}", [g.cubes([((x - a, y - b, z + 2), (x + a, y + b, z + 74))], CELL)], on=on, solid=False, color=MACHINE, at=(x, y, z))
+    for i, m in enumerate(q["arms"]): g.brush(f"arm_{q['id']}_{i}", mach.meshes(g.b, mach.turned(mach.arm(m["long"]), True, m["at"])), on=on, solid=False, at=m["at"])
+    for i, m in enumerate(q["fists"]): g.brush(f"fist_{q['id']}_{i}", mach.meshes(g.b, mach.turned(mach.ram(), along, m["at"])), on=on, solid=False, at=m["at"])
+    if q["fists"]: g.brush("rails_" + q["id"], [x for m in q["fists"] for x in mach.meshes(g.b, mach.turned(mach.rails(116), along, m["at"]))], on=on, solid=False)
     for x, y, z in q["box"]: g.brush("box_" + q["id"], [g.cubes([((x - 13, y - 13, z - 13), (x + 13, y + 13, z + 13))], CELL)], on=on, solid=False, color=MACHINE, at=(x, y, z))
     for i, b in enumerate(q["ladders"]):
         (x0, y0, x1, y1), z0, z1 = b["r"], b["z"], b["top"]; rgb = "%d %d %d" % COLORS[b["color"]][1]; bars = [((x0, y0, z), (x1, y1, z + 5)) for z in range(int(z0) + 10, int(z1), 18)] + [((x0, y0, z0), (x1, y0 + 6, z1)), ((x0, y1 - 6, z0), (x1, y1, z1))] if f.axis == 0 else [((x0, y0, z), (x1, y1, z + 5)) for z in range(int(z0) + 10, int(z1), 18)] + [((x0, y0, z0), (x0 + 6, y1, z1)), ((x1 - 6, y0, z0), (x1, y1, z1))]
@@ -203,7 +203,7 @@ for q in PIECES:
         faces = [([-v for v in side], P, 0), (side, R_, 0)] + [((lambda a, h: (a, 0, h) if along else (0, a, h))(math.cos(math.radians(30 * k + 15)), math.sin(math.radians(30 * k + 15))), [P[k], P[(k + 1) % 12], R_[(k + 1) % 12], R_[k]], 0) for k in range(12)]
         g.brush(f"barrel_{q['id']}_{i}", [g.b.mesh(faces, [CELL], "none")], on=on, solid=False, color=MACHINE, at=(x, y, z + 18))
     for c in q["cable"]:
-        lift = 88; z = lambda s: q["z"][0] + (q["z"][1] - q["z"][0]) * s / f.long; g.brush("cable_" + q["id"], [f.slope(-20, f.long + 20, u - 2, u + 2, z(0) + lift, z(f.long) + lift, 4, WHITE, "none") for u in c["u"]], on=on, solid=False, color=PINK)
+        lift = 88; z = lambda s: q["z"][0] + (q["z"][1] - q["z"][0]) * s / f.long; g.brush("cable_" + q["id"], [f.slope(-20, f.long + 20, u - 2, u + 2, z(0) + lift, z(f.long) + lift, 4, WHITE, "none") for u in c["u"]] + [g.cubes([((t[0], t[1], z(0) + .2), (t[2], t[3], z(0) + 1)) for u in c["u"] for t in [f.rect(-34, -4, u - 30, u + 30)]] + [((t[0], t[1], z(k) + lift - 26), (t[2], t[3], z(k) + lift - 21)) for u in c["u"] for k in (14, 44) for t in [f.rect(k - 2, k + 2, u - 14, u + 14)]] + [((t[0], t[1], z(k) + lift - 20.8), (t[2], t[3], z(k) + lift - 6)) for u in c["u"] for k in (14, 44) for t in [f.rect(k - 1.5, k + 1.5, u - 1.5, u + 1.5)]], WHITE)], on=on, solid=False, color=PINK)
         for r in range(c["rows"]):
             for k, u in enumerate(c["u"]): s = c["first"] + c["step"] * r; g.brush(f"stop_{q['id']}_{r}_{k}", [(lambda t: g.cubes([((t[0], t[1], z(s) - 14), (t[2], t[3], z(s) + 100))], ICE))(f.rect(s - 5, s + 5, u - 34, u + 34))], on=False, solid=False, color=DANGER)
     for size in SIZES:
@@ -285,7 +285,7 @@ def materials():
     lit("dark", (34, 37, 52)); lit("wall", (120, 128, 160)); lit("path", (78, 86, 118)); glow("white"); glow("field", (.8, .9, 1), alpha=.16); glow("ghost", (1, 1, 1), alpha=.2); glow("ice", (1, 1, 1), alpha=.45)
     y, x = (np.mgrid[:256, :256] + .5) / 128 - 1; m = np.maximum(abs(x), abs(y)); r = np.hypot(x, y); v = np.clip(1.02 - .22 * r ** 2, 0, 1); v = np.where(m > .955, .16, np.where(m > .915, .72 * v, v)); glow("cell", picture=Image.fromarray(np.clip(v[..., None] * 255, 0, 255).astype("u1").repeat(3, 2)))       # the same picture as in Colors
 if __name__ == "__main__":
-    if "--script" not in sys.argv: materials(); import music; music.make(os.path.join(OUT, "sounds", "deathrace"))
+    if "--script" not in sys.argv: materials(); mach.materials(); import music; music.make(os.path.join(OUT, "sounds", "deathrace"))
     START = [[-780 + 34 * i, -628 + 43 * j, 4] for j in range(6) for i in range(5)]
     def info(k, name, frames, plats, start, ready):
         out = []
