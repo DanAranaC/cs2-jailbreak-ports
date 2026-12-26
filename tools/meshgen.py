@@ -4,6 +4,7 @@
     b.link(b.mesh(faces, materials))      faces = [(outward normal, [world points], material number[, (u axis+shift, v axis+shift, width, height) of a Source 1 texture])]
     b.link(b.brush_entity({...}, [mesh, ...]))
 """
+import math
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vmap import *
@@ -41,10 +42,12 @@ class Builder:
     def mesh(self, faces, materials, physics="default", weld=.1):
         """Closed mesh. Points closer than `weld` become one. Raises if an edge does not have exactly two faces."""
         E = self.E; k = self.clone(self._mesh); node = E[k]["a"]; me = mesh_of(E, E[k]); V = []; F = []; M = []; TX = []
-        def vid(p):
-            for j, q in enumerate(V):
-                if max(abs(a - b) for a, b in zip(p, q)) < weld: return j
-            V.append(tuple(p)); return len(V) - 1
+        near = {}; cell = max(weld, 1e-6) * 4
+        def vid(p):         # the first point that is close enough. Only points in the same or a neighbour cell are compared
+            r = [range(math.floor((x - weld) / cell), math.floor((x + weld) / cell) + 1) for x in p]
+            for j in sorted({j for x in r[0] for y in r[1] for z in r[2] for j in near.get((x, y, z), ())}):
+                if max(abs(a - b) for a, b in zip(p, V[j])) < weld: return j
+            V.append(tuple(p)); near.setdefault(tuple(math.floor(x / cell) for x in p), []).append(len(V) - 1); return len(V) - 1
         for n, pts, mat, *tx in faces:
             pts = list(pts)
             if sum(a * b for a, b in zip(normal(pts), n)) < 0: pts = pts[::-1]
