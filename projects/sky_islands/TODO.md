@@ -1,6 +1,7 @@
 # Sky islands: TODO
 
 Made 2026-12-26 after João's first walk through the block map. **One thing at a time:** only the step marked NOW is worked on. A step is done when João says so, not when the code is ready. New ideas go to "Ideas" at the end, not into the running step.
+Small steps are simply done, big ones (steps 2, 3, 7 and every new game) are talked through first (João, 2026-12-26).
 
 Marks: `[ ]` open, `[x]` done, **(J)** João decides or tests.
 
@@ -11,11 +12,11 @@ Marks: `[ ]` open, `[x]` done, **(J)** João decides or tests.
 4. Riding a flying island is buggy (the game even reported a player stuck in the hall). New idea: **freeze the players while the islands move.**
 
 ## Step 1: freeze while the islands move  <- NOW
-- [ ] everybody stands still while islands fly, and can move again when they have landed
-- [ ] take out the old riding code (holding, no jumping). Less code, fewer bugs
-- [ ] a frozen player who stands on a flying island must come along or be put somewhere safe first
-- [ ] also right after a death, a late join, a round restart in the middle of a flight
-- [ ] **(J)** test: script only, no build
+- [x] everybody stands still while islands fly, and can move again when they have landed
+- [x] take out the old riding code (holding, no jumping). Less code, fewer bugs
+- [x] who stands on a flying island goes along on exactly the same spot. Wild roads and falling rocks wait too
+- [x] also right after a death, a late join, a round restart in the middle of a flight
+- [ ] **(J)** test: script only, no build (the points above are only tested in the simulator)
 
 ## Step 2: learn from other maps
 Installed in the Workshop folder: Clouds, Peanut, Oasis, Summer, Moti, Tropico, Minecraft, Umbrella, Spy vs Spy, Papa's Kingdom and more. Undertale, Arcade and Electric we know from inside. Ideas and numbers only, no copied parts.
