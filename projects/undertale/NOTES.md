@@ -64,9 +64,27 @@ Look of textures and light, balls of volleyball (hitting them), Roulette sparks,
 3. Draw and guess (alone, the painter may guess) and the revolver at spleef.
 4. With more players: volleyball, roulette, shootout, jumprope, winner places.
 
-## Extras: STOPPED HALFWAY (2026-12-25 13:24)
-Wish of João: tutorial, new modes, options and gimmicks for every minigame. Guide: `extras/README.md`.
-- Done, simulator only: `extras/kit.js`, the new screens (`paint_ui.py`), `kit.sim.mjs`. The screens are compiled into the game folder, the script there is still the old one.
-- **Not finished, not reviewed:** runs, climbs, mind, dodge, shoot, arena, art, party (`extras/*.js`). Test files exist only for runs, mind, dodge, party. climbs has no signs.
-- **Do not run `build_full.py` or `build_all.sh` (also not with `--script`) before these are finished:** they put every file of `extras/` into the game. Move unfinished files out of the folder first if a build is needed.
-- Next: finish one group at a time (`ONLY=name`), then all tests, then build 15 and `buildcubemaps`.
+## Extras (finished 2026-12-25, build 15 still to do, never seen in the game)
+Tutorial, modes, options and records for every minigame. Guide for the code: `extras/README.md`. The first mode of a game is always the original.
+| File in `extras/` | Games | New modes |
+|---|---|---|
+| `runs.js` | surf, strafe jump, decathlon | time trial, coin run, last man out, relay, backwards surf, streak, cup, all events, three lives |
+| `climbs.js` | backwards race, climbs, cells | moonwalk, crab, three peeks, red light, wall, lava, king, wind, speedrun |
+| `mind.js` | Simon, 9 Colors | reverse, blind, copycat, endless, memory, opposite, Simon says, mystery |
+| `dodge.js` | dodge course, jumprope | blue and orange, jump and duck, bullet hell, gold rush, skeleton show, crazy rope, duel |
+| `shoot.js` | spleef, shootout | shrinking floor, bombs, color floor, power ups, flying ring, horse, knockout |
+| `arena.js` | volleyball, roulette | points, hot potato, smash, crazy ball, Russian roulette, truth or dare, wheel, hot seat |
+| `art.js` | paint, piano | teams, one line, vanishing ink, copy, contest, falling notes, learn, repeat, duel |
+| `party.js` | disco, armory, shop, marathon, guard tools | freeze dance, dance orders, musical chairs, pistol day |
+- Players: hold F in a game, `!help`, `!games`, `!shop`, `!gold`, `!marathon`. Guards: `!tools`. Alone: `!mode GAME MODE`.
+- Signs need a map build, everything else only the script. Tests: `bash all_sims.sh` (all, about 2 minutes) or `bash all_sims.sh old`.
+- Check first in the game: the volleyball ball in the new modes (the script steers a `func_physbox`), blue and orange walls on the moving platform, falling notes on the piano, checkpoints of hard surf.
+- Known and left: Simon stopped at the exact end of a row plays one more row of lights, then ends by itself.
+
+## Play test of the secrets (2026-12-25)
+- **Cheese could not be taken:** the grenade is inside the solid `cheese_brush`. In CS2 a solid brush hides an item. Now that brush is not solid, and touching the table brings the grenade to the player.
+- **One worn item per player:** hearts, knives, crowns are all a renamed C4 and appear at the same place. CS:GO dropped one with G. Here the new item replaces the old one, which stays on the floor.
+- **Pacifist heals only others:** `pacifist_c4_healer` is a ring from about 90 to 256 units. The wearer stands in the hole, like in the original.
+- **Vent panels (disco, strafe):** the breakable is 2 units behind the locked door. A bullet impact of CS2 is reported only at the door, so the script continues the line 16 units. The knife works too (added for João, in the original data nothing shows that it did).
+- The old tests missed all of this because they called the inputs directly. A test of a secret must do what the player does.
+

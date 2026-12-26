@@ -683,6 +683,7 @@ const numberOf = entity => { const m = entity?.IsValid?.() && entity.GetEntityNa
 function near(point, list, room = 3) { const box = [...point.map(v => v - room), ...point.map(v => v + room)]; return list.filter(e => e.exists && e.on && meets(box, boxOf(e))); }
 function strike(entity, point, damage, p) {              // a bullet or a knife hits something of the map
     const hit = new Set(near(point, BREAKABLE)); const direct = numberOf(entity); if (direct) hit.add(direct);
+    if (near(point, VENT_DOORS, 5).some(d => !d.open)) { const end = add(point, look(p).d.map(v => v * 16)); for (const b of BREAKABLE) if (b.exists && b.on && b.hp > 0 && crosses(point, end, boxOf(b), 1) !== undefined) hit.add(b); }     // the panel is right behind the thin vent door: the old game shot through it
     for (const b of near(point, BUTTONS)) hit.add(b);
     for (const e of hit) damageThing(e, damage, p);
 }
@@ -718,16 +719,19 @@ function weaponPlace(e) {
     const a = gun.GetAbsAngles(); return { p: arr(gun.GetAbsOrigin()), m: matrix([e.taken ? 0 : a.pitch, a.yaw, e.taken ? 0 : a.roll]) };
 }
 const holder = name => { const gun = named(name)[0]?.weapon; return gun?.IsValid() ? personOf(gun.GetOwner?.()) : undefined; };
-function takeItem(p, e) { e.owner = p; p.item = e; const first = !e.taken; e.taken = true; fire(e, "onplayerpickup", p); if (first && e.name !== "") say(`${playerName(p)} found something`); }
-function dropItem(p) { const e = p?.item; if (!e) return; p.item = undefined; e.owner = undefined; e.at3 = add(p.at, [0, 0, 2]); e.fall = 0; e.free = now + 2; if (p.pawn?.IsValid()) { p.pawn.SetColor({ r: 255, g: 255, b: 255, a: 255 }); } p.speed = 1; }
+const HINTS = { pacifist_c4: "PACIFIST: low gravity, and you heal friends who stand a few steps away from you", genocide_c4: "GENOCIDE: you run faster, the knives around you hurt guards" };
+function takeItem(p, e) { if (p.item) dropItem(p); e.owner = p; e.leftBy = undefined; p.item = e; const first = !e.taken; e.taken = true; fire(e, "onplayerpickup", p); if (first && e.name !== "") say(`${playerName(p)} found something`); if (HINTS[e.name]) say(HINTS[e.name]); }
+function dropItem(p) { const e = p?.item; if (!e) return; p.item = undefined; e.owner = undefined; e.at3 = add(p.at, [0, 0, 2]); e.fall = 0; e.free = now + 2; e.leftBy = p; if (p.pawn?.IsValid()) { p.pawn.SetColor({ r: 255, g: 255, b: 255, a: 255 }); } p.speed = 1; }
 const playerName = p => p.pawn?.GetPlayerController?.()?.GetPlayerName?.() ?? "Somebody";
+const CHEESE = named("cheese_brush")[0];      // the solid cheese on the table hides the grenade: it comes to the player who touches the cheese
 function runItems() {
     for (const e of WEAPONS) {
-        if (!e.exists) continue; if (!isItem(e)) { if (e.weapon && !e.weapon.IsValid()) { e.exists = false; for (const c of ENTS) if (c?.parent === e || c?.parent?.parent === e) { c.exists = false; show(c); } } continue; }
+        if (!e.exists) continue; if (!isItem(e)) { if (e.name === "cheese_weapon" && !e.taken && e.weapon?.IsValid() && now >= (e.free ?? 0)) { const b = boxOf(CHEESE), room = [b[0] - 26, b[1] - 26, b[2] - 40, b[3] + 26, b[4] + 26, b[5] + 40]; for (const p of people.values()) if (p.alive && meets(p.box, room)) { e.free = now + 1; e.weapon.Teleport({ position: xyz(add(p.at, [0, 0, 8])) }); break; } } if (e.weapon && !e.weapon.IsValid()) { e.exists = false; for (const c of ENTS) if (c?.parent === e || c?.parent?.parent === e) { c.exists = false; show(c); } } continue; }
         if (e.owner) continue; if (!e.at3) continue;
         if (CAGES.some(c => c.exists && meets(boxOf(c), [...e.at3.map((v, i) => v - (i === 2 ? 16 : 0)), ...e.at3]))) { e.fall = 0; continue; }     // an invisible cage under it: nobody can have it yet
         if (e.fall >= 0) { e.fall = Math.min(1000, e.fall + 800 * tickTime); const end = add(e.at3, [0, 0, -e.fall * tickTime - 1]), hit = Instance.TraceLine({ start: xyz(add(e.at3, [0, 0, 1])), end: xyz(end), ignorePlayers: true }); if (hit.didHit) { e.at3 = add(arr(hit.end), [0, 0, 1]); e.fall = 0; } else e.at3 = add(end, [0, 0, 1]); }
-        const box = [...e.at3.map(v => v - 6), ...e.at3.map(v => v + 6)]; if (now >= (e.free ?? 0)) for (const p of people.values()) if (p.alive && p.team === 2 && !p.item && meets(p.box, box)) { takeItem(p, e); break; }
+        const box = [...e.at3.map(v => v - 6), ...e.at3.map(v => v + 6)]; if (e.leftBy && !(e.leftBy.alive && meets(e.leftBy.box, box))) e.leftBy = undefined;      // one item at a time: a new one is swapped with the old one, which comes back only after a step away
+        if (now >= (e.free ?? 0)) for (const p of people.values()) if (p.alive && p.team === 2 && p !== e.leftBy && meets(p.box, box)) { takeItem(p, e); break; }
     }
 }
 
@@ -762,7 +766,7 @@ function resetEntity(e, made = false) {
     if (e.c === "logic_timer") { e.every = num(k.refiretime, 1); e.next = now + wait(e); } if (e.c === "logic_branch") e.value = num(k.initialvalue) !== 0; if (e.c === "logic_compare") { e.value = num(k.initialvalue); e.against = num(k.comparevalue); }
     if (e.c === "logic_case") { e.bag = []; } if (e.c === "func_breakable") e.hp = num(k.health, 1) || Infinity; if (e.c === "func_rotating") e.spin = e.flags & 1 ? num(k.maxspeed, 100) : 0; if (e.c === "func_door") e.open = num(k.spawnpos) === 1; else e.open = false;
     if (TRAINS.includes(e)) { e.node = named(e.target)[0]; e.at = e.node ? [...e.node.o] : [...e.o]; e.speed = num(k.speed); e.dir = 1; e.fresh = true; e.face = undefined; }
-    if (e.c.startsWith("weapon_")) { e.weapon = undefined; e.owner = undefined; e.taken = false; e.at3 = undefined; e.free = 0; } if (e.c === "point_spotlight") e.on = !!(e.flags & 1); if (e.c === "env_beam") e.on = !!(e.flags & 1);
+    if (e.c.startsWith("weapon_")) { e.weapon = undefined; e.owner = undefined; e.leftBy = undefined; e.taken = false; e.at3 = undefined; e.free = 0; } if (e.c === "point_spotlight") e.on = !!(e.flags & 1); if (e.c === "env_beam") e.on = !!(e.flags & 1);
 }
 function refresh() { sent.clear(); for (const e of ENTS) if (e) show(e); }
 function reset() {

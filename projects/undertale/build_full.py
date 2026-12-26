@@ -123,7 +123,7 @@ def beam(i): return [next(list(vec(KV[j]["origin"])) for j in range(len(KV)) if 
 
 # ---------------------------------------------------------------- pieces that need care
 LADDER = "materials/tools/toolsinvisibleladder.vmat"; is_ladder = lambda x: bool(x["c"] & 0x20000000)
-def solidity(i): c = cl(i); return int(KV[i].get("Solidity", 0)) if c == "func_brush" else 1 if c in ("func_rotating", "func_tracktrain", "func_tanktrain") else 0
+def solidity(i): c = cl(i); return 1 if name(i) == "cheese_brush" else int(KV[i].get("Solidity", 0)) if c == "func_brush" else 1 if c in ("func_rotating", "func_tracktrain", "func_tanktrain") else 0
 def pieces(i): return [x for x in OF[i] if not (all(TOOL.match(f["m"]) and "black" not in f["m"] for f in x["f"]) and solidity(i) == 1)]     # invisible pieces that nobody can touch are left out
 def ladder(b, x):
     """Original ladders are 1 unit thick. CS2 drops the collision of such flat pieces, so they get 3 more on both sides."""
