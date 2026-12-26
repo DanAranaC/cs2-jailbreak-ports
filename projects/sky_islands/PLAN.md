@@ -1,7 +1,7 @@
 # Sky islands: THE PLAN
 
 Our first own map. Started 2026-12-26. Working name `jail_sky_islands`, the real name comes later.
-Test map 1 is made, not played yet: `tests/sky_test1/NOTES.md`. Numbers here are starting values, the gray map decides.
+Test map 1 is played, the base works (`tests/sky_test1/NOTES.md`). The top view still shows the old names (surf, mystery). Numbers here are starting values, the gray map decides.
 
 Marks: **[tested]** worked in our maps | **[files]** it is in the files of CS2, we never used it | **[open]** must be tested first (part 9).
 
@@ -19,7 +19,7 @@ If an idea does not make one of these three better, or the normal round better, 
 
 ## 2. Rules of the map
 1. The normal round comes first: cells, orders, walking to a game, playing it, last request.
-2. Eight great games, not 25 okay ones.
+2. Few great games, not 25 okay ones. One is finished before the next one starts.
 3. Each game is understood in 10 seconds, starts with one button and works with 3 and with 30 players.
 4. The random things change **where** and **how**, never **if**. All core games are there every round.
 5. Everything a prisoner can do, a guard can hear, see or stop.
@@ -47,8 +47,8 @@ Height 0 = the grass of the main island. The clouds are at -2200, below them you
 |---|---|---|---|
 | **Main island** | 3200 x 1800 | never | cells, yard, armory, lighthouse |
 | **6 docks**, 3 north and 3 south | 1600 x 1600 each | their islands change every round | 6 game islands |
-| **Surf island**, west | 3000 x 4400 | never | surf needs exact ramps and its own light |
-| **Mystery place**, east | 1400 x 1400 | empty in most rounds | a guest island |
+| **West island** | 3000 x 4400 | never | Hide and run (room for a surf later) |
+| **East island** | 1400 x 1400 | never | Sky climb, a tower up into the sky |
 | **The Roots**, under the main island | caves | never | secret ways, ledges that save you |
 
 A player runs 250 units per second. Roads to the middle docks are about 1000 units (4 s), to the corner docks about 1700 (7 s), to the surf 2300 (9 s). Goal: at most 20 seconds from the cells to every game.
@@ -76,19 +76,35 @@ Moving islands is only decoration when all places are the same. So the places ha
 - **The dock rule:** every game island has a landing in the south **and** in the north, always at the same point, and fits in its box. Then every island fits every dock, and the 6 roads are built only once.
 - Islands **slide, they never turn**. That keeps shadows, buttons and games simple.
 
-## 5. The eight games
-**Not decided (João, 2026-12-26): he has own ideas for the games. The base of the map comes first, then we make this list new.** Until then it only shows what fits on the islands.
+## 5. The games
+**The list is from João (2026-12-26, "for now just these").** Places, sizes and the way to build them are my suggestion, he has not said yes to them yet.
 
-| # | Game | Where | How | From |
+| # | Game | Where | How | What we have |
 |---|---|---|---|---|
-| 1 | **Yard soccer** | main island | two teams, first to 3. A ball over the edge comes back with an eagle sound | Electric Revamp **[tested]** |
-| 2 | **Color temple** | island | Colors with commands: old stone floor, big pictures on the wall, timer | Arcade, Undertale **[tested]** |
-| 3 | **Stone heads** (Simon) | island | 4 big stone heads sing and shine, repeat the row. No pause after the last one | Undertale **[tested]**, plus saved modes |
-| 4 | **Sky whale** (dodge course) | island | you stand on a small flying whale that circles the island: rocks, beams, wind | Undertale **[tested]** as a platform |
-| 5 | **Cloud floor** (spleef) | island | cloud tiles vanish when you shoot or step on them, low gravity | Undertale **[tested]**, plus saved modes |
-| 6 | **Vine race** | island | see part 6. Lanes side by side, the road grows and dies behind you | **new** |
-| 7 | **Wind sumo** | island | round platform. Flags show where the next wind comes from. Stay on. The guard picks strength and speed | **new** |
-| 8 | **Sky surf** | west, fixed | 3 ways, damage choice, first places on a podium. The end flies through a waterfall | Undertale **[tested]** |
+| 1 | **Advanced colors** | dock island | commands, crosses, Extreme, damage and "stop at N" | Arcade, Undertale **[tested]** |
+| 2 | **Arenas** 1v1 and 2v2, up to 20 people | dock island | 10 small arenas of about 300 x 700. For 2v2 the wall between two of them opens. The script makes pairs, gives guns, winners move up one arena | **new**, simple |
+| 3 | **Timer deathrace** | dock island | green and blue blocks take turns, one color is solid. Fair: the block blinks and ticks before it goes | solid part and visible part apart, like the living road **[tested]** |
+| 4 | **Wipeout** | dock island | turning arms, punching walls, big balls, falling floor. **Cross the river** (the frog game) is one part of it, with real players on the logs | jumprope, pistons and tiles **[tested]** |
+| 5 | **Slither** | dock island | camera from above, the snake follows the mouse, eat, grow, cut others off | agar.io of Arcade (camera, food, growing). **[open]**: how many body parts the game can move smoothly. Plan B: Snake on squares, from the Tron code |
+| 6 | **Game hall** | dock island | a dark hall with screens that shine: Guitar hero, chess and other board games, frog, pinball | menus, cameras and boards **[tested]**, the games are new |
+| 7 | **Hide and run** | west, fixed | straight lane about 3000 long and 600 wide, cover everywhere. A guard with a sniper at the end, prisoners win when they reach him | **new**, simple. The balance is the work: count shots and winners |
+| 8 | **Sky climb** | east, fixed | a tower that goes up and up. One portal per difficulty, the guard opens them | climbs and records **[tested]** |
+| 9 | **Sky race** | the whole sky | prisoners get a bomb that lets them fly, rings are checkpoints around all docks | flight power and race timer of Arcade and Undertale **[tested]** |
+
+**Inside the game hall**
+| Game | Players | Notes |
+|---|---|---|
+| **Guitar hero** | up to 8 side by side, same song | notes come down, 4 keys. **[open]**: sound and keys have a delay that is different for each player, so it needs a small "tap with the beat" test first. Songs: only music that João brings **and** that may be published, or notes we make ourselves |
+| **Chess** | 2 | E takes a piece, E puts it down. The script knows the rules. Good for a last request |
+| **Checkers, connect four, tic tac toe** | 2 | same board code, quick games first |
+| **Frog** | 1 per screen | small and simple |
+| **Pinball** | 1 per screen | own ball physics in the script. The hardest one of the hall for the least players: last |
+
+Why these places: Sky climb needs height and Hide and run needs length, so they do not move. All others fit the 1600 x 1600 box of a dock. Six dock games for six docks, nothing is left over.
+
+**Not in his list, waiting:** surf, soccer, Simon (stone heads), sky whale, cloud floor (spleef), vine race, wind sumo. They are good guests for later updates, most of them exist already.
+
+**First tests, before the islands of these games are made:** T9 = how many snake parts move smoothly. T10 = Guitar hero timing. Both fit in one small map.
 
 For all games:
 - One panel in the same place on every island: **Start, Stop, Mode, Damage (0, 25, 50, deadly), Stop when N are left**.
@@ -214,14 +230,14 @@ All gray, one small map `sky_test1`. Each test has a clear end.
 | 1 | test map 1 | T1 to T8 answered, plan A, B or C chosen |
 | 2 | gray map: main island, 6 empty islands, roads, shuffle | walking around is fun without any game |
 | 3 | the normal round: cells, armory, sky table, seeds, falling | a real evening with friends |
-| 4 | games, one after the other: Color temple, Stone heads, Vine race, Cloud floor, Sky whale, Wind sumo, soccer, surf | each one is played and accepted before the next starts |
+| 4 | games, one after the other: Colors, Timer deathrace, Arenas, Hide and run, Sky race, Sky climb, Wipeout, Slither, game hall | each one is played and accepted before the next starts |
 | 5 | second evening with friends | what is boring goes out |
 | 6 | look: one island first, completely finished | João loves this one island |
 | 7 | the look of all others, light, sounds, music | frames are still good |
 | 8 | secrets, weather, guest islands | every secret found by its real way |
 | 9 | last bug hunt, final build, publish | the checklist in `docs/5-lighting-and-builds.md` |
 
-**If it gets too big, this goes first:** guest islands, storm, moon round, big secret, Wind sumo. **This never goes:** shuffle, living road, cells, armory, Color temple.
+**If it gets too big, this goes first:** guest islands, storm, moon round, big secret, pinball. **This never goes:** shuffle, living road, cells, armory, Colors.
 
 ## 11. The look (later, but we already know the direction)
 - Warm orange and brown rock, dark green plants, deep blue sky, white clouds, thin waterfalls. Strong shapes: arches, holes, hanging points, one island like a needle.
@@ -256,7 +272,7 @@ My suggestion is what the plan uses now.
 | # | Question | Suggestion |
 |---|---|---|
 | 1 | Does falling kill? | yes, with ledges and 20 safe seconds after the cells open |
-| 2 | Which games? | **open**, João brings his ideas after the base is settled |
+| 2 | Which games? | **his list of 2026-12-26 is in part 5.** Open: do the places fit his idea? |
 | 3 | Seeds for prisoners? | yes, this is what makes the map ours |
 | 4 | How many players normally? | made for 10 to 30, up to 36 prisoners |
 | 5 | Can the warden choose where islands go? | no, only which roads grow. Surprise is the point |

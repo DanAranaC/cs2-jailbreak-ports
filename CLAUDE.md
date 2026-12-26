@@ -116,6 +116,6 @@ Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's import
 ## Next
 Both ports are finished (2026-12-26), their lessons are in `docs/9-next-port.md`. Undertale is on the Workshop for friends. João uploads Arcade himself after `buildcubemaps`.
 
-**Now: our own map.** `projects/sky_islands/PLAN.md`, now = test map 1 (`tests/sky_test1/NOTES.md`). The list of games is open, João has own ideas: base first. Do not skip the gates in part 10.
+**Now: our own map.** `projects/sky_islands/PLAN.md`, now = test map 1 (`tests/sky_test1/NOTES.md`). João's list of games is in part 5 of the plan, their places are a suggestion. Do not skip the gates in part 10.
 
 Open, for the next map: make a general script engine and generator out of `undertale.js` and `build_full.py`, try `paint_light.py` on a hand made map, and take the fixed paths and room numbers out of Arcade's light tools (`light_compare.py`, `fit_arcade.py`, `make_light_boxes.py`).
