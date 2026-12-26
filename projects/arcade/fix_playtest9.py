@@ -48,7 +48,7 @@ for i, e in enumerate(E):
     me["materials"][1][r] = NEW
 assert at <= WIDE * WIDE, at
 top = page[:at // WIDE * TILE + TILE][page[:at // WIDE * TILE + TILE] < 1].max(); BASE = (np.array([.149020, .176471, .266667]) ** 2.2 * 2.2 * top ** .6) ** (1 / 2.2); g = np.clip((page / top) ** .6, 0, 1);       # ** .6: less difference between dark and bright. The tint of a material is a screen colour: a linear one was darkened twice = black ramps
- im = np.where(g <= .0031308, g * 12.92, 1.055 * g ** (1 / 2.4) - .055)
+im = np.where(g <= .0031308, g * 12.92, 1.055 * g ** (1 / 2.4) - .055)
 T = os.path.join(ADDON, "materials", "jb_arcade") if len(sys.argv) < 2 else sys.argv[1]; Image.fromarray((im * 255).round().astype(np.uint8)).convert("RGB").save(os.path.join(T, "ramp_light.tga"))
 open(os.path.join(T, "ramp_light.vmat"), "w", newline="\n").write('"Layer0"\n{\n\t"shader"\t\t"csgo_unlitgeneric.vfx"\n\t"TextureColor"\t\t"materials/jb_arcade/ramp_light.tga"\n\t"g_vColorTint"\t\t"[%.6f %.6f %.6f 0.000000]"\n\t"SystemAttributes"\n\t{\n\t\t"PhysicsSurfaceProperties"\t\t"rock"\n\t}\n}\n' % tuple(BASE))
 if len(sys.argv) < 2:       # the map build does not compile new materials by itself
