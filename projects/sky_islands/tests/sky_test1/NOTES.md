@@ -23,6 +23,17 @@ Do not save the map in Hammer: the program writes it again.
 | T8 | only the clouds work | own sky box, brightness, fog color as text, rain, wind streaks, low gravity per player (`sv_gravity` from the script did nothing) |
 | text | white text on white blocks is hard to read | black on the table, dark board behind the signs |
 
+## Results of the second round (João, 2026-12-26)
+| | What he said | Now |
+|---|---|---|
+| ride | jumping still strange, the island moves away under him, going up it bugs sometimes. His idea: no jumping while the islands move | done by script: whoever leaves the ground of a moving island is put back on the same spot. **Not seen in the game yet** |
+| T3 | can run while the pieces shake, likes the animation | done |
+| T8 | all weather works, better looks later. Wind does not push people who stand on the ground: OK for him | done. Fog color must be a text `"84 94 112"`. A tower icon shows on the radar |
+| letters | all readable | done |
+
+Still open: which island moves best (A B, C D or E F), T4 with a friend, T6 the ledges, T7 a base number of frames.
+Later, with the looks: the labels of the table hide behind the buttons when you stand in front of it, sharp sun shadows in the storm.
+
 ## Three ways to move an island, side by side
 | Islands | How |
 |---|---|

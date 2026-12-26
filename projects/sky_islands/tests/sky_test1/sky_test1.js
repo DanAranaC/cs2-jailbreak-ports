@@ -12,7 +12,7 @@ const WEATHER = {       // fog: start, end, strongest, color. The names of the e
     clear: { fog: [3000, 15000, .35, "190 215 255"] }, clouds: { fog: [60, 1300, .97, "225 235 245"], sky: true }, storm: { fog: [300, 6500, .8, "84 94 112"], sky: true, air: "rain" },
     moon: { fog: [2000, 14000, .3, "60 50 120"], sky: true, gravity: .4 }, wind: { fog: [3000, 15000, .35, "215 225 205"], wind: 1.5, air: "gust", push: 420 },
 };
-const JUMP = 301, ON_ISLAND = 320, GLIDE = { top: 430, up: 160, down: 95 }, WARDEN = 235, BLINK = 5, WAIT = 3, SHAKE = 1;
+const GLIDE = { top: 430, up: 160, down: 95 }, WARDEN = 235, BLINK = 5, WAIT = 3, SHAKE = 1;
 
 // ---------------------------------------------------------------- helpers
 const V = (x, y, z) => ({ x, y, z }), arr = v => [v.x, v.y, v.z], add = (a, b) => a.map((x, i) => x + b[i]), sub = (a, b) => a.map((x, i) => x - b[i]), mul = (a, k) => a.map(x => x * k), dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0), size = a => Math.hypot(...a), unit = a => mul(a, 1 / (size(a) || 1));
@@ -69,16 +69,12 @@ function updateIslands(dt) {
     if (coming && islands.every(s => s.state === "home")) { shuffling = coming = false; tablePlaces(); sound("horn", [1000, 330, 500]); say("The islands are here: " + islands.map(s => `${MAP.docks[s.dock][0]} ${s.name}`).sort().join("   ")); }
 }
 const over = (s, at, up = 250) => Math.abs(at[0] - s.at[0]) < 800 && Math.abs(at[1] - s.at[1]) < 800 && at[2] > s.at[2] - 60 && at[2] < s.at[2] + up;
-// People on a moving island. The game adds the speed of the ground to every jump, again and again: here a jump is always the same as on ground that stands still
-function updateRider(p, dt) {
-    const s = islands.find(q => (q.state === "in" || q.state === "out") && over(q, p.at)); if (!s || p.ride || !dt) { p.rider = undefined; return; }
-    const h = p.rider ??= { air: false, rel: [0, 0] }, u = mul(s.way, s.v), v = arr(p.pawn.GetAbsVelocity()), here = sub(p.at, s.at), limit = w => mul(w, Math.min(1, ON_ISLAND / (size(w) || 1)));
-    if (here[2] < -8) p.pawn.Teleport({ position: V(p.at[0], p.at[1], s.at[2] + 1) });       // the island came up through the feet
-    if (p.pawn.GetGroundEntity()) {
-        if (h.air) { p.pawn.Teleport({ velocity: V(h.rel[0], h.rel[1], 0) }); h.air = false; } else if (h.off) h.rel = limit([(here[0] - h.off[0]) / dt, (here[1] - h.off[1]) / dt]);
-    } else if (!h.air) { h.air = true; if (h.off && v[2] > Math.min(100, u[2] + 100)) p.pawn.Teleport({ velocity: V(u[0] + h.rel[0], u[1] + h.rel[1], u[2] + JUMP) }); }
-    else { const rel = [v[0] - u[0], v[1] - u[1]]; h.rel = limit(rel); if (size(rel) > ON_ISLAND) p.pawn.Teleport({ velocity: V(u[0] + h.rel[0], u[1] + h.rel[1], v[2]) }); }
-    h.off = here;
+// People on a moving island can walk but not jump (João, 2026-12-26: correcting the speed of a jump never felt right). Who leaves the ground is put back on the same spot of the island
+function updateRider(p) {
+    const s = islands.find(q => (q.state === "in" || q.state === "out") && over(q, p.at)); if (!s || p.ride) { p.rider = undefined; return; }
+    const h = p.rider ??= {}, here = sub(p.at, s.at), ground = p.pawn.GetGroundEntity(); if (ground && here[2] > -8) { h.off = here; return; }
+    if (!h.off && here[2] > -8) return;      // still falling onto the island: let it land first
+    const off = h.off ?? here; p.pawn.Teleport({ position: V(s.at[0] + off[0], s.at[1] + off[1], s.at[2] + 1), velocity: V(0, 0, Math.min(0, s.way[2] * s.v) - 60) });
 }
 function flyIn() {      // the islands jump to another far place in the clouds: whoever stands on one goes with it
     const guests = players.map(p => { const s = islands.find(q => over(q, p.at, 400)); return s && { p, s, off: sub(p.at, s.at) }; }).filter(Boolean); sendIn();
@@ -179,7 +175,7 @@ function updateAir(dt) {        // streaks of rain and wind: one big part that r
     pose(kind, kind === "rain" ? [0, 0, -updateAir.d] : [updateAir.d, 0, 0], [0, 0, 0], back);
 }
 function updateWeatherPush(p, dt) {     // low gravity and wind work on people in the air (sv_gravity from a script changed nothing in the game)
-    const w = WEATHER[weather]; if (!w.gravity && !w.push || p.ride || p.pawn.GetGroundEntity() || p.pawn.GetMoveType() !== CSMoveType.WALK) return;
+    const w = WEATHER[weather]; if (!w.gravity && !w.push || p.ride || p.rider || p.pawn.GetGroundEntity() || p.pawn.GetMoveType() !== CSMoveType.WALK) return;
     const v = arr(p.pawn.GetAbsVelocity()); p.pawn.Teleport({ velocity: V(v[0] + (w.push && v[0] < 450 ? w.push * gustNow() * dt : 0), v[1], v[2] + (w.gravity ? 800 * (1 - w.gravity) * dt : 0)) });
 }
 
@@ -220,12 +216,12 @@ Instance.SetThink(() => {
     safely("players", () => { players = Instance.GetAllPlayerControllers().map(c => c?.GetPlayerPawn()).filter(p => p?.IsValid() && p.IsAlive() && !p.IsNoclipping()).map(person); });
     runWaiting(); safely("islands", () => updateIslands(dt)); for (const r of roads) safely("road", () => updateRoad(r)); safely("rocks", updateRocks); safely("leaves", updateLeaves); safely("animation", updateAnims); safely("air", () => updateAir(dt));
     for (const p of players) {
-        safely("rider", () => updateRider(p, dt)); safely("weather push", () => updateWeatherPush(p, dt)); safely("wind", () => updateWind(p, dt)); safely("mushroom", () => updateMushroom(p)); safely("use", () => { if (p.pawn.WasInputJustPressed(CSInputs.USE)) use(p); });
+        safely("rider", () => updateRider(p)); safely("weather push", () => updateWeatherPush(p, dt)); safely("wind", () => updateWind(p, dt)); safely("mushroom", () => updateMushroom(p)); safely("use", () => { if (p.pawn.WasInputJustPressed(CSInputs.USE)) use(p); });
         if (p.at[2] < MAP.death) safely("fall", () => { p.fell++; p.ride = undefined; p.pawn.TakeDamage({ damage: 9999, damageTypes: CSDamageTypes.GENERIC, damageFlags: CSDamageFlags.IGNORE_ARMOR }); });
     }
     safely("text", () => {
         news = news.filter(n => n.end > now); const p = players[0]; if (!p) return; const v = arr(p.pawn.GetAbsVelocity()), lines = [`weather ${weather}   road speed ${speed}   your speed ${Math.round(Math.hypot(v[0], v[1]))}`, ...news.map(n => n.text)];
-        if (shuffling) lines.splice(1, 0, "THE ISLANDS ARE MOVING"); Instance.DebugScreenText({ text: lines.join("\n"), x: 560, y: 110, duration: .05 });
+        if (shuffling) lines.splice(1, 0, "THE ISLANDS ARE MOVING" + (p.rider ? "   no jumping" : "")); Instance.DebugScreenText({ text: lines.join("\n"), x: 560, y: 110, duration: .05 });
     });
 });
 function reset() {

@@ -77,16 +77,17 @@ function world(count = 1) {
     ok(`road pieces: the solid part never moves (${solidMoved}), the picture fits (${wrong} wrong), ${seen.size} of ${r.pieces.length} came to rest`, !solidMoved && !wrong && seen.size === r.pieces.length);
     ok("afterwards every piece is hidden and back at its place", r.pieces.every((_, i) => { const v = w.entity(`v_east_${i}`); return !v.on && dist(v.at, home[i]) < .01 && v.ang.every(x => !x); }));
 }
-// ---- riding: a player walks and jumps on a flying island. The fake game adds the speed of the island to every jump, like the real one
+// ---- riding: a player walks on a flying island and tries to jump, the script holds the player down. The fake game adds the speed of the island to every jump, like the real one
 for (const [n, how] of MAP.islands.filter((_, i) => i % 2 === 0)) {
-    const w = world(1), [p] = w.players; w.tick(14); w.chat(p, "!ride " + n.toLowerCase()); const isl = w.entity("island_" + n); let before = [...isl.at], off = p.p.map((x, i) => x - isl.at[i]), top = 0, fast = 0, lost = 0, jumps = 0; off[2] = 0; const walk = 100; let dir = 1;
+    const w = world(1), [p] = w.players; w.tick(14); w.chat(p, "!ride " + n.toLowerCase()); const isl = w.entity("island_" + n); let began = false, still = 0, before = [...isl.at], off = p.p.map((x, i) => x - isl.at[i]), top = 0, lost = 0, jumps = 0; off[2] = 0; const walk = 100; let dir = 1;
     w.tick(30, () => {
         const u = isl.at.map((x, i) => (x - before[i]) / dt), jumpNow = dist(isl.at, before) > 400; before = [...isl.at]; if (jumpNow) return;
         if (!p.air) { off = p.p.map((x, i) => x - isl.at[i] + (Math.abs(u[i]) * dt < 30 ? u[i] * dt : 0)); if (off[0] > 500) dir = -1; if (off[0] < -500) dir = 1; off[0] += dir * walk * dt; off[2] = 0; p.p = isl.at.map((x, i) => x + off[i]); if (Math.floor(w.now * 1.2) !== Math.floor((w.now - dt) * 1.2)) { p.air = true; jumps++; p.v = [dir * walk + 2 * u[0], 2 * u[1], 301 + Math.max(0, u[2])]; p.p[2] += 5; } }
-        else { p.v[2] -= 800 * dt; p.p = p.p.map((x, i) => x + p.v[i] * dt); const h = p.p[2] - isl.at[2]; top = Math.max(top, h); fast = Math.max(fast, Math.hypot(p.v[0] - u[0], p.v[1] - u[1])); if (h <= 0 && p.v[2] < u[2] + 50) { p.air = false; p.p[2] = isl.at[2]; } }
+        else { p.v[2] -= 800 * dt; p.p = p.p.map((x, i) => x + p.v[i] * dt); const h = p.p[2] - isl.at[2]; if (Math.hypot(...u) > 15) { if (p.v[2] > 200) began = true; if (began) top = Math.max(top, h); } else { began = false; still = Math.max(still, h); } if (h <= 0 && p.v[2] < u[2] + 50) { p.air = false; p.p[2] = isl.at[2]; } }
         if (Math.abs(p.p[0] - isl.at[0]) > 800 || Math.abs(p.p[1] - isl.at[1]) > 800 || p.p[2] < isl.at[2] - 30) lost++;
     });
-    ok(`ride ${n} (${how}): ${jumps} jumps, at most ${top.toFixed(0)} high (normal 57), speed over the ground at most ${fast.toFixed(0)}, ${lost} ticks off the island`, jumps > 15 && top < 80 && !lost && p.hp > 0);
+    ok(`ride ${n} (${how}): ${jumps} tries to jump, at most ${top.toFixed(0)} off the ground while it moves (${still.toFixed(0)} when it stands still), ${lost} ticks off the island`, jumps > 15 && top < 15 && !lost && p.hp > 0);
+    w.tick(6); p.p = [-200, 0, 30]; p.v = [0, 0, 200]; p.air = true; w.chat(p, "!shuffle"); w.tick(5); ok("on the main island jumping stays free during a shuffle", p.v[2] === 200 && p.p[2] === 30); p.air = false;
 }
 // ---- table
 {
