@@ -13,7 +13,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | Lighting, reflections, builds, publishing | `docs/5-lighting-and-builds.md` |
 | Surf ramps, bhop, gravity, push | `docs/7-surf-and-movement.md` |
 | How each minigame was made | `docs/8-minigames.md` |
-| **Our own map: islands in the sky** (started 2026-12-26, felipe only) | `projects/sky_islands/PLAN.md`, then `map/NOTES.md` (the full block map) |
+| **Our own map: islands in the sky** (started 2026-12-26, felipe only) | `projects/sky_islands/TODO.md` (one step at a time), then `PLAN.md` and `map/NOTES.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
 | Arcade (finished 2026-12-26, PC joao-victor, upload by João) | `projects/arcade/NOTES.md`, from "START HERE" |
 | Changing Undertale again (finished 2026-12-26 with build 19, friends-only on the Workshop, PC felipe). New minigame modes for a future map: `projects/undertale/extras/README.md` | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |
@@ -117,6 +117,6 @@ Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's import
 ## Next
 Both ports are finished (2026-12-26), their lessons are in `docs/9-next-port.md`. Undertale is on the Workshop for friends. João uploads Arcade himself after `buildcubemaps`.
 
-**Now: our own map.** `projects/sky_islands/PLAN.md`, now = the full block map (`map/NOTES.md`), test map 1 is done. João's list of games is in part 5 of the plan, their places are a suggestion. Do not skip the gates in part 10.
+**Now: our own map.** `projects/sky_islands/PLAN.md`, **work only on the step marked NOW in `projects/sky_islands/TODO.md`**. The first block map was played, its layout will be thought through again. Do not skip the gates in part 10.
 
 Open, for the next map: make a general script engine and generator out of `undertale.js` and `build_full.py`, try `paint_light.py` on a hand made map, and take the fixed paths and room numbers out of Arcade's light tools (`light_compare.py`, `fit_arcade.py`, `make_light_boxes.py`).

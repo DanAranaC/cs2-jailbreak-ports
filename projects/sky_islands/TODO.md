@@ -1,0 +1,93 @@
+# Sky islands: TODO
+
+Made 2026-12-26 after João's first walk through the block map. **One thing at a time:** only the step marked NOW is worked on. A step is done when João says so, not when the code is ready. New ideas go to "Ideas" at the end, not into the running step.
+
+Marks: `[ ]` open, `[x]` done, **(J)** João decides or tests.
+
+## What João said about the first block map
+1. Sizes: "kinda". The map is for **up to 30 people**. **Not one island = one minigame.** He wants a big island with many minigames, and decoration, secrets and cool things in between.
+2. Hide and run: objects much too dense, space too narrow. Look at other maps first.
+3. Sky climb: much too easy and straight, "more like a vertical bhop". Look at the climbs of Undertale, Arcade, Peanut and others.
+4. Riding a flying island is buggy (the game even reported a player stuck in the hall). New idea: **freeze the players while the islands move.**
+
+## Step 1: freeze while the islands move  <- NOW
+- [ ] everybody stands still while islands fly, and can move again when they have landed
+- [ ] take out the old riding code (holding, no jumping). Less code, fewer bugs
+- [ ] a frozen player who stands on a flying island must come along or be put somewhere safe first
+- [ ] also right after a death, a late join, a round restart in the middle of a flight
+- [ ] **(J)** test: script only, no build
+
+## Step 2: learn from other maps
+Installed in the Workshop folder: Clouds, Peanut, Oasis, Summer, Moti, Tropico, Minecraft, Umbrella, Spy vs Spy, Papa's Kingdom and more. Undertale, Arcade and Electric we know from inside. Ideas and numbers only, no copied parts.
+- [ ] **(J)** name 3 to 5 favourites, and what is good in each
+- [ ] measure: size of yard, cells and games, distance between games, how many players
+- [ ] how games and secrets share one place, what is in between
+- [ ] climbs: which kinds of obstacles, how the difficulty grows
+- [ ] games like Hide and run: width, length, distance between covers
+- [ ] write it down in `RESEARCH.md`, one short page
+
+## Step 3: think the map through again, on paper
+No blocks before João says yes to the drawing.
+- [ ] which games live together on the big island, which need an own place
+- [ ] what still flies every round when most games are on the big island: how many islands, how big, what is on them
+- [ ] **(J)** answer the open questions below
+- [ ] sizes for 30 people: a list with numbers for every place
+- [ ] what is between the games: paths, heights, views, caves, shortcuts, decoration spots
+- [ ] secrets: how many, where, what they give
+- [ ] the way of a normal round, for guards and for prisoners
+- [ ] drawing from above and from the side, **(J)** yes or changes
+
+## Step 4: the new block map
+- [ ] main island with its heights and paths, still without games
+- [ ] cells, armory, sky table in their new places
+- [ ] flying islands and roads in the new sizes
+- [ ] **(J)** walk around. Good when it is fun without any game
+
+## Step 5: the games, one after the other
+For each game: 1. look at other maps, 2. short plan and drawing, **(J)** yes, 3. blocks, 4. script and simulator, 5. **(J)** plays it, 6. fix, done. Then the next one.
+Order is a suggestion:
+- [ ] Advanced colors (we have most of it)
+- [ ] Sky climb: real climbing with different obstacles, not one spiral. 4 difficulties, portals opened by the guard
+- [ ] Hide and run: wider, fewer covers, fair for both sides
+- [ ] Timer deathrace (green and blue blocks)
+- [ ] Arenas 1v1 and 2v2, up to 20 people
+- [ ] Wipeout, with the frog river
+- [ ] Sky race with the flying bomb and rings
+- [ ] Slither. First a small test: how many body parts move smoothly. Otherwise Snake
+- [ ] Guitar hero. First a small test: timing. Songs come from João and must be allowed
+- [ ] Chess, then other board games
+- [ ] Arcade machines: frog, pinball (last)
+
+## Step 6: the normal round
+- [x] cells open by button and alone after 60 s, guard doors, guns on the wall, 2 guns per round for prisoners (in the simulator, João has not reported on them)
+- [ ] sky table final: roads, cells, stop all games
+- [ ] seeds and pots: the secret roads of the prisoners
+- [ ] secret ways and the caves under the island
+- [ ] falling: ledges, safe time, death
+- [ ] last request
+- [ ] **(J)** evening with friends. What is boring goes out
+
+## Step 7: the look
+- [ ] style: colors, rocks, plants. Which AI and Blender tools, check the licenses
+- [ ] one place completely finished, **(J)** loves it
+- [ ] all other places, decoration
+- [ ] weather that looks good, soft storm shadows, water, sounds
+- [ ] models from other maps only as a private demo. All replaced or allowed before publishing
+
+## Step 8: finish
+- [ ] vis for a big open sky (it hangs now, recipe of Arcade in `docs/5-lighting-and-builds.md`), frames
+- [ ] nav, radar picture, reflections
+- [ ] test switches off, commands off
+- [ ] second evening with friends, last bugs
+- [ ] name, pictures, credits, Workshop
+
+## Open questions for João (step 3)
+1. The big island: one large one with nearly everything, or two or three middle ones?
+2. What should the flying islands be when the games are on the big one: a few special games, secrets and treasure, or ways between places?
+3. Must every game be there every round, or may some be missing?
+
+## Already works, keep it
+Flying islands (`func_tracktrain`), living roads, wind, mushroom, falling rocks, ledges, 5 kinds of weather, building by code in 12 s and with light in 90 s, simulator.
+
+## Ideas (later)
+Surf, soccer, Simon, dodge course on a whale, spleef on clouds, vine race, wind sumo, drawing, treasure island.

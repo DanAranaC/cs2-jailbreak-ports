@@ -1,5 +1,7 @@
 # Sky islands: THE PLAN
 
+**Work order: `TODO.md`. It goes before this file.** João, 2026-12-26: not one island per minigame. A big island with many games, and decoration and secrets in between. Players are frozen while islands move. So parts 4, 5 and 10 are old until step 3 of the TODO is done.
+
 Our first own map. Started 2026-12-26. Working name `jail_sky_islands`, the real name comes later.
 Test map 1 is played, the base works (`tests/sky_test1/NOTES.md`). **Now: the full block map, `map/NOTES.md` and `map/map.png`.** The top view still shows the old names (surf, mystery). Numbers here are starting values, the gray map decides.
 
