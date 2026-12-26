@@ -2,7 +2,7 @@
 
 Only plain debug blocks: João wants no modelling yet (2026-12-26). It only answers the questions T1 to T8 of `../../PLAN.md`. Real distances of the plan.
 
-**State 2026-12-26:** built with light, simulator 28 ok, no collision warnings, nothing missing. Not played yet. The first builds had no collision on the islands: blocks with two materials (see `docs/6-hand-conversion.md`).
+**State 2026-12-26:** João played the first block version (results below). The fixes are written and pass the simulator, **the build with them is still to do** (his Hammer was open).
 
 | Do | Command |
 |---|---|
@@ -12,6 +12,17 @@ Only plain debug blocks: João wants no modelling yet (2026-12-26). It only answ
 
 Do not save the map in Hammer: the program writes it again.
 
+## Results of the first round (João, 2026-12-26)
+| | What he said | What was done, not seen in the game yet |
+|---|---|---|
+| T1 | walking and shooting on the islands works | |
+| T2 | letters: A good, B rotated, C to F gone. Not said yet which island glides best | `point_worldtext` as a child does not follow a moving `func_brush`. Letters are blocks of the island now |
+| ride | first half carries him, jumping gives a lot of speed, second half bugs | script sets the speed of every jump (`updateRider`). In the second half the island jumps to another far place: whoever stands on it is taken along (`flyIn`) |
+| T3 | roads are fun, need more animation, a crumbling piece can not be walked on | the solid block was shaken. Now two parts: `road_0` invisible and still, `v_road_0` visible, grows, shakes and falls |
+| T5 | wind is fun, mushroom works | |
+| T8 | only the clouds work | own sky box, brightness, fog color as text, rain, wind streaks, low gravity per player (`sv_gravity` from the script did nothing) |
+| text | white text on white blocks is hard to read | black on the table, dark board behind the signs |
+
 ## Three ways to move an island, side by side
 | Islands | How |
 |---|---|
@@ -19,7 +30,7 @@ Do not save the map in Hammer: the program writes it again.
 | C, D | script, `Move({ position })` every tick |
 | E, F | script, `Teleport({ position })` every tick |
 
-The big letter stands on every island. Letters and the yellow button are children of the island.
+The big letter stands on every island (blocks, part of the island). The yellow button is a child.
 
 ## What João tests
 | Test | Do | Look at |

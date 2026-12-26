@@ -1,19 +1,19 @@
 // node projects/sky_islands/tests/sky_test1/sky_test1.sim.mjs : the script with fake islands and players. Run build_sky_test1.py first. It knows positions and times, not looks or feel
 import fs from "node:fs";
-const DIR = "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_islands/maps/";
+const DIR = process.env.SKY_MAPS ?? "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_islands/maps/";
 const src = fs.readFileSync(DIR + "scripts/sky_test1.js", "utf8").replace(/^import .*$/m, ""), MAP = JSON.parse(src.match(/const MAP = (\{.*\});/)[1]);
 const inMap = new Set(fs.readFileSync(DIR + "sky_test1.vmap", "latin1").split(/[^\x20-\x7e]+/)), dt = 1 / 64, allErrors = [];
 const ok = (name, c) => { console.log(c ? "ok  " : "FAIL", name); if (!c) process.exitCode = 1; }, dist = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
-const run = new Function("Instance", "Console", "Entities", "CSInputs", "CSDamageTypes", "CSDamageFlags", src);
+const run = new Function("Instance", "Console", "Entities", "CSInputs", "CSMoveType", "CSDamageTypes", "CSDamageFlags", src);
 function world(count = 1) {
     const w = { now: 10, ents: new Map(), said: [], cb: {}, players: [], convars: {}, heard: [], text: "" }; let think;
     const home = name => { let m; if (m = name.match(/^island_(\w)$/)) return MAP.docks[MAP.islands.findIndex(i => i[0] === m[1])].slice(1); return [0, 0, 0]; };
     const node = n => { const [, i, part] = n.match(/^way_(\d)_(far|dock)$/); return { i: +i, part, at: part === "far" ? MAP.far[i] : MAP.docks[i].slice(1) }; };
     function entity(name) {
         let e = w.ents.get(name); if (e) return e; if (!inMap.has(name)) return undefined;
-        e = { name, at: home(name), on: !/^(road|east|west|bud)/.test(name), v: 0, dir: 1, train: MAP.islands.some(([n, how]) => how === "train" && name === "island_" + n), IsValid: () => true, GetAbsAngles: () => ({}),
+        e = { name, at: home(name), on: !/^(road|east|west|bud|v_|rain|gust|sky_(clouds|storm|moon)|look_(?!clear))/.test(name), v: 0, dir: 1, train: MAP.islands.some(([n, how]) => how === "train" && name === "island_" + n), IsValid: () => true, GetAbsAngles: () => ({}),
             GetAbsOrigin() { const m = name.match(/^panel_(\w)$/), p = m ? entity("island_" + m[1]).at.map((x, i) => x + [0, -11, 80][i]) : e.at; return { x: p[0], y: p[1], z: p[2] }; },
-            Teleport: o => { if (o.position) { e.at = [o.position.x, o.position.y, o.position.z]; if (e.at.some(x => !Number.isFinite(x))) throw Error("bad position " + name); } }, Move: o => e.Teleport(o), SetColor: c => { if (!Number.isFinite(c.r)) throw Error("color"); e.color = c; }, Glow: () => e.glow = true, Unglow: () => e.glow = false,
+            Teleport: o => { if (o.position) { e.at = [o.position.x, o.position.y, o.position.z]; if (e.at.some(x => !Number.isFinite(x))) throw Error("bad position " + name); } if (o.angles) { e.ang = [o.angles.pitch, o.angles.yaw, o.angles.roll]; if (e.ang.some(x => !Number.isFinite(x))) throw Error("bad angles " + name); } }, Move: o => e.Teleport(o), SetColor: c => { if (!Number.isFinite(c.r)) throw Error("color"); e.color = c; }, Glow: () => e.glow = true, Unglow: () => e.glow = false,
             FireInput: ({ input, value }) => { if (input === "Enable") e.on = true; else if (input === "Disable") e.on = false; else if (input === "StartSound") w.heard.push(name);
                 else if (e.train) { if (input === "TeleportToPathNode") { const n = node(value); e.at = [...n.at]; e.path = n.i; e.v = 0; } else if (input === "StartForward") { e.dir = 1; e.v = 900; } else if (input === "StartBackward") { e.dir = -1; e.v = 900; } else if (input === "SetSpeedReal") e.v = Math.min(900, value); else if (input === "Stop") e.v = 0; else throw Error("train " + input); }
                 else if (!/^(SetMessage|SetFog\w+|TurnOn|TurnOff)$/.test(input)) throw Error(`${name} ${input}`); e.message = value; } };
@@ -24,10 +24,10 @@ function world(count = 1) {
     const Console = { Log: t => { w.said.push(t.replace("sky: ", "")); if (/problem:/.test(t)) allErrors.push(t); }, SetConvar: (k, v) => w.convars[k] = v };
     for (let slot = 0; slot < count; slot++) {
         const p = { p: [-200, 0, 4], v: [0, 0, 0], a: { pitch: 0, yaw: 0 }, hp: 100, keys: new Set(), duck: false, fly: false };
-        p.pawn = { IsValid: () => true, IsAlive: () => p.hp > 0, IsNoclipping: () => false, IsDucked: () => p.duck, GetAbsOrigin: () => ({ x: p.p[0], y: p.p[1], z: p.p[2] }), GetEyePosition: () => ({ x: p.p[0], y: p.p[1], z: p.p[2] + 64 }), GetEyeAngles: () => p.a, GetAbsVelocity: () => ({ x: p.v[0], y: p.v[1], z: p.v[2] }), GetPlayerController: () => p.ctl, WasInputJustPressed: k => p.keys.has(k), TakeDamage: o => { p.hp -= o.damage; }, Teleport: o => { if (o.position) p.p = [o.position.x, o.position.y, o.position.z]; if (o.velocity) p.v = [o.velocity.x, o.velocity.y, o.velocity.z]; if ([...p.p, ...p.v].some(x => !Number.isFinite(x))) throw Error("player NaN"); } };
+        p.pawn = { IsValid: () => true, IsAlive: () => p.hp > 0, IsNoclipping: () => false, GetMoveType: () => 2, GetGroundEntity: () => p.air || p.fly ? undefined : {}, IsDucked: () => p.duck, GetAbsOrigin: () => ({ x: p.p[0], y: p.p[1], z: p.p[2] }), GetEyePosition: () => ({ x: p.p[0], y: p.p[1], z: p.p[2] + 64 }), GetEyeAngles: () => p.a, GetAbsVelocity: () => ({ x: p.v[0], y: p.v[1], z: p.v[2] }), GetPlayerController: () => p.ctl, WasInputJustPressed: k => p.keys.has(k), TakeDamage: o => { p.hp -= o.damage; }, Teleport: o => { if (o.position) p.p = [o.position.x, o.position.y, o.position.z]; if (o.velocity) p.v = [o.velocity.x, o.velocity.y, o.velocity.z]; if ([...p.p, ...p.v].some(x => !Number.isFinite(x))) throw Error("player NaN"); } };
         p.ctl = { GetPlayerPawn: () => p.pawn, GetPlayerSlot: () => slot }; w.players.push(p);
     }
-    run(Instance, Console, { FindByName: n => { const e = entity(n); return e ? [e] : []; } }, { USE: "use" }, {}, {});
+    run(Instance, Console, { FindByName: n => { const e = entity(n); return e ? [e] : []; } }, { USE: "use" }, { WALK: 2 }, {}, {});
     w.tick = (seconds, each) => { for (let n = Math.round(seconds / dt); n-- > 0;) { w.now += dt; each?.();
         for (const e of w.ents.values()) if (e.train && e.v && e.path !== undefined) { const a = MAP.far[e.path], b = MAP.docks[e.path].slice(1), to = e.dir > 0 ? b : a, l = dist(e.at, to), s = Math.min(l, e.v * dt); if (l) e.at = e.at.map((x, i) => x + (to[i] - x) / l * s); if (s === l) e.v = 0; }
         for (const p of w.players) if (p.fly) { p.v[2] -= (w.convars.sv_gravity ?? 800) * dt; p.p = p.p.map((x, i) => x + p.v[i] * dt); }
@@ -69,6 +69,25 @@ function world(count = 1) {
     ok(`roads have no holes, steepest place ${slope.toFixed(0)} degrees (45 is the limit)`, !bad.length && slope < 40);
     bad.length = 0; for (const [i, r] of c.entries()) { const a = r.ends[1], d = MAP.docks[i]; if (dist(a, [d[1], d[2] - 800 * Math.sign(d[2]), d[3] + 2]) > 1) bad.push("end " + i); } ok("every road ends exactly at the landing of its dock " + bad, !bad.length);
 }
+// ---- the visible pieces: what you see is where you walk, and nothing stays behind
+{
+    const w = world(1), [p] = w.players, r = MAP.roads[6], bad = []; w.tick(14); const s = r.seeds[0]; p.p = [s[0], s[1] - 60, 4]; w.press(p, [s[0], s[1], s[2] + 20]); let solidMoved = 0, seen = new Set(), wrong = 0;
+    const home = r.pieces.map(q => q.a.map((x, i) => (x + q.b[i]) / 2));
+    w.tick(40, () => r.pieces.forEach((q, i) => { const a = w.entity(`east_${i}`), v = w.entity(`v_east_${i}`); if (a.at.some(x => x)) solidMoved++; if (a.on && !v.on) wrong++; if (v.on) { const d = dist(v.at, home[i]); if (d < .01) seen.add(i); if (a.on && a.since && w.now - a.since > .6 && d > 4) wrong++; } a.since = a.on ? a.since ?? w.now : undefined; }));
+    ok(`road pieces: the solid part never moves (${solidMoved}), the picture fits (${wrong} wrong), ${seen.size} of ${r.pieces.length} came to rest`, !solidMoved && !wrong && seen.size === r.pieces.length);
+    ok("afterwards every piece is hidden and back at its place", r.pieces.every((_, i) => { const v = w.entity(`v_east_${i}`); return !v.on && dist(v.at, home[i]) < .01 && v.ang.every(x => !x); }));
+}
+// ---- riding: a player walks and jumps on a flying island. The fake game adds the speed of the island to every jump, like the real one
+for (const [n, how] of MAP.islands.filter((_, i) => i % 2 === 0)) {
+    const w = world(1), [p] = w.players; w.tick(14); w.chat(p, "!ride " + n.toLowerCase()); const isl = w.entity("island_" + n); let before = [...isl.at], off = p.p.map((x, i) => x - isl.at[i]), top = 0, fast = 0, lost = 0, jumps = 0; off[2] = 0; const walk = 100; let dir = 1;
+    w.tick(30, () => {
+        const u = isl.at.map((x, i) => (x - before[i]) / dt), jumpNow = dist(isl.at, before) > 400; before = [...isl.at]; if (jumpNow) return;
+        if (!p.air) { off = p.p.map((x, i) => x - isl.at[i] + (Math.abs(u[i]) * dt < 30 ? u[i] * dt : 0)); if (off[0] > 500) dir = -1; if (off[0] < -500) dir = 1; off[0] += dir * walk * dt; off[2] = 0; p.p = isl.at.map((x, i) => x + off[i]); if (Math.floor(w.now * 1.2) !== Math.floor((w.now - dt) * 1.2)) { p.air = true; jumps++; p.v = [dir * walk + 2 * u[0], 2 * u[1], 301 + Math.max(0, u[2])]; p.p[2] += 5; } }
+        else { p.v[2] -= 800 * dt; p.p = p.p.map((x, i) => x + p.v[i] * dt); const h = p.p[2] - isl.at[2]; top = Math.max(top, h); fast = Math.max(fast, Math.hypot(p.v[0] - u[0], p.v[1] - u[1])); if (h <= 0 && p.v[2] < u[2] + 50) { p.air = false; p.p[2] = isl.at[2]; } }
+        if (Math.abs(p.p[0] - isl.at[0]) > 800 || Math.abs(p.p[1] - isl.at[1]) > 800 || p.p[2] < isl.at[2] - 30) lost++;
+    });
+    ok(`ride ${n} (${how}): ${jumps} jumps, at most ${top.toFixed(0)} high (normal 57), speed over the ground at most ${fast.toFixed(0)}, ${lost} ticks off the island`, jumps > 15 && top < 80 && !lost && p.hp > 0);
+}
 // ---- table
 {
     const w = world(1), [p] = w.players; w.tick(14); p.p = [...MAP.pads[1]]; p.p[1] -= 60; p.p[2] = 4; w.press(p, MAP.pads[1]); const on = () => MAP.roads[1].pieces.filter((_, i) => w.entity("road1_" + i).on).length; w.tick(8); const full = on(); w.press(p, MAP.pads[1]); w.tick(4); const blink = on(); w.tick(4); ok(`table: the road grows (${full}), warns (${blink}) and falls (${on()})`, full === MAP.roads[1].pieces.length && blink === full && !on());
@@ -83,7 +102,7 @@ function world(count = 1) {
     ok("wind streams bring a player to their end " + bad, !bad.length);
     for (const kind of ["clear", "moon"]) { w.chat(p, "!weather " + kind); p.p = [...MAP.mushroom]; p.v = [0, 0, -50]; p.fly = true; let top = 0; w.tick(1.5, () => top = Math.max(top, p.p[2])); p.fly = false; ok(`mushroom, ${kind}: up to ${top.toFixed(0)}, the rock is at 420`, top > 520 && top < 700); p.p = [-200, 0, 4]; w.tick(1); }
     const k = MAP.rocks[2]; p.p = [k[0], k[1], k[2]]; w.tick(.5); const at = w.entity("rock_2").at[2]; p.p = [-200, 0, 4]; w.tick(1); const low = w.entity("rock_2").at[2]; w.tick(2); const gone = !w.entity("rock_2").on; w.tick(8); ok(`falling rock: waits (${at}), falls (${low.toFixed(0)}), gone (${gone}), back`, at === k[2] && low < k[2] - 50 && gone && w.entity("rock_2").on && w.entity("rock_2").at[2] === k[2]);
-    w.chat(p, "!weather storm"); w.tick(60); ok("storm: rocks fall and come back, thunder", w.heard.filter(x => x === "snd_thunder").length > 5); w.chat(p, "!weather clear"); const n = w.heard.length; w.tick(30); ok("no lightning after the storm", !w.heard.slice(n).includes("snd_thunder")); ok("gravity is normal again", w.convars.sv_gravity === 800);
+    w.chat(p, "!weather storm"); w.tick(60); ok("storm: rocks fall and come back, thunder", w.heard.filter(x => x === "snd_thunder").length > 5); w.chat(p, "!weather clear"); const n = w.heard.length; w.tick(30); ok("no lightning after the storm", !w.heard.slice(n).includes("snd_thunder")); for (const k of ["clear", "clouds", "storm", "moon", "wind"]) { w.chat(p, "!weather " + k); w.tick(1); const on = ["sky_clouds", "sky_storm", "sky_moon", "look_clear", "look_clouds", "look_storm", "look_moon", "look_wind", "look_flash", "rain", "gust"].filter(x => w.entity(x).on).join(" "), want = { clear: "look_clear", clouds: "sky_clouds look_clouds", storm: "sky_storm look_storm rain", moon: "sky_moon look_moon", wind: "look_wind gust" }[k]; ok(`weather ${k} shows: ${on}`, on === want); } w.chat(p, "!weather clear");
     for (const place of ["main", "table", "cell", "east", "west", "mushroom", "wind", "hut", "ledge", "tower", "surf", "far", "rocks", "a", "b", "c", "d", "e", "f"]) { const from = [...p.p]; w.chat(p, "!go " + place); if (dist(from, p.p) < 5 && place !== "main") bad.push(place); } ok("every !go place " + bad, !bad.length);
     for (const c of ["!help", "!where", "!ride c", "!nonsense", "!road ne"]) w.chat(p, c); w.tick(2); p.p = [0, 1500, -2200]; w.tick(dt * 2); ok("falling into the clouds kills", p.hp <= 0);
 }

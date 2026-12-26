@@ -11,7 +11,7 @@ CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offe
 OUT = os.path.join(CS2, "content", "csgo_addons", ADDON); GAME = os.path.join(CS2, "game", "csgo_addons", ADDON); TEMPLATE = os.path.join(CS2, "content", "csgo_addons", "addon_template")
 M = lambda n: f"materials/sky_test/{n}.vmat"
 GRASS, ROCK, PATH, WALL, VINE, VINE2, RIM = (M(n) for n in ("grass", "rock", "path", "wall", "vine", "vine2", "rim"))
-RED, YELLOW, GREEN, BLUE, WHITE, CLOUD = (M(n) for n in ("red", "yellow", "green", "blue", "white", "cloud"))
+RED, YELLOW, GREEN, BLUE, WHITE, CLOUD, BLACK, STORM, MOON = (M(n) for n in ("red", "yellow", "green", "blue", "white", "cloud", "black", "storm", "moon")); INVIS = "materials/tools/toolsinvisible.vmat"
 DOCKS = [("NW", -2400, 2700, 400), ("N", 0, 2700, 0), ("NE", 2400, 2700, -300), ("SW", -2400, -2700, -300), ("S", 0, -2700, 0), ("SE", 2400, -2700, 400)]
 ISLANDS = [("A", "train", "255 210 200"), ("B", "train", "255 235 190"), ("C", "move", "210 255 200"), ("D", "move", "200 255 245"), ("E", "teleport", "205 215 255"), ("F", "teleport", "240 205 255")]
 PIECE, WIDE, DEATH = 48, 96, -2100
@@ -30,6 +30,7 @@ def hull(points, materials, top=None):
         q = sorted(q.tolist(), key=lambda p: math.atan2(np.dot(p - c, v), np.dot(p - c, u))); faces.append((tuple(n), [tuple(p) for p in q], top if top is not None and n[2] > .9 else 0))
     return b.mesh(faces, materials, "convex_single")
 def cube(lo, hi, material): return b.mesh(box(lo, hi), [material], "convex_single")
+def cubes(list_of, material): return b.mesh([f for lo, hi in list_of for f in box(lo, hi)], [material], "none")      # many small boxes in one mesh, only to look at
 def shift(p, o): return tuple(a + c for a, c in zip(p, o))
 def rock(o, w, h, depth=64): return [cube(shift((-w / 2, -h / 2, -depth), o), shift((w / 2, h / 2, 0), o), GRASS)]      # an island is one block, its top at o. ONE material: with two CS2 makes no collision
 def landing(o, side, x=0, edge=800): y = sorted((side * (edge - 160), side * (edge - 1))); return cube(shift((x - 90, y[0], -6), o), shift((x + 90, y[1], 2), o), PATH)
@@ -41,11 +42,21 @@ def hut(o):
 
 LOOK = dict(rendercolor="255 255 255", renderamt=255, lightmapstatic=0)
 def brush(name, meshes, on=True, solid=True, at=None, parent="", color="255 255 255"):
-    k = b.link(b.brush_entity({**dict(classname="func_brush", targetname=name, parentname=parent, Solidity=0 if solid else 1, spawnflags=2, StartDisabled=int(not on)), **LOOK, "rendercolor": color}, meshes))
+    k = b.link(b.brush_entity({**dict(classname="func_brush", targetname=name, parentname=parent, Solidity=0 if solid else 1, spawnflags=2, StartDisabled=int(not on)), **LOOK, "rendercolor": color, "disableshadows": int(name.startswith(("sky_", "rain", "gust")) or name[-1:].isdigit() and not name.startswith(("v_", "rock_")))}, meshes))
     if at: set_origin(E[k], *at)
     return k
 def text(message, pos, ang, px, color="255 255 255 255", name="", parent=""):
     k = b.text(message, pos, ang, px, color); setp(E, E[k], "targetname", name); setp(E, E[k], "parentname", parent); return k
+
+FONT = dict(A="01110 10001 10001 11111 10001 10001 10001", B="11110 10001 10001 11110 10001 10001 11110", C="01111 10000 10000 10000 10000 10000 01111", D="11110 10001 10001 10001 10001 10001 11110", E="11111 10000 10000 11110 10000 10000 11111", F="11111 10000 10000 11110 10000 10000 10000")
+def letter(c, o, px=20):
+    """The letter as real blocks on both sides of the sign. A point_worldtext does not follow a moving func_brush, blocks of the island itself always do."""
+    B = []
+    for r, row in enumerate(FONT[c].split()):
+        for i, k in enumerate(row):
+            if k == "1":
+                for side in (-1, 1): x = -side * (i - 2) * px; z = 270 - r * px; B.append((shift((x - px / 2 + .1, 8 if side > 0 else -10, z - px / 2 + .1), o), shift((x + px / 2 - .1, 10 if side > 0 else -8, z + px / 2 - .1), o)))
+    return cubes(B, BLACK)
 
 # ---------------------------------------------------------------- fixed islands
 for k in rock((0, 0, 0), 3200, 1800): b.link(k)
@@ -65,18 +76,17 @@ for i in range(6 * 5): x = CX[0] + 15 + 30 * i; b.link(cube((x - 3, -647, 24), (
 b.link(cube((920, 250, 0), (1080, 410, 600), WHITE)); b.link(cube((904, 234, 600), (1096, 426, 616), WALL))
 TABLE = (260, 0, 40); b.link(cube((TABLE[0] - 100, -56, 0), (TABLE[0] + 100, 56, 40), WALL)); PADS = {}
 def pad(name, x, y, label, color):
-    c = (TABLE[0] + x, y, 43); PADS[name] = c; brush("pad_" + name, [cube((c[0] - 9, c[1] - 9, 40), (c[0] + 9, c[1] + 9, 46), WHITE)], solid=False, color=color); text(label, (c[0], c[1] - 14, 40.3), (0, 0, 0), .11, "255 255 255 255", "padtext_" + name)
+    c = (TABLE[0] + x, y, 43); PADS[name] = c; brush("pad_" + name, [cube((c[0] - 9, c[1] - 9, 40), (c[0] + 9, c[1] + 9, 46), WHITE)], solid=False, color=color); text(label, (c[0], c[1] - 14, 40.3), (0, 0, 0), .11, "10 10 10 255", "padtext_" + name)
 for i, (n, x, y, z) in enumerate(DOCKS): pad(str(i), x * .011, y * .012, n, "120 120 120")
 pad("shuffle", 74, 32, "SHUFFLE", "255 90 60"); pad("weather", 74, 0, "WEATHER", "70 150 255"); pad("speed", 74, -32, "SPEED", "255 220 60")
-text("SKY TABLE   press E", (TABLE[0], 47, 40.3), (0, 0, 0), .11, "255 220 60 255")
+text("SKY TABLE   press E", (TABLE[0], 47, 40.3), (0, 0, 0), .11, "10 10 10 255")
 
 # ---------------------------------------------------------------- islands that move. Every position counts from the middle of the island
 for i, (n, how, color) in enumerate(ISLANDS):
-    o = DOCKS[i][1:]; name = "island_" + n; meshes = rock(o, 1600, 1600) + [landing(o, 1), landing(o, -1)] + hut(o) + [cube(shift((-60, -8, 0), o), shift((60, 8, 150), o), WALL)]
+    o = DOCKS[i][1:]; name = "island_" + n; meshes = rock(o, 1600, 1600) + [landing(o, 1), landing(o, -1)] + hut(o) + [cube(shift((-60, -8, 0), o), shift((60, 8, 290), o), WALL), letter(n, o)]
     if how == "train": k = b.link(b.brush_entity({**dict(classname="func_tracktrain", targetname=name, target=f"way_{i}_dock", spawnflags=531, startspeed=900, speed=0, velocitytype=0, orientationtype=0, wheels=50, height=0, bank=0, dmg=0), **LOOK, "rendercolor": color}, meshes)); set_origin(E[k], *o)
     else: brush(name, meshes, at=o, color=color)
     brush("panel_" + n, [cube(shift((-24, -14, 60), o), shift((24, -8, 100), o), YELLOW)], solid=True, parent=name)
-    for y, yaw in ((-8.5, 180), (8.5, 0)): text(f"{n}", shift((0, y, 122), o), (0, yaw, 90), .9, "20 20 20 255", parent=name)
 FAR = []
 for i, (n, x, y, z) in enumerate(DOCKS):
     s = 1 if y > 0 else -1; far = (x * 1.35, y + s * 2700, z - 1300); FAR.append(far)
@@ -97,16 +107,16 @@ def cut(line, piece=PIECE):
     for p, q in zip(line, line[1:]): d.append(d[-1] + np.linalg.norm(q - p))
     n = max(1, round(d[-1] / piece)); at = np.linspace(0, d[-1], n + 1); return np.stack([np.interp(at, d, line[:, a]) for a in range(3)], 1), d[-1]
 def road(name, kind, parts):
-    """parts = [(line, distance at its start, width, piece numbers that are missing)]. Pieces are named NAME_0, NAME_1 ..."""
+    """Every piece twice: NAME_0 is what you walk on (invisible, never moves), v_NAME_0 is what you see (free to shake and fall).
+    parts = [(line, distance at its start, width, piece numbers that are missing)]. Pieces are named NAME_0, NAME_1 ..."""
     pieces = []; total = 0
     for line, start, wide, missing in parts:
         C, length = cut(line); n = len(C) - 1; side = []
         for i in range(n + 1): d = C[min(n, i + 1)] - C[max(0, i - 1)]; s = np.array((d[1], -d[0], 0)); side.append(s / np.linalg.norm(s))
         for i in range(n):
             if i in missing: continue
-            q = [C[j] + side[j] * w + (0, 0, z) for j in (i, i + 1) for w in (-wide / 2, wide / 2) for z in (0, -9)]; meshes = [hull(q, [VINE if len(pieces) % 2 else VINE2])]
-            if kind == "warden": meshes += [hull([C[j] + side[j] * (e * (wide / 2 - v)) + (0, 0, z) for j in (i, i + 1) for v in (0, 6) for z in (-9, 20)], [RIM]) for e in (-1, 1)]
-            mid = (C[i] + C[i + 1]) / 2; brush(f"{name}_{len(pieces)}", meshes, on=False, at=tuple(mid)); a, e = start + length * i / n, start + length * (i + 1) / n; total = max(total, e)
+            q = [C[j] + side[j] * w + (0, 0, z) for j in (i, i + 1) for w in (-wide / 2, wide / 2) for z in (0, -9)]; both = lambda m: [hull(q, [m[0]])] + ([hull([C[j] + side[j] * (e * (wide / 2 - v)) + (0, 0, z) for j in (i, i + 1) for v in (0, 6) for z in (-9, 20)], [m[1]]) for e in (-1, 1)] if kind == "warden" else [])
+            mid = (C[i] + C[i + 1]) / 2; brush(f"{name}_{len(pieces)}", both((INVIS, INVIS)), on=False, at=tuple(mid)); brush(f"v_{name}_{len(pieces)}", both((VINE if len(pieces) % 2 else VINE2, RIM)), on=False, solid=False, at=tuple(mid)); a, e = start + length * i / n, start + length * (i + 1) / n; total = max(total, e)
             pieces.append(dict(s=round(a, 1), e=round(e, 1), a=[round(float(v), 1) for v in C[i]], b=[round(float(v), 1) for v in C[i + 1]], w=wide))
     ends = [min(pieces, key=lambda p: p["s"])["a"], max(pieces, key=lambda p: p["e"])["b"]]
     brush("bud_" + name, [hull([shift(ends[0], (r * x, r * y, 34 + r * z)) for r in (13,) for x, y, z in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1.4), (0, 0, -1.4))], [YELLOW])], on=False, solid=False, at=shift(ends[0], (0, 0, 34)))
@@ -120,7 +130,7 @@ trunk = [(-1600, 0, 2), (-1850, 0, 20), (-2100, 0, 40)]; short = [(-2100, 0, 40)
 T, SH, LO = (cut(smooth(q))[1] for q in (trunk, short, long)); road("west", "wild", [(smooth(trunk), 0, WIDE, ()), (smooth(short), T, 44, (8, 9, 17, 18, 19)), (smooth([(x, y, z - .5) for x, y, z in long]), T, WIDE, ()), (smooth(end), T + (SH + LO) / 2, WIDE, ())])
 for r in ROADS[6:]:       # a seed at both ends: the way back grows too
     for j, p in enumerate(r["ends"]): s = -1 if (j == 0) == (p[0] > 0) else 1; q = (p[0] + s * 60, 70, 2); r.setdefault("seeds", []).append(list(q)); brush(f"seed_{r['name']}_{j}", [cube(shift(q, (-14, -14, 0)), shift(q, (14, 14, 40)), GREEN)])
-    x = 1450 if r["name"] == "east" else -1450; text({"east": "WILD ROAD EAST\ncurves and a jump", "west": "WILD ROAD WEST\nleft or right?"}[r["name"]] + "\nE on the seed, then RUN", (x, 150, 90), (0, 270 if x > 0 else 90, 90), .3, "255 220 60 255")
+    x = 1450 if r["name"] == "east" else -1450; text({"east": "WILD ROAD EAST\ncurves and a jump", "west": "WILD ROAD WEST\nleft or right?"}[r["name"]] + "\nE on the seed, then RUN", (x, 190, 90), (0, 270 if x > 0 else 90, 90), .3, "255 220 60 255"); b.link(cube(*[(x + (2 if x > 0 else -8), 105, 40), (x + (8 if x > 0 else -2), 275, 140)], BLACK))
 
 # ---------------------------------------------------------------- mushroom, wind, falling rocks, ledges
 MUSHROOM = (640, -460); b.link(cube((MUSHROOM[0] - 48, MUSHROOM[1] - 48, 0), (MUSHROOM[0] + 48, MUSHROOM[1] + 48, 46), RED))
@@ -137,6 +147,16 @@ for i, (x, y, to) in enumerate([(-600, -1310, (-600, -620)), (600, 1310, (600, 6
     for k in rock((x, y, -700), 400, 300): b.link(k)
     ex, ey = (x, y - 90) if i == 0 else (x, y + 90) if i == 1 else (x - 120, y); m = [(a + c) / 2 for a, c in zip((ex, ey), to)]; wind(f"ledge{i}", (ex, ey, -697), [(ex, ey, -694), (ex, ey, -350), (ex, ey, 60), (*m, 260), (*to, 90)], 620)
 
+# ---------------------------------------------------------------- weather: a sky box of its own color, brightness (post_processing_volume), fog, and things that fly through the air
+import random; R = random.Random(4); DOME = ((-14500, -14500, -2290), (14500, 14500, 9000))
+def dome(name, material, more=()): brush("sky_" + name, [b.mesh([(tuple(-v for v in f[0]), f[1][::-1], 0) for f in box(*DOME)], [material], "none"), *more], on=False, solid=False, at=(0, 0, 0))
+stars = [((R.choice((-1, 1)) * 13500, R.uniform(-13000, 13000)) if R.random() < .5 else (R.uniform(-13000, 13000), R.choice((-1, 1)) * 13500)) + (R.uniform(500, 8500),) for _ in range(260)]
+dome("clouds", CLOUD); dome("storm", STORM); dome("moon", MOON, [cubes([(shift(p, (-25, -25, -25)), shift(p, (25, 25, 25))) for p in stars] + [((9000, 9000, 4200), (10300, 10300, 5500))], WHITE)])
+drop = [(R.uniform(-1590, 1590), R.uniform(-890, 890), R.uniform(0, 1200)) for _ in range(260)]; brush("rain", [cubes([(shift(p, (-1, -1, z)), shift(p, (1, 1, z + 70))) for p in drop for z in (-1200, 0)], CLOUD)], on=False, solid=False, at=(0, 0, 0))
+gust = [(R.uniform(-1600, 1600), R.uniform(-890, 890), R.uniform(30, 420)) for _ in range(50)]; brush("gust", [cubes([(shift(p, (x, -1, -1)), shift(p, (x + 170, 1, 1))) for p in gust for x in (-3200, 0)], WHITE)], on=False, solid=False, at=(0, 0, 0))
+for n, bright, fade in (("clouds", 1.1, 1), ("storm", .45, 1), ("moon", .4, 1), ("wind", .9, 1), ("flash", 2.2, .05)):
+    b.link(b.brush_entity(dict(classname="post_processing_volume", targetname="look_" + n, StartDisabled=1, spawnflags=4097, postprocessing="postprocess/basic_linear_post.vpost", master=1, minexposure=bright, maxexposure=bright, enableexposure=1, fadetime=fade, exposurespeedup=20, exposurespeeddown=20), [cube((-16, -16, 3000), (16, 16, 3032), "materials/tools/toolstrigger.vmat")]))
+
 # ---------------------------------------------------------------- clouds below, sky, sun, fog, light points, spawns, sounds
 b.link(b.mesh(box((-15000, -15000, -2320), (15000, 15000, -2300)), [CLOUD], "none"))
 b.point(dict(classname="env_gradient_fog", targetname="sky_fog", StartDisabled=0, fogcolor="190 215 255", fogstrength=1, fogmaxopacity=.35, fogstart=3000, fogend=15000, fogfalloffexponent=1, heightfog=0, fogstartheight=0, fogendheight=4000, fogverticalexponent=1, fadetime=2, farz=-1), (0, 0, 300))
@@ -147,6 +167,7 @@ for i in list(b.kids):
     e = E[i]; c = cls(E, e) if e["t"] == "CMapEntity" else ""
     if c in n: k = n[c]; n[c] += 1; set_origin(e, (-260 if c.endswith("_terrorist") else -60) + 60 * (k % 3), -160 + 60 * (k // 3), 4); set_angles(e, 0, 0, 0)
     elif c in ("info_player_start", "team_select", "end_of_match"): set_origin(e, 0, 0, 4 if c == "info_player_start" else 90); set_angles(e, 0, 0, 0)
+    elif c == "post_processing_volume" and not getp(E, e, "targetname"): setp(E, e, "targetname", "look_clear")
     elif c == "env_sky": setp(E, e, "skyname", "materials/skybox/sky_test.vmat")
     elif c == "light_environment":
         set_angles(e, 52, 215, 0)
@@ -173,7 +194,7 @@ def textures():
     for name, base, lines, surface in (("grass", (150, 150, 150), .7, "concrete"), ("rock", (105, 105, 110), .7, "concrete"), ("path", (225, 140, 60), .75, "concrete"), ("wall", (190, 190, 195), .8, "concrete"), ("vine", (110, 190, 80), .75, "concrete"), ("vine2", (80, 155, 65), .75, "concrete"), ("rim", (60, 110, 55), .8, "concrete")):
         k = np.ones((512, 512)); y, x = np.mgrid[:512, :512]; k[(x % 256 < 4) | (y % 256 < 4)] *= lines       # a line every 64 units: speed and size can be seen
         Image.fromarray(np.clip(k[..., None] * np.array(base), 0, 255).astype("u1")).save(os.path.join(d, name + "_color.png")); put(f"materials/sky_test/{name}.vmat", lit(f"materials/sky_test/{name}_color.png", surface))
-    for name, c in dict(red=(.8, .08, .05), yellow=(1, .8, .1), green=(.2, 1, .3), blue=(.15, .5, 1), white=(.9, .9, .9), cloud=(.78, .87, .97)).items():
+    for name, c in dict(red=(.8, .08, .05), yellow=(1, .8, .1), green=(.2, 1, .3), blue=(.15, .5, 1), white=(.9, .9, .9), cloud=(.78, .87, .97), black=(.02, .02, .025), storm=(.3, .34, .42), moon=(.1, .08, .26)).items():
         put(f"materials/sky_test/{name}.vmat", '"Layer0"\n{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n\t"TextureColor"\t\t"[%.6f %.6f %.6f 1.000000]"\n\t"F_BLEND_MODE"\t\t"0"\n}\n' % c)
 def sky(n=1024):
     """Deep blue above, bright at the horizon, soft clouds. The recipe for the picture of the cube is the one of the Arcade port."""
