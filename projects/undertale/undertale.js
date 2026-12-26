@@ -405,6 +405,7 @@ function template(e, input, param, activator) {
 function create(e) {
     if (e.exists && e.owner) dropItem(e.owner);
     resetEntity(e, true); show(e);
+    if (e.name === "genocide_c4" || e.name === "pacifist_c4") for (const g of [...named("neutral_c4"), ...named("neutral_c4_model")]) if (g.exists) remove(g);     // a slow genocide (knife) also makes everybody talk = neutral: the ghost lay on the same carpet and hid the real item
     if (e.c.startsWith("weapon_")) makeWeapon(e); if (e.c === "func_physbox") releaseBall(e);
 }
 function speedmod(e, input, param, activator) { if (input !== "modifyspeed") return false; if (activator?.person) activator.speed = num(param, 1); }
@@ -758,11 +759,15 @@ function weaponPlace(e) {
     const a = gun.GetAbsAngles(); return { p: arr(gun.GetAbsOrigin()), m: matrix([e.taken ? 0 : a.pitch, a.yaw, e.taken ? 0 : a.roll]) };
 }
 const holder = name => { const gun = named(name)[0]?.weapon; return gun?.IsValid() ? personOf(gun.GetOwner?.()) : undefined; };
-const HINTS = { pacifist_c4: "PACIFIST: low gravity, and you heal friends who stand a few steps away from you", genocide_c4: "GENOCIDE: you run faster, the knives around you hurt guards" };
+const HINTS = { pacifist_c4: "PACIFIST: low gravity. Friends a few steps away from you are healed, you are not", genocide_c4: "GENOCIDE: you run faster. Knives turn around you: guards who come close get hurt and slow", neutral_c4: "NEUTRAL: you are a ghost now, almost invisible" };
 function takeItem(p, e) { if (p.item) dropItem(p); e.owner = p; e.leftBy = undefined; p.item = e; const first = !e.taken; e.taken = true; fire(e, "onplayerpickup", p); if (first && e.name !== "") say(`${playerName(p)} found something`); if (HINTS[e.name]) say(HINTS[e.name]); }
 function dropItem(p) { const e = p?.item; if (!e) return; p.item = undefined; e.owner = undefined; e.at3 = add(p.at, [0, 0, 2]); e.fall = 0; e.free = now + 2; e.leftBy = p; p.tint = undefined; tintPlayer(p); p.speed = 1; }
 const playerName = p => p.pawn?.GetPlayerController?.()?.GetPlayerName?.() ?? "Somebody";
 const CHEESE = named("cheese_brush")[0];      // the solid cheese on the table hides the grenade: it comes to the player who touches the cheese
+const BOMBS = ["genocide_c4", "pacifist_c4", "neutral_c4"].map(n => named(n)[0]).filter(Boolean);      // the bomb itself: visible while nobody wears it
+function showBombs() {
+    for (const e of BOMBS) { const on = !!(e.exists && !e.owner && e.at3), n = "bomb_" + e.name; visible(n, on); if (!on) { e.bombAt = undefined; continue; } const key = e.at3.map(v => v.toFixed(1)).join(); if (key !== e.bombAt) { e.bombAt = key; engine(n)?.Teleport({ position: xyz(e.at3) }); } }
+}
 function runItems() {
     for (const e of WEAPONS) {
         if (!e.exists) continue; if (!isItem(e)) { if (e.name === "cheese_weapon" && !e.taken && e.weapon?.IsValid() && now >= (e.free ?? 0)) { const b = boxOf(CHEESE), room = [b[0] - 26, b[1] - 26, b[2] - 40, b[3] + 26, b[4] + 26, b[5] + 40]; for (const p of people.values()) if (p.alive && meets(p.box, room)) { e.free = now + 1; e.weapon.Teleport({ position: xyz(add(p.at, [0, 0, 8])) }); break; } } if (e.weapon && !e.weapon.IsValid()) { e.exists = false; for (const c of ENTS) if (c?.parent === e || c?.parent?.parent === e) { c.exists = false; show(c); } } continue; }
@@ -772,6 +777,7 @@ function runItems() {
         const box = [...e.at3.map(v => v - 6), ...e.at3.map(v => v + 6)]; if (e.leftBy && !(e.leftBy.alive && meets(e.leftBy.box, box))) e.leftBy = undefined;      // one item at a time: a new one is swapped with the old one, which comes back only after a step away
         if (now >= (e.free ?? 0)) for (const p of people.values()) if (p.alive && p.team === 2 && p !== e.leftBy && meets(p.box, box)) { takeItem(p, e); break; }
     }
+    showBombs();
 }
 
 // Spleef: who plays sees no legs and holds no knife, so the floor is easy to see. Both come back on the way out.
