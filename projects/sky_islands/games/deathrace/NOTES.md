@@ -1,7 +1,7 @@
 # Timer deathrace (addon `jail_sky_games`, map `deathrace`, both PCs)
 
 Second game of our own map. Race over a pit, green and blue blocks take turns. Plan accepted by João 2026-12-26.
-**State 2026-12-26:** written, simulator 58 ok (3 seeds). **Not built in CS2 and not played yet.** Only the mode Race.
+**State 2026-12-26:** written, simulator 58 ok (3 seeds). Built on joao-victor without errors, **waiting for the play test.** Only the mode Race.
 
 Load: `map_workshop jail_sky_games deathrace`
 
