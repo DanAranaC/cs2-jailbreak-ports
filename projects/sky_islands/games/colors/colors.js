@@ -44,7 +44,7 @@ function chips(list, parts) {
         css(p, "order", "Off", !parts.length);
     }
 }
-let barClass = ""; function bar(seconds) { const old = barClass; if (old) css([...people.values()], "bar", old, false); barClass = ""; if (!seconds) return; const t = clamp(Math.round(seconds * 10), 10, 400), c = barClass = "t" + (t < 80 ? t : Math.round(t / 5) * 5); later(.05, () => { if (barClass === c) css(undefined, "bar", c); }, "screen"); }
+const BAR = 60; function bar(list, part) { const n = clamp(Math.round(part * BAR), 0, BAR); for (const p of who(list)) if (p.bar !== n) { css(p, "bar", "w" + n); if (p.bar !== undefined) css(p, "bar", "w" + p.bar, false); p.bar = n; } }      // the script sets the length twice per second. One long css transition over the whole order was empty at once in the game (João, 2026-12-26)
 const HELP = ["Do what the screen says before the time is over.", "The floor shows lines and shapes: stand on WHITE.", "Two orders at once? Do both.", "STAR, HEART, MOON, BOLT are the signs on the towers.", "Some orders are games: Simon, math, boxes, lava.", "Guards: press E at the green desk."];
 function card(p, on) { p.card = on; if (on) HELP.forEach((t, i) => word(p, `help${i}`, `help${i}`, t)); css(p, "card", "Off", !on); }
 // the towers: three lines, long words wrap, letters come one after the other
@@ -86,7 +86,7 @@ function giveOrder(kind = nextKind()) {
     else if (k.group === "what") { const place = free(["side", "color", "corners"]).filter(id => WITH[id].includes(kind)), both = place.length && (two === "always" || two === "auto" && L > 0); if (both) part(pick(place), false); part(kind, !both); }
     else part(kind, true);
     if (options.mods.has("liar")) { o.tint = undefined; for (const q of parts) if (q.color !== undefined && o.simple) q.color = pick([0, 1, 2, 3, 4, 5, 6, 7, 8].filter(c => c !== q.color)); }
-    o.parts = parts; const text = parts.map(p => p.text).join(" + "); if (o.own) for (const p of players_in()) chips(p, o.own(p)); else chips(undefined, parts); bar(o.time); css(undefined, "timer", "Off", false); screens(text, `${game.inside.size} left   round ${game.total}`); sound("order"); ring([0, 0], WHITE, 1500, .6, 80); lights(o.tint ?? [200, 215, 255], 1.6); if (DEBUG) botsPlay(o);
+    o.parts = parts; const text = parts.map(p => p.text).join(" + "); if (o.own) for (const p of players_in()) chips(p, o.own(p)); else chips(undefined, parts); bar(undefined, 1); game.barAt = now + .1; css(undefined, "timer", "Off", false); screens(text, `${game.inside.size} left   round ${game.total}`); sound("order"); ring([0, 0], WHITE, 1500, .6, 80); lights(o.tint ?? [200, 215, 255], 1.6); if (DEBUG) botsPlay(o);
     const still = () => game.order === o && !o.judged; for (const s of [2, 1, 0]) later(o.time - s - .5, () => { if (still()) sound("beep"); });
     if (o.simple) { const hide = options.adv.hide; if (hide === "always" || hide === "auto" && L === 3 && game.round > HIDE_FROM) later(Math.min(HIDE_AFTER, o.time * .5), () => { if (!still()) return; o.hidden = true; chips(undefined, []); screens("REMEMBER"); }); else if (options.mods.has("blink")) later(1, () => { if (still()) { chips(undefined, []); screens("REMEMBER"); } });
         if (options.mods.has("swap")) later(o.time * .45, () => { const [a, b] = mixed(players_in()); if (!still() || !b) return; const at = a.at; move(a, b.at); move(b, at); for (const p of [a, b]) { hint(p, "YOU SWITCHED PLACES", 1.5); ring(p.at, CYAN, 500, .5); } sound("shuffle"); }); }
@@ -106,7 +106,7 @@ function judge(o) {
         if (!alive(p) || o.failed.has(p.slot) || o.done.has(p.slot)) continue; const bad = o.lucky?.has(p.slot) ? undefined : o.early ? [0, o.late] : o.tests.find(([test]) => !safely("order " + o.kind, () => test(p)));
         if (!bad) result(p, true); else { wrong++; mistake(p, bad[1], holes && !under(o, p), drops && !holes); }
     }
-    o.judged = true; o.judgedAt = now; css([...people.values()], "timer", "Off"); bar(0); sound(wrong ? "bad" : "good"); lights(wrong ? [255, 30, 40] : LIME, 2); if (!wrong) ring([0, 0], LIME, 1200, .7, 90);
+    o.judged = true; o.judgedAt = now; css([...people.values()], "timer", "Off"); later(.3, () => { if (game.order === o) bar([...people.values()], 1); }, "screen"); sound(wrong ? "bad" : "good"); lights(wrong ? [255, 30, 40] : LIME, 2); if (!wrong) ring([0, 0], LIME, 1200, .7, 90);
     if (holes) { sound("drop"); for (const i of ALL) if (!o.safe.has(i)) later(.1 + Math.random() * .2, () => { if (game.on) solid(i, false); }); }
     later(holes ? 1.7 : KIND[o.kind].rest ?? .7, () => { finishOrder(); later((holes ? .4 : 0) + PAUSE[options.adv.pause], next); });
 }
@@ -115,7 +115,7 @@ function mistake(p, why, falls, out) {       // falls = the pit does the rest. o
     if (falls) return; effect("spark", 8, add(p.at, [0, 0, 40]), .6); ring(p.at, [255, 0, 30], 380, .7); if (out) later(.6, () => { if (alive(p) && game.inside.has(p.slot)) bringOut(p); }); else hurt(p);
 }
 function hurt(p) { const d = DAMAGES[options.damage]; if (d && alive(p)) p.pawn.TakeDamage({ damage: d === 100 ? 1000 : d, damageTypes: CSDamageTypes.SHOCK, damageFlags: CSDamageFlags.IGNORE_ARMOR }); }
-function finishOrder() { const o = game.order; if (o) for (const c of o.clean) safely("clean " + o.kind, c); game.order = undefined; for (const p of people.values()) if (p.sent?.["mine.Off"] === false) mine(p, ""); closeFloor(); chips(undefined, []); css([...people.values()], "timer", "Off"); bar(0); lights([150, 170, 255], 1); }
+function finishOrder() { const o = game.order; if (o) for (const c of o.clean) safely("clean " + o.kind, c); game.order = undefined; for (const p of people.values()) if (p.sent?.["mine.Off"] === false) mine(p, ""); closeFloor(); chips(undefined, []); css([...people.values()], "timer", "Off"); lights([150, 170, 255], 1); }
 function closeFloor() { for (const p of players) if (alive(p) && p.at[2] < -4 && p.at[2] > -76 && inside(p, 20)) bringOut(p); for (const i of ALL) solid(i, true); }      // nobody may be in a cell when it comes back
 function next() {
     if (!game.on || enough()) return;
@@ -166,6 +166,7 @@ function runPlayers(dt) {
 }
 function runState() {       // small box on the right and the seconds
     if (now < (game.stateAt ?? 0)) return; game.stateAt = now + .1; if (!game.on) return; const o = game.order, left = o && !o.judged ? Math.max(0, Math.ceil(o.end - now)) : undefined;
+    if (left !== undefined && now >= game.barAt) { game.barAt = now + .5; bar(undefined, (o.end - now - .5) / o.time); }      // where it has to be when the slide of half a second is over
     const a = `${game.inside.size} STILL IN`, b = `${LEVELS[game.level]}   order ${game.total}`; for (const p of players) if (near(p)) { word(p, "alive", "alive", a); word(p, "info", "info", b); css(p, "state", "Off", false); if (left !== undefined) { word(p, "secs", "secs", String(left)); css(p, "timer", "Hurry", left <= 3); } } else { css(p, "state", "Off"); css(p, "timer", "Off"); }
 }
 
@@ -223,8 +224,8 @@ const COMMANDS = {
 // ---------------------------------------------------------------- events
 function settings() { for (const [k, v] of Object.entries(SETTINGS)) safely("setting " + k, () => Console.SetConvar(k, v)); }
 function clean() {      // everything to the beginning: new round, script saved again
-    if (game.order) finishOrder(); waiting = []; found.clear(); const wish = game.keepWish; for (const p of people.values()) { menu(p, false); camera(p, 0); card(p, false); } Object.assign(game, fresh(), { party: undefined, wish, keepWish: wish }); floor.map = floor.old = PLAIN; floor.wipe = undefined; floor.idle = undefined; floor.fx = []; if (options.adv.idle !== "auto") nextIdle(options.adv.idle); barClass = ""; Object.assign(tower, { text: "", info: undefined, sent: ["-", "-", "-"], turn: 0, lines: ["", "", ""] });
-    floor.shown.fill(""); floor.rim.fill(""); floor.solid.fill(true); hud()?.Reset(); for (const p of people.values()) { p.told = false; p.sent = {}; }
+    if (game.order) finishOrder(); waiting = []; found.clear(); const wish = game.keepWish; for (const p of people.values()) { menu(p, false); camera(p, 0); card(p, false); } Object.assign(game, fresh(), { party: undefined, wish, keepWish: wish }); floor.map = floor.old = PLAIN; floor.wipe = undefined; floor.idle = undefined; floor.fx = []; if (options.adv.idle !== "auto") nextIdle(options.adv.idle); Object.assign(tower, { text: "", info: undefined, sent: ["-", "-", "-"], turn: 0, lines: ["", "", ""] });
+    floor.shown.fill(""); floor.rim.fill(""); floor.solid.fill(true); hud()?.Reset(); for (const p of people.values()) { p.told = false; p.sent = {}; p.bar = undefined; }
     const send = () => { if (game.on) return; for (const i of ALL) show("cell_" + i); for (let i = 0; i < 24; i++) { show("block_" + i, false); show("box_" + i, false); } for (let k = 0; k < 4; k++) { show("target_" + k, false); show("sign_" + k); for (let j = 0; j < 4; j++) show(`pad_${k}_${j}`, false); } show("field", false); tower.sent = ["-", "-", "-"]; tower.info = undefined; screens(undefined, "press E at the desk"); lights([150, 170, 255], 1); }; send(); later(1, send, "refresh"); later(3, send, "refresh");      // an input at the moment of the round start can get lost
 }
 function tick() {

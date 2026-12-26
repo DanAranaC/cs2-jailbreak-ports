@@ -1,7 +1,7 @@
 # Colors (addon `jail_sky_games`, map `colors`, both PCs)
 
 First game of our own map, in its own test map. Made around its own middle, fits the box of 1600 x 1600. Only plain blocks, no looks yet.
-**State 2026-12-26:** version 1 played by João ("really good, design really good"). Version 2 has all his ideas: built with light, simulator 86 ok (3 seeds). **Version 2 is not seen in the game yet.**
+**State 2026-12-26:** version 2 is built and played by João on joao-victor: "everything works, just the bar does not". The time bar was fixed after that (script and css, no map build), **not seen in the game yet**. Simulator 87 ok.
 
 Load: `map_workshop jail_sky_games colors`
 
@@ -20,7 +20,7 @@ Nothing has to be copied: map, materials, sounds and screens are all made from t
 3. CS2 closed, then `bash projects/sky_islands/games/build.sh colors` (in Git Bash)
 4. In the game: `map_workshop jail_sky_games colors`
 
-Before changing PC: commit and push here, then pull there. Ask João first what he saw in the play test of version 2: it is not written here yet.
+Before changing PC: commit and push here, then pull there.
 
 | File | What |
 |---|---|
@@ -44,13 +44,15 @@ Before changing PC: commit and push here, then pull there. Ask João first what 
 - Guard desk (green), four tabs: PLAY, COMMANDS (each one on or off), ADVANCED (14 settings), MODIFIERS (6, a preview, all off).
 - `O` in the script = middle of the island in the final map.
 
-## Open: the buttons of the menu click too low
-João (2026-12-26): he must aim **below** a button. His screen is 1920x1200, the picture of the game was 1080 high with a black strip below. That fits, but it is **not proved**: `cs2_video.txt` already said 1920x1200. The menu now shows `clicked: NAME` at the bottom of the screen (only with `DEBUG`). Compare the button he aims at with that name. The same distance everywhere, or more at the bottom?
+## Solved
+- **Menu buttons clicked too low** (version 1): there was a black strip of 120 below the picture (1080 high on a screen of 1200). In version 2 the picture fills the screen and João says all works. The reason is not proved. `clicked: NAME` still shows at the bottom while `DEBUG` is on.
+- **Time bar was empty at once:** one css transition over the whole order (class with width 0 and its own duration). Now the script sets one of 61 lengths twice per second, the css only slides for half a second.
 
 ## Test commands
 `!bots 8` (most of them do everything right) | `!start` `!stop` `!kick` | `!level easy medium hard extreme` | `!mode classic drops` | `!damage 0 25 50 100` | `!order simon` (only this one; without a name: random) | `!kinds` (all names) | `!mod dark moon third swap liar blink` (one name, on or off) | `!adv size 1` | `!show snake` (one floor show) | `!win` | `!floor` (hole for 3 s) | `!go desk floor pit` | `!where`
 
 ## Only the game can show
+First: does the time bar run down and turn red in the last 3 seconds?
 Boxes: can you climb in, is 48 wide enough? Climb: is the way up clear? Do blocks and boxes that come up push players well? Do decoys hit the flying boxes? Are the Simon squares easy to aim at from everywhere? Do words fit on the towers? Is it smooth with 30 people (simulated: about 900 cell colors per second)?
 
 ## Later

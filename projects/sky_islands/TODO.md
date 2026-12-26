@@ -12,7 +12,7 @@ Marks: `[ ]` open, `[x]` done, **(J)** João decides or tests.
 4. Riding a flying island is buggy (the game even reported a player stuck in the hall). New idea: **freeze the players while the islands move.**
 
 **João, 2026-12-26 (later): start the games now, one after the other**, each in its own small test map (`games/`), and use what is new in CS2: `CS2_FEATURES.md`. They count from their own middle, so they fit wherever step 3 puts them. Steps 1 to 4 stay open for the map itself.
-**NOW: Colors**, version 2 with his ideas is built, waiting for his play test (`games/colors/NOTES.md`).
+**NOW: Colors**, version 2 played, all works. Time bar fixed after that, look at it once (`games/colors/NOTES.md`).
 
 ## Step 1: freeze while the islands move  <- NOW
 - [x] everybody stands still while islands fly, and can move again when they have landed

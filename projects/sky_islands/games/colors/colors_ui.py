@@ -2,7 +2,7 @@
 The menu knows no names: g0.. (commands), a0.. (advanced), m0.. (modifiers) get their text from the script. More of them = change the numbers here."""
 COLORS = [("RED", (255, 34, 34)), ("YELLOW", (255, 226, 24)), ("BLUE", (30, 84, 255)), ("GREEN", (30, 215, 60)), ("WHITE", (245, 245, 245)), ("PURPLE", (140, 30, 235)), ("ORANGE", (255, 124, 10)), ("CYAN", (20, 225, 240)), ("PINK", (255, 90, 190))]
 KINDS, ADVANCED, MODS = 30, 14, 6
-TIMES = list(range(10, 80)) + list(range(80, 405, 5))        # tenths of a second that the bar can run
+BAR = 60        # steps of the time bar, the same number is in colors.js
 TABS = [("play", "PLAY"), ("games", "COMMANDS"), ("adv", "ADVANCED"), ("mods", "MODIFIERS")]
 def layout():
     T = lambda i, c: f'<Label id="{i}" class="{c}" text="{{s:{i}}}" />'; W = lambda t, c="BtnText": f'<Label class="{c}" text="{t}" />'
@@ -37,7 +37,7 @@ def layout():
 def style():
     hx = lambda c: "#%02x%02x%02x" % c; dark = {0, 2, 5}      # white letters on these, black on the others
     chips = "".join(f".Chip.c{i} {{ background-color: {hx(c)}; }}\n.Chip.c{i} Label {{ color: {'white' if i in dark else 'black'}; }}\n" for i, (_, c) in enumerate(COLORS))
-    times = "".join(f".Bar.t{t} {{ width: 0px; transition-property: width; transition-duration: {t / 10:.1f}s; transition-timing-function: linear; }}\n" for t in TIMES)
+    times = "".join(f".Bar.w{n} {{ width: {634 * n / BAR:.0f}px; }}\n" for n in range(BAR, -1, -1))
     soft = "transition-property: opacity, transform; transition-duration: 0.18s; transition-timing-function: ease-out;"; box = "background-color: #0b0d16ee; border-radius: 10px; border: 2px solid #ffffff30;"
     return f""".Root {{ width: 100%; height: 100%; }}
 Label {{ font-family: Stratum2, 'Arial Unicode MS'; color: white; }}
@@ -47,9 +47,10 @@ Label {{ font-family: Stratum2, 'Arial Unicode MS'; color: white; }}
 .Badge {{ width: 92px; height: 48px; border-radius: 24px; background-color: #0b0d16; border: 3px solid #38ff6b; transition-property: border-color, background-color; transition-duration: 0.25s; }}
 .Secs {{ horizontal-align: center; vertical-align: center; font-size: 30px; font-weight: bold; }}
 .Track {{ vertical-align: center; width: 640px; height: 24px; margin-left: 10px; border-radius: 12px; background-color: #0b0d16e0; border: 3px solid #ffffff50; }}
-.Bar {{ width: 634px; height: 18px; border-radius: 9px; background-color: gradient( linear, 0% 0%, 100% 0%, from( #ff3355 ), color-stop( 0.4, #ffd72e ), to( #38ff6b ) ); }}
+.Bar {{ width: 634px; height: 18px; border-radius: 9px; background-color: #38ff6b; transition-property: width, background-color; transition-duration: 0.5s; transition-timing-function: linear; }}
 .Timer.Hurry .Badge {{ border: 3px solid #ff3355; background-color: #8c1028; }}
 .Timer.Hurry .Track {{ border: 3px solid #ff3355; }}
+.Timer.Hurry .Bar {{ background-color: #ff3355; }}
 {times}.Order {{ horizontal-align: center; margin-top: 162px; opacity: 1; transform: translateY(0px); {soft} }}
 .Order.Off {{ opacity: 0; transform: translateY(-50px); }}
 .Chips {{ horizontal-align: center; flow-children: right; }}
