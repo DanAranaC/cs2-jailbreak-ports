@@ -1,6 +1,6 @@
 # jb_arcade
 
-**Status 2026-12-25:** all games ported, last full build is `final1`. Installed now: `light12` (see "Play test 8"). Not published: Thorgot has to be asked first
+**Status 2026-12-25:** all games ported, last full build is `final1`. Installed now: `light13` (see "Play test 9"): test build, light 2048 with the original light painted in, NO vis, no bot tests. The final build with vis is still to do (`build_all.sh FOLDER full`), then `buildcubemaps`. Not published: Thorgot has to be asked first
 
 ## Original
 - Steam Workshop item 1484815067, version b6 (2020-05-02). The Workshop file is a **zip** with the real 114 MB .bsp inside. VBSP version 21.
