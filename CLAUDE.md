@@ -53,6 +53,7 @@ The project is in a **private** GitHub repo: `JoaoVictor-C/cs2-jailbreak-ports` 
 9. Do not download or supply copyrighted music. João provides the files, this project only wires them up.
 
 ## Working with João
+- **Loading a map in the game: always give him `map_workshop ADDON MAP`** (for example `map_workshop jail_sky_islands sky_base`). Plain `map NAME` does not work for addon maps (João, 2026-12-26).
 - He builds in Hammer, plays, and reports with screenshots. The AI edits files. Short rounds, several fixes per build.
 - Tell him every time **whether a build is needed** and which preset, then list 3 or 4 things to check.
 - **No vis and no nav in test builds**, only in the final build (his rule, 2026-12-25). Bots use the navigation mesh of the installed map.

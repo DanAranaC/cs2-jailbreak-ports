@@ -13,6 +13,8 @@ Textures, sky and sounds are made by test map 1 (`../tests/sky_test1/build_sky_t
 
 Before writing the map: João closes `sky_base` in Hammer without saving. Then **Claude builds with `build.sh`** (CS2 may stay open, `sky_base` not loaded in the game): Hammer's window switched vis and nav on by itself, and vis hangs after "Outside detection" in this open sky.
 
+**Load in the game:** `map_workshop jail_sky_islands sky_base` (plain `map` does not work).
+
 ## What is in it
 - **Main island:** 12 cells on 2 floors (3 spawns each), gallery and stairs, armory with 2 doors that open only for guards, 10 gun plates, lighthouse with the sky table on top (wind lift goes up), mushroom, ledges.
 - **6 flying islands** with a rough layout: colors, arenas (10 of 280 x 550), race (green and blue blocks), wipeout, slither, hall.
