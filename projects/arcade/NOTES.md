@@ -5,7 +5,7 @@
 ## Original
 - Steam Workshop item 1484815067, version b6 (2020-05-02). The Workshop file is a **zip** with the real 114 MB .bsp inside. VBSP version 21.
 - Author: **thorgot** (also jb_undertale and jb_avalanche). "An sG community map".
-- No license on the page. Thorgot gave permission for the port (João, 2026-12-26). It also has commercial music (Daft Punk, The Who, Darude, game music) and Simpsons art: that is not thorgot's to allow, a takedown is possible.
+- No license on the page. Thorgot gave permission for the port (João, 2026-12-26). It also has commercial music (Daft Punk, The Who, Darude, game music) and Simpsons art: that is not thorgot's to allow, a takedown is possible. João knows this and keeps the songs (2026-12-26).
 - Other credits: car by Ronnie's Cars, arcade machines by Spicy Apples, textures by Curre and Koga73, skybox by ph1l-dk, icons by Freepik, Scott de Jonge, icons8 and Ahkam, posters by Dave Perillo
 
 ## Files (`work/arcade/`, not in the repo)
