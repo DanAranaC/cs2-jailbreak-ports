@@ -15,7 +15,7 @@ const mine = (p, text) => { word(p, "minetext", "minetext", text); css(p, "mine"
 
 // waves from different sides (hard, extreme) come one after the other: two at once can not always be jumped (simulator, 2026-12-26)
 const WAVE_SPEED = [290, 330, 370, 410], WAVES = [2, 3, 3, 4], GAP = [2.2, 2, 3.4, 3.1];
-const LAVA = { rounds: [3, 3, 4, 4], go: [3, 2.6, 2.3, 2], flood: 1.5, wide: [3, 3, 2, 2], reach: [260, 260, 240, 220], least: [6, 5, 4, 3] };      // reach: so far away is the next island at most, running 220 takes 0.9 s
+const LAVA = { rounds: [3, 3, 4, 4], go: [3, 2.6, 2.3, 1.7], flood: 1.5, wide: [3, 3, 2, 2], reach: [260, 260, 240, 200], least: [6, 5, 4, 3] };      // reach: so far away is the next island at most, running 200 takes 0.8 s
 const KINDS = [
 // ---- places
 { id: "color", name: "COLOR", group: "where", make(o) { const c = pick([...new Set(floor.map)]); o.safe = cells(i => colorOf(i) === c); o.tint = COLOR[c]; return { text: NAME[c], color: c, why: `you were not on ${NAME[c]}` }; } },
@@ -32,7 +32,7 @@ const KINDS = [
     const w = [3, 3, 2, 2][L], n = Math.floor(N / w), spots = mixed(Array.from({ length: n * n }, (_, i) => i)).slice(0, [6, 5, 6, 4][L]); shapeOf(o, cells(i => spots.includes(Math.min(n - 1, Math.floor(row(i) / w)) * n + Math.floor(col(i) / w)) && row(i) < n * w && col(i) < n * w)); o.simple = false;
     o.tests.push([p => under(o, p), "that was not a white square"]); later([2, 1.7, 1.4, 1.1][L], () => { o.hidden = true; ring([0, 0], CYAN, 1200, .6); chips(undefined, [{ text: "WHERE WAS WHITE?" }]); }); return { text: "REMEMBER THE WHITE SQUARES" }; } },
 { id: "follow", name: "MOVING CIRCLE", group: "crazy", time: at([10, 11, 12, 13]), make(o, L) {      // starts in the middle and waits. FAST = its highest speed, players run 250
-    const R = [215, 190, 165, 145][L], FAST = [70, 95, 120, 145][L], patience = [1.3, 1.1, .9, .75][L], w = FAST / (270 * Math.hypot(1, 1.3)), sx = pick([-1, 1]), sy = pick([-1, 1]), spot = t => { const q = Math.max(0, t - 2.5) * w; return [270 * sx * Math.sin(q), 270 * sy * Math.sin(1.3 * q)]; }; o.center = () => spot(now - o.at); const away = new Map(); let c = spot(0);
+    const R = [215, 190, 165, 130][L], FAST = [70, 95, 120, 170][L], patience = [1.3, 1.1, .9, .6][L], w = FAST / (270 * Math.hypot(1, 1.3)), sx = pick([-1, 1]), sy = pick([-1, 1]), spot = t => { const q = Math.max(0, t - 2.5) * w; return [270 * sx * Math.sin(q), 270 * sy * Math.sin(1.3 * q)]; }; o.center = () => spot(now - o.at); const away = new Map(); let c = spot(0);
     o.bot = (p, k) => move(p, [c[0] + 60 * Math.cos(k * 2.4), c[1] + 60 * Math.sin(k * 2.4), 4]);
     o.tick = dt => { c = spot(now - o.at); if (now < o.at + 3.2) return; for (const p of players_in()) { if (o.failed.has(p.slot)) continue; const d = Math.hypot(p.at[0] - c[0], p.at[1] - c[1]) < R + 16 ? 0 : (away.get(p.slot) ?? 0) + dt; away.set(p.slot, d); mine(p, d ? "BACK TO THE CIRCLE" : ""); if (d > patience) fail(o, p, "you left the circle"); } };
     o.paint = (i, x, y) => { const d = Math.hypot(x - c[0], y - c[1]); return d <= R + 8 ? d > R - 45 ? CYAN : WHITE : dim(base(i), .18); }; return { text: "STAY IN THE CIRCLE" }; } },
@@ -64,7 +64,7 @@ const KINDS = [
     if (alone) o.tick = () => { if (now > o.at + 1.5) for (const p of players_in()) if (rest(p) > .5) fail(o, p, "you stopped jumping"); }; return { text: "KEEP JUMPING" }; } },
 { id: "still", name: "DO NOT MOVE", group: "what", make(o, L, alone) { o.tests.push([p => speed(p) < 15, "you moved"]); if (alone) o.tick = () => { if (now > o.at + 1.3) for (const p of players_in()) if (speed(p) > 25 || !grounded(p)) fail(o, p, "you moved"); }; return { text: "DO NOT MOVE" }; } },
 { id: "lights", name: "RED LIGHT", group: "crazy", time: at([12, 13, 13, 14]), make(o, L) {      // green, then yellow as a warning, then red. After red there is time to react and to stop
-    const soon = [1, .85, .7, .6][L], grace = [1.3, 1.15, 1.05, .95][L], need = [250, 350, 450, 500][L], way = new Map(); let phase = "go", until = now + 2.2, red = 0; o.phase = () => phase;
+    const soon = [1, .85, .7, .5][L], grace = [1.3, 1.15, 1.05, .86][L], need = [250, 350, 450, 600][L], way = new Map(); let phase = "go", until = now + 2.2, red = 0; o.phase = () => phase;
     const LOOK = { go: ["GO", 3, LIME], soon: ["STOP SOON", 1, GOLD], stop: ["STOP", 0, [255, 30, 40]] };
     o.tick = dt => { if (now > until && (phase !== "go" || now < o.end - 2.2)) { phase = { go: "soon", soon: "stop", stop: "go" }[phase]; if (phase === "stop") red = now; until = now + { go: 1.3 + Math.random() * 1.3, soon, stop: grace + .6 + Math.random() * .8 }[phase]; const [text, color, c] = LOOK[phase]; sound({ go: "go", soon: "beep", stop: "bad" }[phase]); lights(c, 2); chips(undefined, [{ text, color }]); }
         for (const p of players_in()) { const v = speed(p); if (phase !== "stop") way.set(p.slot, (way.get(p.slot) ?? 0) + v * dt); else if (now > red + grace && ((p.jumpedAt ?? 0) > red + grace || grounded(p) && v > 60 && now > (p.since ?? now) + .5)) fail(o, p, "you moved on red"); } };      // who is in the air when it turns red may land first

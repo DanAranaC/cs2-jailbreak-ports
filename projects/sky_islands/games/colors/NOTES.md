@@ -1,7 +1,7 @@
 # Colors (addon `jail_sky_games`, map `colors`, both PCs)
 
 First game of our own map, in its own test map. Made around its own middle, fits the box of 1600 x 1600. Only plain blocks, no looks yet.
-**State 2026-12-26:** version 2 was played by João. His second report (below, "Made easier") is done in script and screens, no map build. **Not played yet.** Simulator 104 ok.
+**State 2026-12-26:** version 2 was played by João. His second report (below, "Made easier") is done in script and screens, no map build. João played it: "all good", only extreme a bit harder. Done, the new extreme is not played yet. Simulator 104 ok.
 
 Load: `map_workshop jail_sky_games colors`
 
@@ -48,9 +48,9 @@ Before changing PC: commit and push here, then pull there.
 
 ## Made easier (João, 2026-12-26)
 The simulator now plays these like a person: 0.45 s to react, runs 240, slides when he stops. Part `feel`.
-- **Red light:** yellow warning before red (1 to 0.6 s), then 1.3 to 0.95 s to stop (was 0.7 to 0.42, stopping alone takes about 0.35). Who is in the air may land first.
-- **Lava, new:** dark stone with white islands, 3 to 2 s to go there, then 1.5 s of lava, 3 or 4 times. Everybody gets an island at most 260 away (`LAVA.reach`, 220 on extreme). Lava burns again every 0.55 s, so staying in it kills. Before, one burn ended the order when nobody else was left, and a jump reset the burn.
-- **Moving circle:** starts in the middle, waits 2.5 s, at most 70 to 145 fast (was up to 320, players run 250), bigger, more patience, "BACK TO THE CIRCLE".
+- **Red light:** yellow warning before red (1 to 0.5 s), then 1.3 to 0.86 s to stop (was 0.7 to 0.42, stopping alone takes about 0.35). Who is in the air may land first.
+- **Lava, new:** dark stone with white islands, 3 to 1.7 s to go there, then 1.5 s of lava, 3 or 4 times. Everybody gets an island at most 260 away (`LAVA.reach`, 200 on extreme). Lava burns again every 0.55 s, so staying in it kills. Before, one burn ended the order when nobody else was left, and a jump reset the burn.
+- **Moving circle:** starts in the middle, waits 2.5 s, at most 70 to 170 fast (was up to 320, players run 250), bigger, more patience, "BACK TO THE CIRCLE".
 - **Dark floor:** dim instead of black, 1.5 s bright at the start, then 1.3 s dim and 0.9 s bright, bigger light around players.
 
 ## Solved
