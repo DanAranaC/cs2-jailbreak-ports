@@ -26,7 +26,7 @@ CS2 port: João Victor
 ## Upload
 1. `buildcubemaps` was run on the final map and it looks right.
 2. Asset Browser > Tools > **Counter-Strike 2 Workshop Manager** > **New Submission**, addon `jail_undertale`.
-3. Title and text from above, a 16:9 picture, game mode **Custom**, visibility **Hidden**.
-4. Subscribe, play that copy, then make it **Public**.
+3. Title and text from above, a 16:9 picture, game mode **Custom**, visibility **Friends-only** (João's choice, 2026-12-26).
+4. Subscribe and play that copy once before telling friends.
 
 thorgot allowed the port (João, 2026-12-26). The music and the Undertale characters belong to other people, so thorgot can not allow those: a takedown is possible.
