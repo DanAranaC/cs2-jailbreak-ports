@@ -78,7 +78,7 @@ fill = c => { if (inGame(c) && quiz.kind === "onecolor") return c.artist && pop(
 const snapshot = c => ({ paper: c.paper, strokes: c.strokes.map(s => s.map(l => ({ a: l.a, b: l.b, color: l.color, rubber: l.rubber, r: l.r }))).filter(s => s.length) });
 function setPaper(c, color) { c.paper = color; c.sheet?.FireInput({ input: "Skin", value: color }); }
 function step(c, n) { const j = c.job; j.due += n; while (j.due >= 1 && j.i < j.list.length) { j.due--; const [l, first] = j.list[j.i++]; if (first) c.strokes.push([]); const q = { ...l, via: [], parts: [], order: c.order++, last: now }; c.strokes.at(-1).push(q); oldLine(c, q); } if (j.i >= j.list.length) c.job = undefined; }
-function film(c, art, seconds = 6) { wipe(c); setPaper(c, art.paper); paper(c); const todo = art.strokes.flatMap(s => s.map((l, i) => [l, !i])); if (todo.length) c.job = { list: todo, i: 0, due: 0, rate: Math.max(.2, todo.length / (seconds * 64)) }; }
+function film(c, art) { wipe(c); setPaper(c, art.paper); paper(c); const todo = art.strokes.flatMap(s => s.map((l, i) => [l, !i])); if (todo.length) c.job = { list: todo, i: 0, due: 0, rate: todo.length / (Math.min(8, Math.max(3, todo.length * .12)) * 64) }; }      // 3 to 8 seconds
 function copyTo(from, to) {      // the whole copy is one stroke. An empty paper also takes the color of the paper
     const art = snapshot(from), dx = to.x[0] - from.x[0], s = []; s.before = to.paper; if (!to.strokes.length) setPaper(to, art.paper); s.after = to.paper; paper(to); to.pen = undefined; to.strokes.push(s);
     c40(to, art.strokes.flat().map(l => [{ ...l, a: [l.a[0] + dx, l.a[1]], b: [l.b[0] + dx, l.b[1]] }, false]));
@@ -143,7 +143,7 @@ pickWord = j => {
     if (quiz.kind === "onecolor") { quiz.ink = LEFT.color = any(INKS); onWall(LEFT); }
 };
 runQuiz = () => {
-    if (!quiz.on) return; if (quiz.kind === "contest") return runContest(); if (quiz.kind === "copy") return runCopy(); const p = quiz.artist;
+    if (!quiz.on) return; if (quiz.kind === "contest") return runContest(); if (quiz.kind === "copy") return runCopy(); if (quiz.sides) teamGlow(); const p = quiz.artist;
     if (quiz.state !== "show" && (!people.has(p.slot) || !p.alive || !within(p, PAINT_ROOM))) { if (quiz.state === "draw") return endTurn("The painter left."); return nextTurn(); }
     if (quiz.state === "choose" && now >= quiz.end) return pickWord(Math.floor(Math.random() * 3)); if (quiz.state === "show") { if (now >= quiz.end && !winner()) nextTurn(); return; }
     if (quiz.state !== "draw") return; if (now >= quiz.end) return endTurn("Nobody guessed it."); if (quiz.kind === "vanish") vanish(LEFT); const most = P.opt.helps;
@@ -167,9 +167,10 @@ guess = (p, line) => {
 };
 function makeTeams(list) {
     let by = P.opt.teams; if (by === "jail" && new Set(list.map(q => q.team)).size < 2) { by = "half"; say("Draw and guess: only one side is here, so two halves play"); }
-    Object.assign(quiz, { by, sides: new Map(), total: [0, 0], side: 1, lasts: [-1, -1] }); for (const q of list) join(q); for (const s of [0, 1]) say(`Team ${TEAM[s]}: ${list.filter(q => quiz.sides.get(q.slot) === s).map(playerName).join(", ") || "nobody"}`);
+    Object.assign(quiz, { by, sides: new Map(), total: [0, 0], side: 1, lasts: [-1, -1], lit: new Set() }); for (const q of list) join(q); for (const s of [0, 1]) say(`Team ${TEAM[s]}: ${list.filter(q => quiz.sides.get(q.slot) === s).map(playerName).join(", ") || "nobody"}`);
 }
-function join(q) { const n = s => [...quiz.sides].filter(([slot, t]) => t === s && people.has(slot)).length, s = quiz.by === "jail" ? (q.team === 3 ? 0 : 1) : n(0) <= n(1) ? 0 : 1; quiz.sides.set(q.slot, s); if (!quiz.points.has(q.slot)) quiz.points.set(q.slot, 0); K.glow(q, TEAM_GLOW[s]); pop(q, `You are in team ${TEAM[s]}`); }
+function join(q) { const n = s => [...quiz.sides].filter(([slot, t]) => t === s && people.has(slot)).length, s = quiz.by === "jail" ? (q.team === 3 ? 0 : 1) : n(0) <= n(1) ? 0 : 1; quiz.sides.set(q.slot, s); if (!quiz.points.has(q.slot)) quiz.points.set(q.slot, 0); pop(q, `You are in team ${TEAM[s]}`); }
+function teamGlow() { for (const [slot, s] of quiz.sides) { const q = people.get(slot), on = !gone(q); if (!q || on === quiz.lit.has(slot)) continue; if (on) quiz.lit.add(slot); else quiz.lit.delete(slot); K.glow(q, on ? TEAM_GLOW[s] : undefined); } }      // only in the room: a glow is seen through walls
 function vanish(c) { for (const s of c.strokes) for (const l of [...s]) if (l !== c.pen && now - l.last > 6) { removeStroke(c, [l]); s.splice(s.indexOf(l), 1); } c.strokes = c.strokes.filter(s => s.length); }
 
 // ---------------------------------------------------------------- contest: two painters at a time, the same word for all, then stars
@@ -182,7 +183,8 @@ function contestPair() {
 function runContest() {
     const list = players(); if (!enough(list)) return stopQuiz("not enough players in the room");
     if (quiz.state === "draw") { quiz.seats.forEach((q, i) => { if (q && gone(q)) { quiz.seats[i] = undefined; if (canvas[i].artist === q) release(canvas[i]); } }); const left = quiz.seats.filter(Boolean); if (!left.length) return contestPair(); if (now >= quiz.end || left.every(q => quiz.ready.has(q.slot))) startVote(list); }
-    else if (quiz.state === "vote") { for (const s of [...quiz.wait]) if (gone(people.get(s))) quiz.wait.delete(s); if (now >= quiz.end || !quiz.wait.size) endVote(); } else if (now >= quiz.end) contestPair();
+    else if (quiz.state === "vote") { for (const s of [...quiz.wait]) if (gone(people.get(s)) || !people.get(s).kit?.ask) quiz.wait.delete(s);     // closed the question: no vote
+        if (now >= quiz.end || !quiz.wait.size) endVote(); } else if (now >= quiz.end) contestPair();
 }
 function startVote(list) { for (const c of canvas) release(c); Object.assign(quiz, { state: "vote", end: now + 20, votes: [[], []], wait: new Set(list.map(q => q.slot)), lone: list.length === 1 }); for (const q of list) { if (q.menu) openMenu(q); stars(q, 0, quiz.votes); } }
 function stars(q, i, votes) {
@@ -251,9 +253,9 @@ const M = K.game({
         ["Easy tunes (white keys)", "Twinkle, twinkle:", "5 5 9 9 10 10 9   8 8 7 7 6 6 5", "Mary had a little lamb:", "7 6 5 6 7 7 7   6 6 6   7 9 9", "Ode to Joy:", "7 7 8 9 9 8 7 6 5 5 6 7 7 6 6"],
         ["Modes", "Learn: a green mark shows the next key.", "Repeat after me: listen, then play the same notes.", "Falling notes: press the key when the note is on the line.", "Duel: repeat all notes, then add one of your own.", "Alone in a duel? The piano plays against you."]],
     modes: [{ id: "normal", name: "Original", about: "Just a piano." }, { id: "lights", name: "Lights", about: "Every note makes a light." }, { id: "learn", name: "Learn a tune", about: "A mark shows the next key." }, { id: "repeat", name: "Repeat after me", about: "One more note in every round." }, { id: "fall", name: "Falling notes", about: "Press the key when the note is on the line." }, { id: "duel", name: "Duel", about: "Two players copy each other." }],
-    options: [{ id: "tune", name: "Tune", values: TUNES.map(t => [t.id, t.name]) }, { id: "speed", name: "Speed", values: ["slow", "normal", "fast"] }, { id: "aim", name: "Falling notes", values: [["near", "the next key counts too"], ["exact", "only the right key"]] }],
+    options: [{ id: "tune", name: "Tune", values: TUNES.map(t => [t.id, t.name]) }, { id: "speed", name: "Speed", values: ["slow", "normal", "fast"], start: 1 }, { id: "aim", name: "Falling notes", values: [["near", "the next key counts too"], ["exact", "only the right key"]] }],
     actions: [{ id: "start", name: "Start", any: true, run: p => startSong(p) }, { id: "stop", name: "Stop", any: true, run: p => { if (!song) return pop(p, "Nothing is running"); if (song.p !== p && song.q !== p && !isGuard(p)) return pop(p, `${playerName(song.p)} is playing`); endSong(); } },
-        { id: "tune", name: "Choose a tune", any: true, run: p => K.ask(p, "TUNES", TUNES.map(t => t.name), (q, i) => { if (busyFor(q)) return; K.setOption(M, "tune", TUNES[i].id, q); }) }, { id: "demo", name: "Play it for me", any: true, run: p => { if (!busyFor(p)) song = { kind: "demo", p, tune: tune(), i: 0, start: now + .5, beat: beat() }; } }],
+        { id: "tune", name: "Choose a tune", any: true, run: p => K.ask(p, "TUNES", TUNES.map(t => t.name), (q, i) => { if (busyFor(q)) return; K.setOption(M, "tune", TUNES[i].id, q); }) }, { id: "demo", name: "Play it for me", any: true, run: p => { if (!busyFor(p)) song = { kind: "demo", p, away: new Map(), tune: tune(), i: 0, start: now + .5, beat: beat() }; } }],
     tour: [{ at: [2700, -1036, 84], look: [2790, -1036, 40], text: "A real piano with 25 keys. Look at a key and press E", time: 4 }, { at: [2752, -1012, 66], look: [2782, -1012, 36], text: "White key 1 is here on the left, 15 is on the right", time: 4 }, { at: [2730, -1036, 78], look: [2790, -1036, 62], text: "Falling notes come down here. Press the key when they are on the line", time: 5 }],
     status: p => songStatus(p), recordLines: () => [K.topLine(M, "learn " + M.opt.tune, `${tune().name}, learned in`), K.topLine(M, "fall " + M.opt.tune, `${tune().name}, falling notes`, String), K.topLine(M, "repeat", "Repeat after me", n => `${n} notes`), K.topLine(M, "duel", "Longest duel won", n => `${n} notes`)],
     onMode: () => endSong(), onReset: () => { song = undefined; floats = []; lit = new Map(); },
@@ -263,7 +265,7 @@ function light(n, color, time = .35) { lit.get(n)?.mark.remove(); const k = KEYS
 function rise(n, color) { if (floats.length > 24) floats.shift().mark.remove(); const k = KEYS[n], mark = K.disc(M, [2789, k.y, 42], k.black ? 1.1 : 1.7, color, [-1, 0, 0]); if (mark) floats.push({ mark, end: now + 1.6 }); }
 function endSong() { K.stopCountdown(M); song = undefined; floats = []; lit = new Map(); K.clean(M); }
 function startSong(p) {
-    if (busyFor(p)) return; const kind = M.mode; if (kind === "normal" || kind === "lights") return pop(p, "This mode has no game. Just play, or ask for another mode"); if (!K.inside(p, M)) return pop(p, "Go to the piano first"); const s = song = { kind, p, tune: tune(), i: 0, wrong: 0, away: 0 };
+    if (busyFor(p)) return; const kind = M.mode; if (kind === "normal" || kind === "lights") return pop(p, "This mode has no game. Just play, or ask for another mode"); if (!K.inside(p, M)) return pop(p, "Go to the piano first"); const s = song = { kind, p, tune: tune(), i: 0, wrong: 0, away: new Map() };
     if (kind === "learn") return nextKey(s); if (kind === "repeat") return Object.assign(s, { seq: [any(POOL)], phase: "show", next: now + 1 });
     if (kind === "duel") { Object.assign(s, { seq: [], phase: "wait", end: now + 10 }); return say(`${playerName(p)} wants a piano duel. Press a piano key to join!`); }
     Object.assign(s, { phase: "ready", score: 0, combo: 0, best: 0, hits: 0, judged: 0, beat: beat(), notes: s.tune.notes.map(q => ({ n: q.n, beat: q.at })), line: K.line(M, [2790, -1007, LINE], [2790, -1069, LINE], .25, C.white, [-1, 0, 0]) });
@@ -276,7 +278,7 @@ function heard(p, n) {
     if (s.kind === "duel" ? s.phase !== "play" || p !== s.turn : p !== s.p) return;       // everybody can press keys, only the player counts
     if (s.kind === "learn") {
         s.first ??= now; if (n !== s.tune.notes[s.i].n) { s.wrong++; return light(n, C.red); } s.i++; light(n, C.white, .2); if (s.i < s.tune.notes.length) return nextKey(s);
-        const time = now - s.first, wrong = s.wrong, t = s.tune; endSong(); if (wrong <= 3) K.record(M, "learn " + t.id, p, time); return K.win(p, M, wrong ? 1 : 2, `played ${t.name} with ${wrong} wrong notes`);
+        const time = now - s.first, wrong = s.wrong, t = s.tune; endSong(); if (wrong <= 3) K.record(M, "learn " + t.id, p, time); return K.win(p, M, wrong ? 1 : 2, `played ${t.name} with ${wrong || "no"} wrong note${wrong === 1 ? "" : "s"}`);
     }
     if (s.kind === "repeat") { if (s.phase !== "answer") return; if (n !== s.seq[s.i]) return repeatOver(s, n); light(n, C.green, .25); s.end = now + 6; if (++s.i < s.seq.length) return; if (s.seq.length >= 20) return repeatOver(s); s.seq.push(any(POOL)); return Object.assign(s, { phase: "show", i: 0, next: now + 1 }); }
     if (s.kind === "duel") return duelNote(s, n); if (s.phase === "play") hit(s, n);
@@ -285,8 +287,8 @@ function repeatOver(s, wrong) { const n = wrong === undefined && s.i >= s.seq.le
 // falling notes: a small Guitar Hero
 const OK_TIME = .35;
 function hit(s, n) {
-    const q = s.notes.find(q => !q.done && Math.abs(q.t - now) <= OK_TIME && (q.n === n || M.opt.aim === "near" && Math.abs(KEYS[q.n].y - KEYS[n].y) < 4.1)); if (!q) { s.combo = 0; return light(n, C.gray); }
-    const good = Math.abs(q.t - now) <= .14; judge(s, q, good ? "PERFECT" : "GOOD", (good ? 100 : 60) + Math.min(10, s.combo) * 5); light(q.n, good ? C.yellow : C.green, .3); s.hits++; s.combo++; s.best = Math.max(s.best, s.combo);
+    const open = s.notes.filter(q => !q.done && Math.abs(q.t - now) <= OK_TIME), q = open.find(q => q.n === n) ?? (M.opt.aim === "near" ? open.find(q => Math.abs(KEYS[q.n].y - KEYS[n].y) < 4.1) : undefined); if (!q) { s.combo = 0; return light(n, C.gray); }
+    const good = q.n === n && Math.abs(q.t - now) <= .14; judge(s, q, good ? "PERFECT" : "GOOD", (good ? 100 : 60) + Math.min(10, s.combo) * 5); light(q.n, good ? C.yellow : C.green, .3); s.hits++; s.combo++; s.best = Math.max(s.best, s.combo);
 }
 function judge(s, q, word, points) { q.done = true; q.mark?.remove(); s.score += points; s.judged++; s.word = word; }
 function fallOver(s) {
@@ -296,11 +298,11 @@ function fallOver(s) {
 // duel: repeat all notes, then add one. s.q stays empty when the piano itself is the other player
 function duelGo(s) { Object.assign(s, { phase: "play", seq: [], i: 0, turn: s.p, end: now + 10 }); K.banner([s.p, s.q].filter(Boolean), "DUEL", `${playerName(s.p)} plays the first note`, 2); }
 function duelNote(s, n) { if (s.i < s.seq.length) { if (n !== s.seq[s.i]) { light(n, C.red, .8); return duelOver(s, s.turn, "wrong note"); } light(n, C.green, .25); s.i++; s.end = now + 6; return; } s.seq.push(n); light(n, C.yellow, .6); const other = s.turn === s.p ? s.q : s.p; Object.assign(s, { i: 0, turn: other, end: now + 6 + (other ? 2 : 0), next: now + 1.2 }); if (other) K.sound("beep", other); }
-function duelOver(s, loser, why) { const win = loser === s.p ? s.q : s.p, n = s.seq.length; endSong(); if (!win) { K.banner(loser, "THE PIANO WINS", `${why}, ${n} notes`, 3, "Bad"); return K.sound("lose", loser); } if (loser) K.banner(loser, "YOU LOSE", why, 3, "Bad"); if (n) K.record(M, "duel", win, n, false); if (n > 2 || loser) K.win(win, M, n >= 6 ? 2 : 1, `wins the piano duel, ${n} notes`); }
+function duelOver(s, loser, why) { const win = loser === s.p ? s.q : s.p, n = s.seq.length; endSong(); if (!win) { K.banner(loser, "THE PIANO WINS", `${why}, ${n} notes`, 3, "Bad"); return K.sound("lose", loser); } if (loser) K.banner(loser, "YOU LOSE", why, 3, "Bad"); if (n > 2) K.record(M, "duel", win, n, false); if (n > 2) K.win(win, M, n >= 6 ? 2 : 1, `wins the piano duel, ${n} notes`); else K.banner(win, "YOU WIN", `${n} notes. From 3 notes it counts`, 3, "Good"); }
 const awayFrom = p => !people.has(p.slot) || !p.alive || !K.inside(p, M);
 function runSong() {
     for (const [n, l] of lit) if (now >= l.end) { l.mark.remove(); lit.delete(n); } floats = floats.filter(f => { if (now < f.end) { f.mark.move([0, 0, 22 * tickTime]); return true; } f.mark.remove(); return false; });
-    const s = song; if (!s) return; for (const p of [s.p, s.q]) { if (!p) continue; if (!awayFrom(p)) { if (s.awayOf === p) s.awayOf = undefined; continue; } if (s.awayOf !== p) { s.awayOf = p; s.awayAt = now; } if (p.alive && people.has(p.slot) && now < s.awayAt + 3) continue; if (s.kind === "duel" && s.q) return duelOver(s, p, "left the piano"); return endSong(); }      // three seconds to come back
+    const s = song; if (!s) return; for (const p of [s.p, s.q]) { if (!p) continue; if (!awayFrom(p)) { s.away.delete(p); continue; } if (!s.away.has(p)) s.away.set(p, now); if (p.alive && people.has(p.slot) && now < s.away.get(p) + 3) continue; if (s.kind === "duel" && s.q && !awayFrom(p === s.p ? s.q : s.p)) return duelOver(s, p, "left the piano"); return endSong(); }      // three seconds to come back
     if (s.kind === "demo") { const q = s.tune.notes[s.i]; if (!q) return endSong(); if (now >= s.start + q.at * s.beat) { s.i++; ring(q.n); light(q.n, hueOf(q.n), .35); rise(q.n, hueOf(q.n)); } return; }
     if (s.kind === "repeat") {
         if (s.phase === "answer") { if (now > s.end) repeatOver(s); return; } if (now < s.next) return; if (s.i >= s.seq.length) return Object.assign(s, { phase: "answer", i: 0, end: now + 6 });

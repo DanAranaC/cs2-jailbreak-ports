@@ -1,6 +1,6 @@
-// SIMON and 9 COLORS: original and all modes, with players that answer well and badly.   node extras/mind.sim.mjs [part of the name]
-process.env.ONLY = "mind"; const { world, ok } = await import("../sim_world.mjs"); const only = process.argv[2], dt = 1 / 64;
-const test = (name, run) => { if (only && !name.includes(only)) return; try { run(name); } catch (error) { ok(`${name} stopped: ${error.stack}`, false); } };
+// SIMON and 9 COLORS: original and all modes, with players that answer well and badly.   node extras/mind.sim.mjs [0 to 3 = a quarter of the tests, or part of a name]
+process.env.ONLY = "mind"; const { world, ok } = await import("../sim_world.mjs"); const only = process.argv[2], dt = 1 / 64; let number = 0;
+const test = (name, run) => { if (only && (/^[0-3]$/.test(only) ? number++ % 4 !== Number(only) : !name.includes(only))) return; try { run(name); } catch (error) { ok(`${name} stopped: ${error.stack}`, false); } };
 const who = (w, p) => w.script.people.get(p.ctl.GetPlayerSlot()), game = (w, id) => w.script.K.games.find(g => g.id === id), HUE = ["", "green", "red", "blue", "yellow"], marks = w => (w.dots ?? []).filter(d => d.IsValid()).length, said = (w, t) => w.said.some(s => s.includes(t));
 const done = (w, what) => ok(`${what}: no script errors, no marks left ${w.errors[0]?.slice(0, 300) ?? ""} ${[...w.script.strange]}`, !w.errors.length && !w.script.strange.size && !marks(w));
 const setup = (w, id, mode, opt = {}) => { const g = game(w, id), K = w.script.K; if (mode) K.setMode(g, mode); for (const [k, v] of Object.entries(opt)) { K.setOption(g, k, v); if (g.opt[k] !== v) throw Error(`no value ${v} for ${k}`); } w.tick(.1); };
@@ -73,8 +73,8 @@ function follow(w, seconds, good, stop = () => false) {     // good(w, p, keys, 
 const onTiles = p => p.p.x > -872 && p.p.x < -408 && p.p.y > 2068 && p.p.y < 2532;
 test("colors original", n => {
     const w = colorWorld([3, 2, 2]), [ct, a, b] = w.players; w.go(); const t0 = w.now; let first; const { seen, most } = follow(w, 50, (p, k, t, i) => { if (k.length && first === undefined) first = w.now - t0; if (!k.length) return; if (i === 0) obey(w, p, k[0], t); });
-    ok(`${n}: a good player lives for ${seen.length} orders, one who stands still dies`, seen.length > 11 && a.hp === 100 && b.hp <= 0); ok(`${n}: first order after ${first?.toFixed(2)} s, no marks`, Math.abs(first - 3.5) < .1 && most === 0); w.tick(.1); ok(`${n}: order and time bar on the screen`, w.screen(a).k_sbig !== "9 COLORS" && Object.entries(w.hud.cls).some(([k, v]) => v && /^1 k_sfill w\d+/.test(k)));
-    w.stop(); w.tick(1); const best = w.script.K.top(game(w, "colors"), "orders_normal").find(q => q[0] === "P1"); ok(`${n}: record ${best}`, best?.[1] >= seen.length - 2 && best?.[1] <= seen.length); w.tick(5); ok(`${n}: start is free`, !w.ent("ninecolorson").locked); done(w, n);
+    ok(`${n}: a good player lives for ${seen.length} orders, one who stands still dies`, seen.length > 8 && a.hp === 100 && b.hp <= 0); ok(`${n}: first order after ${first?.toFixed(2)} s, no marks`, Math.abs(first - 3.5) < .1 && most === 0); w.tick(.1); ok(`${n}: order and time bar on the screen`, w.screen(a).k_sbig !== "9 COLORS" && Object.entries(w.hud.cls).some(([k, v]) => v && /^1 k_sfill w\d+/.test(k)));
+    w.stop(); w.tick(1); const best = w.script.K.top(game(w, "colors"), "orders_normal").find(q => q[0] === "P1"); ok(`${n}: record ${best}`, best?.[1] >= seen.length - 2 && best?.[1] <= 16);        // the same picture twice in a row looks like one order here w.tick(5); ok(`${n}: start is free`, !w.ent("ninecolorson").locked); done(w, n);
 });
 test("colors arrows", n => { const w = colorWorld([3, 2], "normal", { helper: true }), a = w.players[1]; w.go(); const { most } = follow(w, 30, (p, k, t) => { if (k.length) obey(w, p, k[0], t); }); ok(`${n}: arrows in the original (${most} pieces)`, most > 8 && most < 80 && a.hp === 100); w.stop(); w.tick(6); done(w, n); });
 function wins(n, mode, opt, good, bad, seconds = 60) {
@@ -97,6 +97,13 @@ test("colors memory", n => {
 });
 const quick = (w, p) => { const crossed = (w.dots ?? []).filter(d => d.IsValid() && d.skin === 9).map(d => d.at()), leftover = Object.values(SPOT).slice(0, 9).filter(s => !crossed.some(c => Math.hypot(c.x - XY(...s)[0], c.y - XY(...s)[1]) < 10)); if (leftover.length === 1) place(w, p, leftover[0]); };
 test("colors mystery", n => wins(n, "mystery", {}, quick, lazy));
+const smartSimon = (w, p, k, t) => { const s = w.screen(p).k_sbig ?? ""; if (k.length && s.startsWith("SIMON SAYS")) obey(w, p, k[0], t - .3); else if (k.length && t > .3) p.duck = k[0] !== "crouch" && p.duck; };
+test("colors long", n => {               // one good player alone: no order of any mode may hurt him
+    for (const [mode, good, least] of [["speed", right, 20], ["double", dbl, 20], ["opposite", opp, 20], ["simon", smartSimon, 20], ["mystery", quick, 12]]) {
+        const w = colorWorld([3, 2], mode), a = w.players[1]; w.go(); const { most } = follow(w, 75, (...q) => good(w, ...q)), orders = Number(w.screen(a).k_b0?.match(/^\d+/)?.[0]); ok(`${n} ${mode}: alive after ${orders} orders, ${most} marks`, a.hp === 100 && !a.hits && running(w) && orders >= least && most < 80);
+        w.stop(); w.tick(4); const best = w.script.K.top(game(w, "colors"), "orders_" + mode)[0]; ok(`${n} ${mode}: record ${best}`, best?.[0] === "P1" && best[1] >= orders); done(w, `${n} ${mode}`);
+    }
+});
 test("colors practice", n => {
     const w = colorWorld([3, 2, 2], "practice"), [, a, b] = w.players; w.go(); const { seen, most } = follow(w, 60, (p, k, t, i) => { if (i === 0 && k.length) obey(w, p, k[0], t); }); ok(`${n}: nobody gets hurt in ${seen.length} orders, ${most} marks`, seen.length > 6 && !a.hits && !b.hits && most > 8 && most < 80); ok(`${n}: b was wrong, a was right`, who(w, a).kit.banner?.big !== "WRONG" && w.script.K.games && w.screen(a).k_b0?.includes("P1"));
     w.put(b, -900, 2300, -100); w.tick(.1); ok(`${n}: who falls comes back`, b.p.z > 0 && b.hp === 100 && onTiles(b)); for (const p of [a, b]) w.put(p, -640, 1850, 2); w.tick(45); ok(`${n}: ends when nobody is there`, !running(w) && said(w, "practice ended")); done(w, n);

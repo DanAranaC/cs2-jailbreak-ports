@@ -8,7 +8,8 @@ const layers = new Map(), kitGlow = K.glow, ORDER = ["game", "call", "team", "sh
 const layerOf = p => { let l = layers.get(p.slot); if (l?.p !== p) layers.set(p.slot, l = { p }); return l; };
 function setGlow(p, layer, rgb) { const l = layerOf(p); l[layer] = rgb; const best = ORDER.map(o => l[o]).find(Boolean); if (rgb || best !== l.now) { l.now = best; kitGlow(p, best); } }
 K.glow = (p, rgb) => { const l = layerOf(p); l.game = rgb || undefined; l.now = ORDER.map(o => l[o]).find(Boolean); kitGlow(p, l.now); };        // every game uses K.glow. When it takes its color away, the team or the shop color comes back
-on("spawn", p => { const l = layerOf(p); l.game = l.call = undefined; if (l.team || l.shop) setGlow(p, "shop", l.shop); });
+on("spawn", p => { const l = layerOf(p); l.game = l.call = undefined; l.now = ORDER.map(o => l[o]).find(Boolean); kitGlow(p, l.now); });
+on("death", p => { layerOf(p).now = undefined; kitGlow(p); });       // no light on a dead body
 const clearGlows = () => { for (const p of everybody()) kitGlow(p); layers.clear(); };
 
 // ================================================================ DISCO
@@ -92,7 +93,7 @@ const DANCES = {
     freeze: {
         begin() { music(); startWalk(); phase("dance", (4 + Math.random() * 5) * disco.opt.speed); K.banner(disco, "DANCE!", "Keep moving", 1.5, "Good"); },
         tick() {
-            if (D.phase === "dance") { countWalk(); if (now < D.until) return; silence(); K.banner(disco, "FREEZE!", "Do not move", 2.5, "White"); K.sound("go", MID); for (const p of lazy()) fail(p, "did not dance"); return phase("stop", Math.max(.6, .8 * disco.opt.speed)); }      // time to come to a stop
+            if (D.phase === "dance") { countWalk(); if (now < D.until) return; silence(); K.banner(disco, "FREEZE!", "Do not move", 2.5, "White"); K.sound("go", MID); for (const p of lazy()) fail(p, "did not dance"); return phase("stop", Math.max(.9, disco.opt.speed)); }      // time to come to a stop. A jump lasts .75 seconds
             if (D.phase === "stop") { if (now < D.until) return; D.spots = new Map([...D.in].map(p => [p, p.at])); return phase("check", Math.min(5, 2 + D.round * .2)); }
             for (const p of D.in) if (len(sub(p.at, D.spots.get(p) ?? p.at)) > 7) fail(p, "you moved"); if (now >= D.until) { judge(D.bad); if (D.in.size > (D.alone ? 0 : 1) && nextRound()) this.begin(); }
         },
@@ -236,8 +237,8 @@ function runShop() {
         if (w.ring && now > w.ring) { w.ring = undefined; w.ringMark?.remove(); w.ringMark = undefined; } if (w.ring) { if (!on) { w.ringMark?.remove(); w.ringMark = undefined; } else { used += 6; if (!w.ringMark || w.ringMark.gone) { if (kitRoom(6)) w.ringMark = kitMark(shop, RAINBOW.slice(0, 6).map((c, i) => kitPart(0, ringAt(w.p, i), UP, [0, 1, 0], 5, K.color[c]))); } else w.ringMark.parts.forEach((q, i) => { if (q.e.IsValid()) q.e.Move({ position: xyz(ringAt(w.p, i)) }); }); } }
     }
     if (show) { const part = (now - show.start) / 1.6; if (part >= 1) { show.mark?.remove(); show = undefined; } else show.mark?.parts.forEach((q, i) => { const a = i * Math.PI / 4, r = 20 + 90 * part; if (q.e.IsValid()) q.e.Move({ position: xyz(add(show.at, [r * Math.cos(a), r * Math.sin(a), 20 + 150 * part - 130 * part * part])) }); }); used += 8; }
-    if (now < (dots.next ?? 0)) return; const walkers = list.filter(w => w.trail && w.p.alive && !quiet(w.p)), room = Math.min(MOST_SPOTS, 78 - used), each = Math.min(SPOTS_EACH, Math.floor(room / Math.max(1, walkers.length)));      // many trails: shorter ones
-    for (const w of walkers) { if (!w.p.pawn.GetGroundEntity()) continue; if (w.last && flat(w.last, w.p.at) < 34 && Math.abs(w.last[2] - w.p.at[2]) < 40) continue; w.last = w.p.at; const mine = dots.filter(d => d.w === w); if (mine.length >= each) { mine[0].born = -99; if (!each) continue; } if (dots.filter(d => d.born > 0).length >= room) continue; w.step = (w.step ?? 0) + 1; const mark = K.disc(shop, add(w.p.at, [0, 0, .7]), 5, K.color[w.trail === "Rainbow" ? RAINBOW[w.step % 7] : w.trail]); if (mark) dots.push({ w, mark, born: now }); }
+    if (now < (dots.next ?? 0)) return; const walkers = list.filter(w => w.trail && w.p.alive && !quiet(w.p)), room = Math.min(MOST_SPOTS, 78 - used), each = Math.max(1, Math.min(SPOTS_EACH, Math.floor(room / Math.max(1, walkers.length))));      // many trails: shorter ones
+    for (const w of walkers) { if (!w.p.pawn.GetGroundEntity()) continue; if (w.last && flat(w.last, w.p.at) < 34 && Math.abs(w.last[2] - w.p.at[2]) < 40) continue; w.last = w.p.at; const mine = dots.filter(d => d.w === w); if (mine.length >= each) mine[0].born = -99; if (dots.filter(d => d.born > 0).length >= room) continue; w.step = (w.step ?? 0) + 1; const mark = K.disc(shop, add(w.p.at, [0, 0, .7]), 5, K.color[w.trail === "Rainbow" ? RAINBOW[w.step % 7] : w.trail]); if (mark) dots.push({ w, mark, born: now }); }
     dots = dots.filter(d => { const age = (now - d.born) / 2.5; if (age >= 1 || d.mark.gone) { d.mark.remove(); return false; } const e = d.mark.parts[0]?.e; if (e?.IsValid()) e.SetModelScale(5 * (1 - age * .9)); return true; }); dots.next = now + .1;       // they shrink away
 }
 on("tick", () => safely("shop", runShop));
@@ -278,7 +279,8 @@ const placeOf = g => {          // easy words for the way: seen from the cells, 
     const b = g.areas[0], x = (b[0] + b[3]) / 2 + 2057, y = (b[1] + b[4]) / 2 - 563, way = ["east", "north east", "north", "north west", "west", "south west", "south", "south east"][Math.round(Math.atan2(y, x) / (Math.PI / 4) + 8) % 8]; return `${b[2] > 150 ? "upper floor, " : ""}${Math.max(10, Math.round(Math.hypot(x, y) / 500) * 10)} steps ${way} of the cells`;
 };
 function wheel() {
-    const list = K.games.filter(g => g.areas.length && !g.hidden && g !== armory); if (!list.length || spin.on) return; const other = list.filter(g => g !== M.wheel && g !== spin.last), end = pick(other.length ? other : list), my = spin = { on: true, last: end };
+    const list = K.games.filter(g => g.areas.length && !g.hidden && g !== armory && !/^cell/.test(g.id));      // no guns, and nobody goes back to a cell
+    if (!list.length || spin.on) return; const other = list.filter(g => g !== M.wheel && g !== spin.last), end = pick(other.length ? other : list), my = spin = { on: true, last: end };
     const steps = [0, .15, .3, .45, .65, .85, 1.1, 1.4, 1.8]; for (const s of steps) later(s, () => { if (spin !== my) return; K.banner(undefined, pick(list).title, "The wheel turns ...", 1, "White"); for (const p of everybody().slice(0, 8)) K.sound("tick", p); }, "wheel");
     later(2.4, () => { if (spin !== my) return; spin.on = false; if (M.on) M.wheel = end; say(`The wheel says: ${end.title}! ${placeOf(end)}`); K.banner(undefined, end.title, placeOf(end), 5); for (const p of everybody().slice(0, 8)) K.sound("go", p); }, "wheel");
 }
@@ -316,7 +318,7 @@ function ping(p, point) {
     }
     for (const m of marks.filter(m => m.p === p)) unmark(m); while (marks.length >= MOST_PINGS) unmark(marks[0]);       // one mark for each guard, the oldest goes
     if (warden.mode === "ring") things = [K.ring(warden, start, warden.opt.size, 4, color, UP, 12)]; const cross = [back[1], -back[0], 0], ok = Math.hypot(back[0], back[1]) > .5;
-    if (warden.mode === "arrow") { const [a, b] = wall && ok ? [add(point, back.map(v => v * 100)), add(point, back.map(v => v * 5))] : [add(low, [0, 0, 150]), add(low, [0, 0, 14])]; things = [ok && !wall ? back : wall ? UP : [1, 0, 0], ok ? cross : [0, 1, 0]].map(f => K.arrow(warden, a, b, 4, color, f)); if (!wall) things.push(K.disc(warden, start, 12, color)); }
+    if (warden.mode === "arrow") { const [a, b] = wall && ok ? [add(point, back.map(v => v * Math.max(40, Math.min(100, .6 * flat(eye, point))))), add(point, back.map(v => v * 5))] : [add(low, [0, 0, 150]), add(low, [0, 0, 14])]; things = [ok && !wall ? back : wall ? UP : [1, 0, 0], ok ? cross : [0, 1, 0]].map(f => K.arrow(warden, a, b, 4, color, f)); if (!wall) things.push(K.disc(warden, start, 12, color)); }
     marks.push({ p, things, at: start, end: now + time, ring: warden.mode === "ring" ? warden.opt.size : 0, inside: -1 }); K.sound("beep", start);
 }
 on("ping", ping);
@@ -328,7 +330,7 @@ function runMarks() {
 const RACE = { jump: "JUMP", crouch: "CROUCH", up: "LOOK UP", turn: "TURN AROUND", say: "WRITE IN THE CHAT" };
 function askRace(p) { K.ask(p, "WHO IS ...", ["FIRST: random move", "LAST: random move", "LAST to jump", "LAST to crouch", "LAST to look up", "LAST to turn around", "LAST to write a word", "FIRST to write a word"], (q, i) => { const w = Object.keys(RACE); startRace(q, i === 0 || i === 7, i < 2 ? undefined : i === 7 ? "say" : w[i - 2]); }); }
 function startRace(p, first, what) {
-    if (!guardOnly(p)) return; if (race) return pop(p, "Wait until this one is over"); const list = inmates(); if (!list.length) return pop(p, "No prisoners are alive"); const my = race = { first, what: what ?? pick(["jump", "crouch", "up", "turn"]), all: new Set(list), done: new Map() };
+    if (!guardOnly(p)) return; if (race) return pop(p, "Wait until this one is over"); const list = inmates(); if (!list.length) return pop(p, "No prisoners are alive"); const my = race = { first, what: what ?? pick(["jump", "crouch", "up", "turn"]), all: new Set(list), done: new Map(), early: new Map() };
     say(`GET READY! An order comes soon. The ${first ? "FIRST one wins" : "LAST one loses"}`); K.banner(undefined, "GET READY", first ? "The first one wins" : "The last one loses", 6, "White"); later(2 + Math.random() * 4, () => { if (race === my) orderRace(); }, "race");
 }
 function orderRace() {
@@ -336,11 +338,12 @@ function orderRace() {
     const text = race.word ? `WRITE: ${race.word}` : `${RACE[race.what]}!`; say(`${race.first ? "FIRST" : "LAST"} one: ${text}`); K.banner(undefined, text, race.first ? "First one wins" : "Last one loses", 4); for (const p of [...race.all].slice(0, 12)) K.sound("go", p);
 }
 function raced(p) {
-    if (!race?.start || !race.all.has(p) || race.done.has(p) || !p.alive) return; const t = now - race.start; race.done.set(p, t); K.pop(p, `${t.toFixed(2)} seconds, place ${race.done.size}`); if (race.what !== "say") K.record(warden, "react", p, t);
+    if (!race?.start || !race.all.has(p) || race.done.has(p) || !p.alive) return; const t = now - race.start; if (t < .6 && race.start - (race.early.get(p) ?? -9) < .6) return; race.done.set(p, t);       // no use to jump or crouch all the time while you wait
+    K.pop(p, `${t.toFixed(2)} seconds, place ${race.done.size}`); if (race.what !== "say") K.record(warden, "react", p, t);
 }
-on("jump", p => { if (race?.what === "jump") raced(p); });
+on("jump", p => { if (race && !race.start) race.early.set(p, now); if (race?.what === "jump") raced(p); });
 function runRace() {
-    if (!race) return; for (const p of [...race.all]) if (!online(p) || !p.alive) race.all.delete(p); if (!race.all.size) { race = undefined; return say("The order is over, nobody is left"); } if (!race.start) return;
+    if (!race) return; for (const p of [...race.all]) if (!online(p) || !p.alive) race.all.delete(p); if (!race.all.size) { race = undefined; return say("The order is over, nobody is left"); } if (!race.start) { for (const p of race.all) if (p.pawn.IsDucked()) race.early.set(p, now); return; }
     if (race.what !== "say") for (const p of race.all) { const b = race.base.get(p); if (!b || race.done.has(p)) continue; const sees = DOES[race.what].see(p, b.yaw); if (b.held) { if (!sees) b.held = false; } else if (sees) raced(p); }
     const left = [...race.all].filter(p => !race.done.has(p)), times = [...race.all].filter(p => race.done.has(p)).sort((a, b) => race.done.get(a) - race.done.get(b));
     if (race.first) { if (!times.length) { if (now >= race.end) { race = undefined; say("Nobody did it. Everybody is the last one"); } return; } const best = race.done.get(times[0]), tie = times.filter(p => race.done.get(p) === best); race = undefined; if (tie.length > 1) { say(`${names(tie)} were first at the same moment (${best.toFixed(2)} s). Again!`); return K.banner(undefined, "A DRAW", names(tie), 4, "White"); } return K.win(tie[0], warden, 1, `was first (${best.toFixed(2)} s)`); }

@@ -6,11 +6,11 @@ const g = K.game({
     id: "dodge", title: "DODGE COURSE", goal: "Ride the platform to the end and back. Stay alive.",
     area: [[-96, 2786, 200, 512, 3640, 730], [-60, 2660, 230, 300, 2786, 430], [-96, 3128, -360, 4608, 3640, 200]],
     help: [
-        ["How to play", "Stand on the platform. It goes down, then through the tunnel.", "Lava falls: go through the hole in each one.", "Lava steps: jump from step to step over the lava.", "Way back: pistons, lasers, then the lava falls again.", "Who is alive when the platform is up again wins."],
+        ["How to play", "Stand on the platform. It goes down into the tunnel.", "Lava falls: go through the hole in each one.", "Lava steps: jump from step to step over the lava.", "Way back: pistons, lasers, then the lava falls again.", "Who is alive when the platform is up again wins."],
         ["Lava falls and lava steps", "A lava fall hurts very fast. Look for the next hole early.", "The platform is long: run back on it to win time.", "Before the lava floor, jump on the first small step.", "The platform dives under the lava and drives ahead.", "Be quick: jump back on it after the last step,", "before its end has moved away. The floor kills."],
-        ["Pistons and lasers", "Pistons fall in 3 groups, one group every 1.5 seconds.", "A piston that falls kills. A piston stays down 1.5 seconds.", "Go to the place where a piston just went up, or stay", "in the free space between two rows.", "Lasers: the eye on the wall fills up in 1 second, then the", "laser burns for 1 second. Jump over low ones.", "Walk to stay between two lasers. They are 96 units apart."],
+        ["Pistons and lasers", "Pistons fall in 3 groups, one group every 1.5 seconds.", "They kill on the way down and stay down 1.5 seconds.", "Go to the place where a piston just went up, or stay", "in the free space between two rows.", "Lasers: the eye on the wall fills up in 1 second,", "then it burns for 1 second. Jump over low ones.", "Walk against the ride to stay between two lasers."],
         ["The color rule", "BLUE wall: stand still. Do not jump, do not walk.", "ORANGE wall: keep moving while it goes through you.", "WHITE wall: do not touch it. Jump, duck or use the hole.", "RED floor: leave it, something falls or shoots there.", "Each wall waits at the edge for a second before it starts.", "The text on top always tells what to do."],
-        ["Modes", "Blue and orange: only the color rule.", "Jump and duck: low walls, high walls, walls with a hole.", "Bullet hell: balls fly in patterns. You can jump over them.", "Gold rush: the original course, with gold. Most gold wins.", "Skeleton show: ten waves with all attacks."],
+        ["Modes", "Blue and orange: only the color rule.", "Jump and duck: low walls, high walls, walls with a hole.", "Bullet hell: balls fly in patterns. You can jump over them.", "Gold rush: the original course, with gold. Most gold wins.", "Skeleton show: all attacks, wave by wave."],
         ["For guards", "Left button on the wall: start. Right button: stop.", "Press stop before you start a new ride.", "Stop brings everybody in the tunnel back up.", "Old traps: auto = off when a mode has its own attacks.", "Practice shows every attack without damage. Good for", "new players. The platform must stand still for it."],
     ],
     modes: [{ id: "normal", name: "Original", about: "Lava falls, lava steps, pistons, lasers" }, { id: "colors", name: "Blue and orange", about: "Blue: stand still. Orange: keep moving" }, { id: "bones", name: "Jump and duck", about: "White walls: jump, duck or find the hole" },
@@ -39,7 +39,7 @@ const gravity = p => K.pull(p, g.opt.pull === 1 ? undefined : g.opt.pull);
 // ---------------------------------------------------------------- one ride
 const trapsOff = () => (g.opt.traps === "auto" ? !["normal", "gold"].includes(g.mode) : g.opt.traps === "off");
 function begin(demo = false) {
-    if (R.on) finish(); readPlatform(); R = { on: true, demo, men: new Map(), atts: [], queue: [], coins: [], count: 0, rest: now + 3, start: now, back: false, clear: !demo && trapsOff(), trail: [], total: 0, sent: 0 };
+    if (R.on) finish(); readPlatform(); R = { on: true, demo, men: new Map(), atts: [], queue: [], coins: [], count: 0, rest: now + 2.5, start: now, back: false, clear: !demo && trapsOff(), trail: [], total: 0, sent: 0 };
     if (demo) return; if (g.mode !== "normal") K.banner(g, K.modeName(g), g.modes.find(m => m.id === g.mode).about, 4);
     if (R.clear) { const ride = R; later(.05, () => { if (R === ride) for (const n of ["by_climb", "by_lavafall", "by_lavafall_hurt"]) for (const e of named(n)) tell(e, "disable"); }, "traps off"); }      // after the outputs of the start button
 }
@@ -54,7 +54,7 @@ function arrive() {              // up again: everybody on the platform has won
     if (!alive.length) return say("Dodge course: nobody came back"); say(`Dodge course: ${alive.length} of ${total} came back`);
     K.record(g, "crew", { pawn: { GetPlayerController: () => ({ GetPlayerName: () => `of ${total} (${playerName(alive[0])} and friends)` }) } }, alive.length, false);
     const most = Math.max(...alive.map(p => men.get(p.slot).gold)), best = mode === "gold" && most > 0 ? alive.filter(p => men.get(p.slot).gold === most) : alive;
-    for (const p of alive) { const m = men.get(p.slot), n = (rows.get(p.slot) ?? 0) + 1; rows.set(p.slot, n); K.record(g, "row", p, n, false); if (m.dodged) K.record(g, "dodged", p, m.dodged, false); if (m.gold) K.record(g, "gold", p, m.gold, false); }
+    for (const p of alive) { const m = men.get(p.slot), n = (rows.get(p.slot) ?? 0) + 1; rows.set(p.slot, n); K.record(g, "row", p, n, false); if (m.dodged >= 1) K.record(g, "dodged", p, Math.floor(m.dodged + .01), false); if (m.gold) K.record(g, "gold", p, m.gold, false); }
     const points = mode === "normal" ? 2 : 3, words = mode === "gold" ? `wins the gold rush with ${most} gold` : "survived the dodge course";
     if (best.length <= 3) best.forEach(p => K.win(p, g, points, words)); else { say(`+${points} G for each of them`); K.confetti(add(best[0].at, [0, 0, 80])); K.sound("win", best[0]); for (const p of best) { K.banner(p, "YOU WIN", words, 3, "Good"); emit("win", p, g, points); } }     // many winners: one line in the chat, not twenty
 }
@@ -155,7 +155,7 @@ function nextAttack() {
     if (g.mode === "bullets") return [() => wave(hard ? 4 : 3), () => rain(hard ? 3 : 2), () => spin()][n % 3]();
     const [name, joke, run] = SHOW[n % SHOW.length]; K.banner(riders(), name, joke, 2.2, "White"); at_(1.6, () => { R.rest = Math.max(R.rest, now + run() + .8); }); return 9;
 }
-const LONG = 7.5;                // seconds that one pattern may need
+const need = () => { const n = R.count, k = g.opt.level < 1 ? 1.25 : 1; return k * (g.mode === "colors" ? (n < 2 ? 4.6 : n < 5 ? 5.8 : 8) : g.mode === "bones" ? (n < 3 ? 5.5 : 8.5) : 9); };        // seconds that the next pattern may take
 function free(seconds) {         // no old trap will meet the platform in this time. They stay fair because two things never come together
     const v = 75 * g.opt.speed, wide = HALF + 30, meet = (a, b, list) => !R.clear && list.some(([x, y]) => a - wide < y && b + wide > x), there = [[637, 1628], [2048, 3768]], home = [[1952, 3584], [637, 1628]];
     if (R.back) return P[0] - seconds * v > HOME[0] && P[2] < FLOOR + 2 && !meet(P[0] - seconds * v, P[0], home);
@@ -198,11 +198,11 @@ on("tick", () => {
     if (g.mode === "gold" && !R.demo) gold();
     if (R.queue.length) { const due = R.queue.filter(q => q[0] <= now), ride = R; R.queue = R.queue.filter(q => q[0] > now); for (const [, run] of due) if (R === ride) run(); }
     for (const a of [...R.atts]) { if (a.gone) continue; if (a.run(a) || !a.marks.length) { a.gone = true; R.atts.splice(R.atts.indexOf(a), 1); for (const [m] of a.marks) m.remove(); continue; } for (const [m, u, v, h] of a.marks) m.to(at3(u, v, h)); if (!R.on) return; }
-    if ((R.demo || !["normal", "gold"].includes(g.mode)) && now >= R.rest && !R.atts.length && !R.queue.length && (R.demo || R.near.length && free(LONG))) { const ride = R, need = nextAttack(); if (R === ride && R.on) R.rest = now + need + (R.demo ? 1.5 : g.opt.level > 1 ? .4 : .9); }
+    if ((R.demo || !["normal", "gold"].includes(g.mode)) && now >= R.rest && !R.atts.length && !R.queue.length && (R.demo || R.near.length && free(need()))) { const ride = R, long = nextAttack(); if (R === ride && R.on) R.rest = now + long + (R.demo ? 1.5 : g.opt.level > 1 ? .4 : .9); }
 });
 function drive_(from) {          // each corner of the track sets the old speed again, so look at the real speed and correct it
-    R.trail.push(P); if (R.trail.length > 17) R.trail.shift(); if (R.trail.length < 17 || now < R.sent + .4 || !R.back && P[0] > END - 60 || len(sub(P, from)) < .1) return;
-    const real = len(sub(P, R.trail[0])) / (16 * tickTime), want = !R.clear && !R.back && P[0] > 2366 && P[0] < 3457 ? 250 : 75 * g.opt.speed; if (Math.abs(real - want) > want * .1) { R.sent = now; send("e" + DATA.platform, "SetSpeedReal", want); }
+    R.trail.push(P); if (R.trail.length > 5) R.trail.shift(); if (R.trail.length < 5 || now < R.sent + .15 || !R.back && P[0] > END - 60 || len(sub(P, from)) < .1) return;
+    const real = len(sub(P, R.trail[0])) / (4 * tickTime), want = !R.clear && !R.back && P[0] > 2366 && P[0] < 3457 ? 250 : 75 * g.opt.speed; if (Math.abs(real - want) > want * .15) { R.sent = now; send("e" + DATA.platform, "SetSpeedReal", want); }
 }
 
 // ================================================================ JUMPROPE
@@ -212,13 +212,13 @@ const j = K.game({
     help: [
         ["How to play", "Stand on the line in the middle of the room.", "Jump when the rope comes down, just before your feet.", "Do not stand near the long walls: the rope is higher there.", "Each hit takes 60 health. Two hits kill.", "Fast rope: hold jump, you jump again when you land."],
         ["Colors", "The floor has 4 colors: green, red, blue, yellow.", "The wall shows one color. Go there and stay there.", "You have 4 seconds. All other colors hurt.", "Keep jumping while you walk, the rope does not wait."],
-        ["Modes", "Faster and faster: a little faster every 3 turns.", "Crazy rope: it stops on top. The arrow shows the next way.", "Gold in the air: jump for the gold. First to 10 wins.", "Color orders: read well! NOT RED is not the same as RED.", "Duel: two jump, the others are safe. The winner stays."],
-        ["For guards", "The six small buttons are the speeds, from slow to very fast.", "One button turns the colors on and off, one stops the rope.", "The rope starts at the feet: warn the players first.", "In the new modes the last player wins and the rope stops.", "Signal: a sound, or a sound and a light, says when to jump.", "Good for new players."],
+        ["Modes", "Faster and faster: a little faster every 3 turns.", "Crazy rope: it stops on top. The arrow shows the next way.", "Gold in the air: jump for the gold. First to 10 wins.", "Color orders: RED, NOT RED, RED OR BLUE. Read well.", "Duel: two jump, the others are safe. The winner stays."],
+        ["For guards", "The six small buttons: speeds from slow to very fast.", "One button is for the colors, one stops the rope.", "The rope starts at the feet: warn the players first.", "The last prisoner in the room wins and the rope stops.", "Jump signal: a sound or a light says when to jump.", "Good for new players."],
     ],
     modes: [{ id: "normal", name: "Original", about: "Rope and colors like always" }, { id: "faster", name: "Faster and faster", about: "Every 3 turns a little faster" }, { id: "crazy", name: "Crazy rope", about: "Stops on top and may turn around" }, { id: "gold", name: "Gold in the air", about: "Jump for gold. First to 10 wins" }, { id: "colors", name: "Color orders", about: "RED, NOT RED, RED OR BLUE. Read well" }, { id: "duel", name: "Duel", about: "Two players jump, the winner stays" }],
     options: [{ id: "damage", name: "A hit takes", values: [[60, "60 health"], [25, "25 health"], [9999, "everything"]] }, { id: "lives", name: "Lives", values: [[0, "health, like the original"], [3, "3 lives"], [5, "5 lives"], [1, "1 life"]] }, { id: "pull", name: "Gravity", values: [[1, "normal"], [.5, "low"]] }, { id: "signal", name: "Jump signal", values: [[0, "off"], [1, "sound"], [2, "sound and light"]] }],
     actions: [{ id: "slow", name: "Start slow", run: p => button_(p, "jr_difficulty2", "Wait a moment") }, { id: "middle", name: "Start normal", run: p => button_(p, "jr_difficulty3", "Wait a moment") }, { id: "stop", name: "Stop the rope", run: p => button_(p, "jr_stop", "Wait a moment") }],
-    tour: [{ at: [-152, 2010, 108], look: [-152, 2500, 20], text: "The rope turns around this room. Stand in the middle.", time: 4 }, { at: [-95, 2540, 100], look: [-190, 2060, 0], text: "In the color game the floor gets 4 colors: green, red, blue, yellow.", time: 4 }, { at: [30, 2590, 90], look: [-60, 2500, 30], text: "These buttons are for the guards: speeds, colors, stop.", time: 4 }],
+    tour: [{ at: [-152, 2030, 108], look: [-152, 2500, 20], text: "The rope turns around this room. Stand in the middle.", time: 4 }, { at: [-95, 2540, 100], look: [-190, 2060, 0], text: "In the color game the floor gets 4 colors: green, red, blue, yellow.", time: 4 }, { at: [30, 2590, 90], look: [-60, 2500, 30], text: "These buttons are for the guards: speeds, colors, stop.", time: 4 }],
     status: p => ropeStatus(p), board: () => (S.on && ["gold", "duel"].includes(j.mode) && S.men.size ? { title: j.mode === "gold" ? "GOLD" : "DUELS WON", lines: [...S.men.values()].sort((a, b) => b.gold - a.gold).slice(0, 8).map(m => `${m.gold}  ${m.name}`) } : undefined),
     recordLines: () => [K.topLine(j, "jumps", "Most jumps without a hit", String), K.topLine(j, "gold", "Most gold in the air", String), K.topLine(j, "duel", "Most duels won", String)],
     onMode: () => { if (!S.on) return; tidy(); S.away = undefined; turn(S.base); setup(); }, onOption: (id, v) => { if (!S.on) return; if (id === "lives") for (const m of S.men.values()) m.lives = v; if (id === "pull") for (const p of mates()) K.pull(p, v === 1 ? undefined : v); if (id === "signal") light(); },
@@ -227,19 +227,24 @@ const j = K.game({
 let S = { on: false, v: 0, men: new Map() }, mine = false; const original = { check: 0, color: "" };     // original: the color game of the guards' button
 const mates = () => K.all().filter(p => ours(p) && within(p, CELL)), turn = v => { mine = true; try { tell(ROPE, "setspeed", v); } finally { mine = false; } };
 const manOf = p => { let m = S.men.get(p.slot); if (!m) { m = { name: playerName(p), jumps: 0, run: 0, lives: j.opt.lives, safe: 0, hit: false, gold: 0 }; S.men.set(p.slot, m); if (j.opt.pull !== 1) K.pull(p, j.opt.pull); } return m; };
-before("rope", "setspeed", (e, param) => { const v = num(param); S.v = v; if (mine) return; S.base = v; if (S.on) { S.away = undefined; return; } S = { on: true, v, base: v, men: new Map(), turns: 0, near: true, came: false, start: now }; for (const p of mates()) manOf(p); S.first = S.men.size; setup(); });
-before("rope", "stopatstartpos", () => { S.v = 0; if (S.on) stopped(); });
+before("rope", "setspeed", (e, param) => { const v = num(param); S.v = v; if (mine) return; S.base = v; if (S.on) { S.away = undefined; S.arrow?.remove(); return; } rope.last = undefined;     // the angle of the last game would count as a way of the rope, and hit everybody at once
+    S = { on: true, v, base: v, men: new Map(), turns: 0, near: true, came: false, start: now }; for (const p of mates()) manOf(p); S.first = S.men.size; setup(); });
+before("rope", "stopatstartpos", () => { if (S.on && !S.v) turn(S.base); S.v = 0;      // a rope that waits on top would never come to its start
+    if (S.on) stopped(); });
+before("jr_autooff_relay", "trigger", e => {       // the original stops the rope when one prisoner is left. The new modes end by themselves
+    if (!S.on || !e.on) return; if (j.mode !== "normal") return true; const [p, more] = mates(); if (p && !more && S.first > 1 && now > S.start + 1) later(0, () => K.win(p, j, 2, "is the last one at the rope"), "rope winner");
+});
 const count = (p, m) => { if (m.run > 0) K.record(j, "jumps", p, m.run, false); m.run = 0; };
 function tidy() {                // everything that a mode has added
     for (const c of [...K.coins]) if (c.g === j) c.remove(); K.clean(j); S.light = S.order = S.arrow = undefined; for (const s of S.pair ?? []) { const p = people.get(s); if (p) K.glow(p); } S.pair = undefined;
     if (S.floor) { S.floor = false; for (const n of ["jr_floor", "jr_wall"]) for (const e of named(n)) tell(e, "disable"); }
 }
 function stopped() { tidy(); for (const [s, m] of S.men) { const p = people.get(s); if (p) { count(p, m); K.pull(p, undefined); } } S = { on: false, v: 0, men: new Map() }; }
-function halt() { tell(named("jr_stop_relay")[0], "trigger", ""); if (S.on) stopped(); }     // like the stop button
+function halt() { if (S.on && !S.v) turn(S.base); tell(named("jr_stop_relay")[0], "trigger", ""); if (S.on) stopped(); }     // like the stop button
 function winner(p, points, words) { halt(); if (p) K.win(p, j, points, words); }
 function setup() {
     light(); if (j.mode !== "normal" && S.turns === 0) K.banner(j, K.modeName(j), j.modes.find(m => m.id === j.mode).about, 3); S.next = 4 + Math.floor(Math.random() * 3);
-    if (j.mode === "gold") for (let i = 0; i < 4; i++) airGold(); if (j.mode === "duel") { S.wait = [...S.men.keys()].sort(() => Math.random() - .5); S.pair = []; S.calm = now + 3; }
+    if (j.mode === "gold") for (let i = 0; i < 4; i++) airGold(); if (j.mode === "duel") { S.wait = []; S.pair = []; S.solo = undefined; for (const m of S.men.values()) m.asked = m.lost = false; S.calm = now + 3; }
     if (j.mode === "colors") { if (named("jr_toggle")[0].value) tell(named("jr_toggle")[0], "setvaluetest", "0"); S.floor = true; S.orders = 0; S.orderAt = now + 3; later(0, () => { if (S.floor) { for (const n of ["jr_floor", "jr_wall"]) for (const e of named(n)) tell(e, "enable"); wallPicture(4); } }, "colors"); }     // after the outputs of the old color game
 }
 const wallPicture = n => tell(named("jr_wall_texturetoggle")[0], "settextureindex", n);
@@ -275,7 +280,8 @@ function duelTurn() {
 }
 function duelOver(slot) { const p = people.get(slot), won = S.pair.find(s => s !== slot); if (p) K.glow(p); if (p?.alive) K.banner(p, "OUT", "Now you are safe, watch the others", 2, "Bad"); S.pair = S.pair.filter(s => s !== slot); if (won !== undefined) { const m = S.men.get(won); m.gold++; const q = people.get(won); if (q) { K.record(j, "duel", q, m.gold, false); K.sound("coin", q); } } S.calm = now + 3; turn(S.base); }
 function champion(slot) { const p = people.get(slot), n = S.men.get(slot).gold; winner(p, 3, n ? `is the king of the rope with ${n} duels won` : "jumped 10 times alone"); }
-function duel() {
+function duel(list_) {
+    for (const p of list_) { const m = S.men.get(p.slot); if (!m.asked) { m.asked = true; S.wait.splice(Math.floor(Math.random() * (S.wait.length + 1)), 0, p.slot); } }      // everybody gets one try, also who comes in later
     const here = s => { const p = people.get(s); return p?.alive && within(p, CELL); }; for (const s of [...S.pair]) if (!here(s)) duelOver(s); if (S.pair.length === 2 || S.pair.length && S.solo === S.pair[0] && !S.wait.length) return; S.wait = S.wait.filter(here);
     while (S.pair.length < 2 && S.wait.length) { S.pair.push(S.wait.shift()); S.fresh = true; }
     if (S.pair.length === 1 && !S.wait.length) { const [s] = S.pair; if (S.men.get(s).gold) return champion(s); S.solo = s; } if (!S.pair.length) return halt();
@@ -285,7 +291,7 @@ const stripe = p => EDGE.filter(y => p.at[1] >= y).length;
 function orders() {
     if (S.order) { const o = S.order, k = Math.floor((now - o.start) * 2.5) % 2, pic = o.kind === "not" ? (k ? 4 : PICTURE[o.a]) : o.kind === "or" ? PICTURE[k ? o.b : o.a] : PICTURE[o.a]; if (o.pic !== pic) { o.pic = pic; wallPicture(pic); } if (now < o.end) return;
         S.order = undefined; S.orderAt = now + 1.2; wallPicture(4); K.sound("zap", [-152, 2283, 60]); for (const p of mates()) { const m = manOf(p); if (o.safe.includes(stripe(p)) || now < m.safe) continue; K.pop(p, `The order was: ${o.text}`); const answer = blow(p, m); if (!answer?.abort) { own = true; try { hurt(p, answer?.damage ?? 60); } finally { own = false; } } if (!S.on) return; } return; }
-    if (now < S.orderAt) return; const n = S.orders++, kind = n < 2 ? "only" : pick(["only", "not", "not", "or"]), a = Math.floor(Math.random() * 4), b = (a + 1 + Math.floor(Math.random() * 3)) % 4, time = Math.max(2.8, 4.2 - n * .1);
+    if (now < S.orderAt) return; const n = S.orders++, kind = n < 2 ? "only" : (S.bag = S.bag?.length ? S.bag : ["only", "not", "not", "or"].sort(() => Math.random() - .5)).pop(), a = Math.floor(Math.random() * 4), b = (a + 1 + Math.floor(Math.random() * 3)) % 4, time = Math.max(2.8, 4.2 - n * .1);
     S.order = { kind, a, b, start: now, end: now + time, time, safe: kind === "only" ? [a] : kind === "or" ? [a, b] : [0, 1, 2, 3].filter(q => q !== a), text: kind === "only" ? STRIPES[a] : kind === "or" ? `${STRIPES[a]} OR ${STRIPES[b]}` : `NOT ${STRIPES[a]}` }; K.banner(mates(), S.order.text, "", time, kind === "not" ? "Bad" : "White"); K.sound("beep", [-152, 2283, 60]);
 }
 function ropeStatus(p) {
@@ -300,7 +306,7 @@ on("tick", () => {
     for (const [s, m] of S.men) if (!here.some(p => p.slot === s)) { const p = people.get(s); if (p?.kit?.pull !== undefined && !m.left) K.pull(p, undefined); m.left = true; } else if (m.left) { m.left = false; if (j.opt.pull !== 1) K.pull(people.get(s), j.opt.pull); }
     if (S.v && j.opt.signal) { const far = ((S.v > 0 ? -a : a) + 360) % 360 / (Math.abs(S.v) * 600), soon = far < .3; if (soon && !S.soon) K.sound("tick", [-152, here[0]?.at[1] ?? 2283, 50]); S.soon = soon; if (S.light && S.lit !== soon) { S.lit = soon; S.light.paint(soon ? C.green : C.gray); } }
     if (j.mode === "normal") return;
-    if (!here.length) { S.empty ??= now; if (now > S.empty + 2) { if (S.men.size) say("Jumprope: nobody is left"); halt(); } return; } S.empty = undefined;
-    if (j.mode === "duel") return duel(); if (S.first > 1 && here.length === 1) return winner(here[0], 2, `is the last one at the rope, ${S.men.get(here[0].slot).jumps} jumps`);
+    if (!here.length) { S.empty ??= now; if (now > S.empty + (S.men.size ? 2 : 20)) { if (S.men.size) say("Jumprope: nobody is left"); halt(); } return; } S.empty = undefined;
+    if (j.mode === "duel") return duel(here); if (S.first > 1 && here.length === 1) return winner(here[0], 2, `is the last one at the rope, ${S.men.get(here[0].slot).jumps} jumps`);
     if (j.mode === "crazy") crazy(a); if (j.mode === "colors") orders();
 });

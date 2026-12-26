@@ -35,11 +35,12 @@ function course(def) {
     // ------------------------------------------------ one player
     c.begin = (t, p) => {
         const r = c.round, j = r?.join.get(p.slot); if (j && !j.out && (r.phase === "count" || j.wait)) return c.home(p, r.phase === "count" ? "Wait for GO!" : "Wait here for your turn");
-        if (r?.open && !j) c.join(p); Object.assign(t, { run: true, stage: 0, top: 0, peek: 0, prev: undefined, back: undefined, pad: 0 }); race.begin(p, c.key(), c.label());
+        if (r?.open && !j) c.join(p); Object.assign(t, { run: true, stage: 0, top: 0, peek: 0, prev: undefined, back: undefined, pad: 0, same: 0, again: 0 }); race.begin(p, c.key(), c.label());
     };
+    c.checkpoint = t => { t.again = t.same === t.stage ? t.again + 1 : 1; t.same = t.stage; if (t.again > 3 && t.stage > 1) { t.again = 0; return c.stages[t.stage - 2]; } return c.stages[t.stage - 1]; };       // three falls after the same one: a checkpoint further back, for more speed
     c.fail = p => {          // a trigger of the map sends the player back in this very tick, a checkpoint is set right after it
         const t = c.track.get(p.slot), j = c.playing(p); if (!t?.run) return; if (j) { j.fails++; j.streak = 0; }
-        if (g.opt.cp && t.stage > 0) t.back = c.stages[t.stage - 1]; else if (!c.lava) pop(p, `Top speed ${Math.round(t.top)}. Try again`);
+        if (g.opt.cp && t.stage > 0) t.back = c.checkpoint(t); else if (!c.lava) pop(p, `Top speed ${Math.round(t.top)}. Try again`);
     };
     c.finished = (p, e) => {
         const t = c.track.get(p.slot), r = c.round, j = c.playing(p); if (!t?.run) { if (j) t.home = t.quiet = true; return !!j; } const top = Math.round(t.top), got = race.finish(p); t.run = false; t.armed = false; t.have.clear(); if (!got) return;
@@ -55,7 +56,7 @@ function course(def) {
         if (t.back) { const q = t.back; t.back = undefined; movePlayer(p, q.at, [0, q.yaw]); if (q.go) K.boost(p, q.go); t.prev = undefined; t.stage = c.stages.indexOf(q) + 1; pop(p, q.hint ?? "Checkpoint"); return; }
         if (start) { if (t.run) c.drop(t); t.armed = true; t.prev = undefined; t.away = 0; return c.gravity(t, p, false); }
         const inside = inAny(p, c.boxes); if (!inside) { t.armed = false; if (t.run && (t.away += tickTime) > .5) c.drop(t); t.prev = undefined; return c.gravity(t, p, false); } t.away = 0;
-        if (t.armed && !t.run) { t.armed = false; c.begin(t, p); if (!t.run) return; } if (!t.run) return; c.gravity(t, p, true);
+        if (t.armed && !t.run) { t.armed = false; c.begin(t, p); if (!t.run) return; } c.gravity(t, p, t.run); if (!t.run) return;
         const v = swift(p), speed = c.flat ? flatten(v) : len(v); t.speed = speed; t.top = Math.max(t.top, speed); if (t.prev && len(sub(t.prev, p.at)) > 400) t.prev = undefined;
         for (let n = stages; n > t.stage; n--) if (c.stages[n - 1].test(p.at)) { c.step(t, p, n); break; }
         for (const q of c.pads) if (now >= t.pad && (q.floor ? meets(p.box, q.box) : through(t, p, q))) { t.pad = now + .7; K.boost(p, q.push(v)); K.sound("whoosh", p); }
@@ -80,12 +81,12 @@ function course(def) {
         if (g.mode === "relay") c.teams(r); say(`${g.title}, ${K.modeName(g)}: ${list.length} ${list.length === 1 ? "player" : "players"}`); c.draw(); c.heat(r);
     };
     c.heat = r => {          // one countdown and one race. Only "last man out" and the cup have more of them
-        r.heat++; r.phase = "count"; r.done = 0; for (const j of alive(r)) { j.done = undefined; j.far = 0; j.wait = false; const t = trackOf(j.p); if (t.run || !within(j.p, c.gate) && inAny(j.p, c.boxes)) c.home(j.p); }
+        r.heat++; r.phase = "count"; r.done = 0; for (const j of alive(r)) { j.done = undefined; j.far = 0; j.wait = !!r.teams; const t = trackOf(j.p); if (t.run || !within(j.p, c.gate) && inAny(j.p, c.boxes)) c.home(j.p); }
         if (r.mode === "cup") { c.setLevel(["easy", "medium", "hard"][r.heat - 1]); tellAll(r, `ROUND ${r.heat} of 3`, c.names[["easy", "medium", "hard"][r.heat - 1]], 2); } if (r.teams) for (const team of r.teams) c.next(r, team, true);
-        later(1.5, () => { if (c.round !== r) return; K.countdown(g, 3, () => { if (c.round !== r) return; r.phase = "run"; r.started = now; r.end = now + (["out", "cup"].includes(r.mode) ? c.heatTime : r.teams ? c.heatTime * 2 * r.legs : g.opt.time * 60); c.open(); }, alive(r).map(j => j.p)); }, "round");
+        later(1.5, () => { if (c.round !== r) return; K.countdown(g, 3, () => { if (c.round !== r) return; r.phase = "run"; r.end = now + (["out", "cup"].includes(r.mode) ? c.heatTime : r.teams ? c.heatTime * 2 * r.legs : g.opt.time * 60); c.open(); }, alive(r).map(j => j.p)); }, "round");
     };
     c.score = (p, j, time) => {
-        const r = c.round; j.finishes = (j.finishes ?? 0) + 1;
+        const r = c.round;
         if (r.mode === "trial" || r.mode === "back") { if (!j.time || time < j.time) { j.time = time; pop(p, "Your best time of this round"); } return; }
         if (r.mode === "coins") { j.score += 5; return pop(p, `Finish +5   ${j.score} points`); }
         if (r.mode === "streak") { j.streak++; if (j.streak > j.best) { j.best = j.streak; j.bestAt = now; if (K.record(g, "streak " + c.key(), p, j.best, false) === 1) pop(p, `Record: ${j.best} in a row`); else pop(p, `${j.best} in a row`); } return; }
@@ -146,11 +147,11 @@ function course(def) {
     });
     on("death", p => { const t = c.track.get(p.slot); if (t) { c.drop(t); t.pull = undefined; t.armed = false; t.home = false; } });
     on("chat", (p, line) => { if (line.trim().toLowerCase() !== "!r" || !c.track.get(p.slot)?.run) return; c.again(p); return true; });
-    c.diff = "easy"; g.stages = c.stages; return c;      // stages: for the tests
+    c.diff = "easy"; Object.assign(g, { stages: c.stages, spots: c.spots }); return c;      // for the tests
 }
 const GRAVITY = { id: "gravity", name: "Gravity", values: [[1, "normal"], [.7, "low"], [.45, "moon"]] }, GHOST = { id: "ghost", name: "Ghost of the best run", values: [[true, "on"], [false, "off"]] }, TIME = { id: "time", name: "Time of a round", values: [[3, "3 minutes"], [5, "5 minutes"], [2, "2 minutes"]] };
 const CHECK = { id: "cp", name: "Checkpoints", values: [[false, "off"], [true, "on"]] }, TEAMS = { id: "teams", name: "Relay teams", values: [["mixed", "mixed"], ["sides", "guards against prisoners"]] }, pad = (name, yes) => ({ id: "pads", name, values: [[false, "off"], [true, yes]] });
-const BUTTONS_OF_KIT = ["Hold F, then Start a round: 3, 2, 1, GO for all at the start.", "Restart my run, or !r in the chat: back to the start.", "Checkpoints on: a fall costs time, not the whole run.", "Runs with extras have their own records."];
+const BUTTONS_OF_KIT = ["Start a round (menu): 3, 2, 1, GO for all at the start.", "Restart my run, or !r in the chat: back to the start.", "Checkpoints on: a fall costs time, not the whole run.", "Runs with extras have their own records."];
 
 // ================================================================ SURF
 // Points on the ridge of the ramps [stage, x, y, z, way x, way y]. Coins hang beside the ridge, where the body of a surfer is. From tests/surf_course/ramps.py
@@ -164,22 +165,26 @@ const rampCoins = d => [...RIDGE.all, ...RIDGE[d === "hard" ? "hard" : "easy"]].
 const faster = add2 => v => { const n = len(v) || 1; return n > 3000 ? v : v.map(q => q * (n + add2) / n); };
 const rampRings = d => { const own = RIDGE[d === "hard" ? "hard" : "easy"]; return [RIDGE.all[3], own[4], own[6]].map(q => ({ at: [q[1], q[2], q[3] - 20], way: [q[4], q[5], 0], r: 200, reach: 260, push: faster(250) })); };
 // A checkpoint puts the player beside the ridge, with a speed that a normal run has at this height (it comes from the fall: sqrt(2 g h), with some loss)
-const onRamp = (name, x, y, z, wx, wy, test) => { const speed = .85 * Math.sqrt(1600 * (240 - z)); return { name, test, at: beside([0, x, y, z, wx, wy], -1, 70, 26), yaw: Math.atan2(wy, wx) / RAD, go: [wx * speed, wy * speed, 0], hint: "Checkpoint: hold A into the ramp" }; };
+const onRamp = (name, test, easy, hard = easy) => ({
+    name, test, hint: "Checkpoint: hold A into the ramp", get at() { return beside([0, ...this.ramp], -1, 40, 26); }, get ramp() { return surf.diff === "hard" ? hard : easy; }, get yaw() { return Math.atan2(this.ramp[4], this.ramp[3]) / RAD; },
+    get go() { const [, , z, x, y, down = 0] = this.ramp, speed = Math.min(1600, .85 * Math.sqrt(1600 * (240 - z))); return [x * speed, y * speed, down * speed]; },
+});
 const surf = course({
     names: { super: "Super easy", easy: "Easy", hard: "Hard" }, level: () => (named("surf_supereasyramp")[0].on ? "super" : named("surf_hardramp").find(e => e.c === "func_brush").on ? "hard" : "easy"), medals: { super: [20, 26, 40], easy: [21, 27, 42], hard: [24, 31, 48] },
     gate: [-960, 2700, 230, -224, 3031, 420], yaw: 90, spots: [-700, -610, -520, -430, -340].flatMap(x => [2840, 2760].map(y => [x, y, 238])), boxes: [[-960, 3031, -840, -192, 5088, 520], [-224, 4352, -1610, 1857, 5088, -384], [1856, 4352, -2150, 2880, 7936, -384], [-1250, 4352, -2660, 1857, 6113, -1600], [-2272, 6080, -4740, 1857, 7170, -2100]],
     stages: [
-        onRamp("Ramp 2", 200, 4832, -655, 1, 0, ([x, y, z]) => y > 4352 && x > -300 && z < -384 && z > -1600), onRamp("The big hall", 2368, 6050, -1223, 0, 1, ([x, y, z]) => x > 1880 && y > 5400 && z < -900 && z > -1600), onRamp("The turn", 2368, 7240, -1824, 0, -1, ([x, y, z]) => x > 1880 && z < -1610 && z > -2140),
-        onRamp("Ramp 5", 1427, 4808, -1977, -1, 0, ([x, y, z]) => x < 1850 && y < 5120 && z < -1610 && z > -2650), onRamp("The low ramps", 380, 4808, -2152, -1, 0, ([x, y, z]) => x < 440 && y < 5120 && z < -1700 && z > -2650), onRamp("Way back", -760, 5632, -2368, 1, 0, ([x, y, z]) => x < 1850 && y > 5400 && y < 6080 && z < -1700 && z > -2650),
-        onRamp("Last hall", 1000, 6656, -2592, -1, 0, ([x, y, z]) => x < 1850 && y > 6112 && z < -2144),
+        onRamp("Ramp 2", ([x, y, z]) => y > 4352 && x > 940 && z < -384 && z > -1600, [980, 4832, -680, 1, 0]), onRamp("The big hall", ([x, y, z]) => x > 1880 && y > 5400 && z < -900 && z > -1600, [2368, 6260, -1248, 0, 1.1], [2368, 5560, -975, 0, 1, -.35]),
+        onRamp("The turn", ([x, y, z]) => x > 1880 && z < -1610 && z > -2140, [2368, 6950, -1824, 0, -1], [2368, 7560, -1780, 0, -1, -.2]), onRamp("Ramp 5", ([x, y, z]) => x < 1850 && y < 5120 && z < -1610 && z > -2650, [1427, 4820, -1824, -1, 0], [1180, 4808, -1984, -1, 0]),
+        onRamp("The low ramps", ([x, y, z]) => x < 440 && y < 5120 && z < -1700 && z > -2650, [380, 4808, -2152, -1, 0]), onRamp("Way back", ([x, y, z]) => x < 1850 && y > 5400 && y < 6080 && z < -1700 && z > -2650, [-760, 5632, -2368, 1, 0], [-690, 5632, -2288, 1, 0]),
+        onRamp("Last hall", ([x, y, z]) => x < 1850 && y > 6112 && z < -2144, [1000, 6656, -2592, -1, 0], [1440, 6656, -3535, -1, 0, -.5]),
     ],
     win: "surf_winner_teleport", counter: "surf_winners", fails: () => [ENTS[2083], ENTS[2080]], coinList: rampCoins, padList: rampRings, heatTime: 75,
     recall: () => { post(now, "surf_recall_relay", "trigger", ""); post(now, "surf_closegate", "trigger", ""); }, open: () => post(now, "surf_opengate", "trigger", ""),
     game: {
-        id: "surf", title: "SURF", goal: "Slide down the ramps to the end. Do not touch the lava.", area: [[-960, 1900, 230, 62, 3031, 560], [-960, 3031, -840, -192, 5088, 520], [-224, 4352, -1610, 1857, 5088, -384], [1856, 4352, -2150, 2880, 7936, -384], [-1250, 4352, -2660, 1857, 6113, -1600], [-2272, 6080, -4740, 1857, 7170, -2100]],
+        id: "surf", title: "SURF", goal: "Slide down the ramps to the end. Do not touch the lava.", area: [[-960, 2080, 230, 62, 3031, 560], [-960, 3031, -840, -192, 5088, 520], [-224, 4352, -1610, 1857, 5088, -384], [1856, 4352, -2150, 2880, 7936, -384], [-1250, 4352, -2660, 1857, 6113, -1600], [-2272, 6080, -4740, 1857, 7170, -2100]],
         help: [
             ["How to surf", "Jump on the side of a ramp, not on its top.", "Ramp on your left: hold A. Ramp on your right: hold D.", "Never press W or S. Do not jump on the ramp.", "Look along the ramp and turn the mouse slowly.", "At the end of a ramp let go and fly to the next one.", "Turn a little to the ramp = up. Turn away = down, faster.", "Fall in the lava: back to the start."],
-            ["Buttons on the wall", "Super easy, Easy, Hard: other ramps, all go to the start.", "Gate: opens and closes the start.", "Recall: everybody back to the start, places are free again.", "Damage 0, 5, 10: health that the lava takes.", "The first 4 players get the places on the stairs."],
+            ["Buttons on the wall", "Super easy, Easy, Hard: other ramps, all go to the start.", "Gate: opens and closes the start.", "Recall: all back to the start, places are free again.", "Damage 0, 5, 10: health that the lava takes.", "The first 4 players get the places on the stairs."],
             ["Clock and rounds", ...BUTTONS_OF_KIT, "Speed rings: fly through a blue ring to go faster.", "Coins: yellow 1 point, pink 3 points."],
         ],
         modes: [{ id: "normal", name: "Original", about: "The first 4 at the end get the places" }, { id: "trial", name: "Time trial", about: ROUND_ABOUT.trial }, { id: "coins", name: "Coin run", about: ROUND_ABOUT.coins }, { id: "out", name: "Last man out", about: ROUND_ABOUT.out }, { id: "relay", name: "Team relay", about: ROUND_ABOUT.relay }, { id: "back", name: "Backwards surf", about: "Look back while you surf. Look forward = start again" }],
@@ -227,7 +232,7 @@ const deca = course({
     recall: () => { post(now, "decathlon_winners", "setvalue", "1"); post(now, "decathlon_recall_tp", "enable", ""); post(now + .1, "decathlon_recall_tp", "disable", ""); post(now, "decathlon_gate", "enable", ""); }, open: () => post(now, "decathlon_gate", "disable", ""),
     lava(t, p, j) {          // looks by itself: with damage 0 the trigger of the map is off
         if (now < (t.burn ?? 0) || !LAVA.some(e => e.d.h.some(([b]) => meets(p.box, b)))) return; t.burn = now + 1; const lives = j && deca.g.mode === "lava"; if (j) j.fails++; if (lives) { j.hearts--; K.sound("lose", p); }
-        if (lives && j.hearts <= 0) { j.out = true; t.home = true; say(`${j.name} burned: no lives left`); K.banner(p, "NO LIVES LEFT", "", 3, "Bad"); return; } if (lives) K.banner(p, `${j.hearts} ${j.hearts === 1 ? "LIFE" : "LIVES"} LEFT`, "Do not touch the lava", 2, "Bad"); if (t.stage) t.back = deca.stages[t.stage - 1]; else t.home = true;
+        if (lives && j.hearts <= 0) { j.out = true; t.home = true; say(`${j.name} burned: no lives left`); K.banner(p, "NO LIVES LEFT", "", 3, "Bad"); return; } if (lives) K.banner(p, `${j.hearts} ${j.hearts === 1 ? "LIFE" : "LIVES"} LEFT`, "Do not touch the lava", 2, "Bad"); if (t.stage) t.back = deca.checkpoint(t); else t.home = true;
     },
     game: {
         id: "decathlon", title: "DECATHLON", goal: "One long course with many small sports. Be the first.", area: [[1056, 704, -40, 2592, 960, 740], [2336, 960, -40, 2592, 1728, 740], [1063, 1472, -40, 2592, 1728, 740], [544, 1370, -5, 783, 1728, 230], [784, 704, -5, 1056, 960, 230]],
@@ -238,6 +243,6 @@ const deca = course({
         ],
         modes: [{ id: "normal", name: "Original", about: "The first 4 at the end get the places" }, { id: "events", name: "All events", about: "The first 3 of each part get 3, 2, 1 points. The end: double" }, { id: "lava", name: "Three lives", about: "Every touch of the lava costs a life. First at the end wins" }, { id: "trial", name: "Time trial", about: ROUND_ABOUT.trial }, { id: "relay", name: "Team relay", about: ROUND_ABOUT.relay }],
         options: [GRAVITY, pad("Speed pads", "on"), CHECK, GHOST, { ...TIME, values: [[5, "5 minutes"], [8, "8 minutes"], [3, "3 minutes"]] }, TEAMS], recordLines: () => [K.topLine(deca.g, "easy", "Best run"), K.topLine(deca.g, "easy pads", "With speed pads"), K.topLine(deca.g, "easy cp", "With checkpoints")],
-        tour: [{ at: [1100, 832, 180], look: [1500, 832, 20], text: "Hurdles: jump, and hold crouch in the air.", time: 5 }, { at: [1800, 930, 420], look: [1735, 832, 560], text: "Ladders: under the wall, then up and up.", time: 5 }, { at: [2540, 760, 690], look: [2000, 860, 560], text: "Slide wall: surf it. Lava below.", time: 5 }, { at: [2420, 1000, 700], look: [2500, 1400, 520], text: "Jump around the walls, then over the small blocks.", time: 5 }, { at: [2300, 1500, 705], look: [2000, 1620, 300], text: "Ski down. The walls on it send you back.", time: 5 }, { at: [1780, 1500, 240], look: [1400, 1620, 130], text: "Hops, low roof and the long jump to the end.", time: 5 }],
+        tour: [{ at: [1100, 832, 180], look: [1500, 832, 20], text: "Hurdles: jump, and hold crouch in the air.", time: 5 }, { at: [1860, 940, 230], look: [1729, 832, 430], text: "Ladders: under the wall, then up and up.", time: 5 }, { at: [2540, 760, 690], look: [2000, 860, 560], text: "Slide wall: surf it. Lava below.", time: 5 }, { at: [2420, 1000, 700], look: [2500, 1400, 520], text: "Jump around the walls, then over the small blocks.", time: 5 }, { at: [2300, 1500, 705], look: [2000, 1620, 300], text: "Ski down. The walls on it send you back.", time: 5 }, { at: [1780, 1500, 240], look: [1400, 1620, 130], text: "Hops, low roof and the long jump to the end.", time: 5 }],
     },
 });

@@ -133,7 +133,7 @@ K.sign = (id, message) => send("sign_" + id, "SetMessage", message);
 K.clean = g => { for (const m of [...K.marks]) if (m.g === g) m.remove(); };
 // a thing to collect: turns around, take(p) runs once when a player touches it. again: comes back after so many seconds
 K.coins = [];
-K.coin = (g, at, r, color, take, { again = 0, team = 0, can } = {}) => { const c = { g, at: [...at], r, color, take, again, team, can, back: 0, gone: false, remove() { c.gone = true; c.mark?.remove(); K.coins.splice(K.coins.indexOf(c), 1); } }; c.mark = kitCoin(c); K.coins.push(c); return c; };
+K.coin = (g, at, r, color, take, { again = 0, team = 0, can } = {}) => { const c = { g, at: [...at], r, color, take, again, team, can, back: 0, gone: false, remove() { if (c.gone) return; c.gone = true; c.mark?.remove(); K.coins.splice(K.coins.indexOf(c), 1); } }; c.mark = kitCoin(c); K.coins.push(c); return c; };
 const kitCoin = c => { if (!kitRoom(2)) return; const n = [Math.cos(now), Math.sin(now), 0]; return kitMark(c.g, [kitPart(0, c.at, n, UP, c.r, c.color), kitPart(0, c.at, n, UP, c.r * .6, K.color.white)], { at: [...c.at] }); };
 function kitCoins() {
     for (const c of [...K.coins]) {

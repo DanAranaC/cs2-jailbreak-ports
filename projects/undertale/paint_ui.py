@@ -115,10 +115,10 @@ Label {{ font-family: Stratum2, 'Arial Unicode MS'; }}
 .Pick:hover .PickText {{ color: #fff23a; }}
 .Pick.Chosen .PickText {{ color: #fff23a; }}
 .KAbout {{ font-size: 19px; color: #b8b8b8; margin-top: 4px; margin-left: 8px; width: 100%; height: 50px; }}
-.Option {{ flow-children: right; width: 292px; height: 40px; margin-right: 10px; margin-bottom: 6px; padding: 0px 12px; background-color: #1c1c1c; }}
+.Option {{ flow-children: right; width: 292px; min-height: 40px; margin-right: 10px; margin-bottom: 6px; padding: 0px 12px; background-color: #1c1c1c; }}
 .Option:hover {{ background-color: #3a3a3a; }}
 .OptName {{ font-size: 19px; color: white; vertical-align: center; width: fill-parent-flow(1.0); }}
-.OptValue {{ font-size: 19px; font-weight: bold; color: #fff23a; vertical-align: center; text-align: right; }}
+.OptValue {{ font-size: 19px; font-weight: bold; color: #fff23a; vertical-align: center; text-align: right; max-width: 150px; }}
 .Gap {{ height: 8px; width: 100%; }}
 .Act {{ min-width: 130px; height: 44px; margin-right: 10px; margin-bottom: 8px; padding: 0px 16px; border: 3px solid #ff8a1f; }}
 .KRight .Act {{ width: 292px; }}
