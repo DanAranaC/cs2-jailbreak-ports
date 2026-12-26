@@ -36,4 +36,8 @@ while left:
         for r in [r for r in left if touch(g, r)]: group.append(r); left.remove(r)
     kv = {**base, "targetname": "surf_ramp_hulls", "rendermode": "kRenderNone", "renderamt": "0", "disableshadows": "1", "lightmapstatic": "0", "vrad_brush_cast_shadows": "0", "StartDisabled": "0"}
     b.link(b.brush_entity(kv, [b.mesh([(f["n"], [tuple(q) for q in f["p"]], 0) for f in p["faces"]], [RAMP], "convex_single") for p in group])); did["func_brush"] += 1; did["hull"] += len(group)
+# 3. the curve layers of the difficulty pieces: own invisible func_brush with the same name, so it switches together with them
+for m in MODES:
+    P = [p for p in R if p["name"] == m and p["id"] >= 20000 and m]
+    if P: b.link(b.brush_entity({**base, "targetname": m, "rendermode": "kRenderNone", "renderamt": "0", "disableshadows": "1", "lightmapstatic": "0", "vrad_brush_cast_shadows": "0"}, [b.mesh([(f["n"], [tuple(q) for q in f["p"]], 0) for f in p["faces"]], [RAMP], "convex_single") for p in P])); did[f"curve layers {m}"] += len(P)
 compact(b.m); save_checked(b.m, F); print(dict(did))

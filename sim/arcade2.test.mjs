@@ -4,7 +4,7 @@ import { W, Ent, Player, fire } from "cs_script/point_script";
 const at = (p) => new URL(p, import.meta.url); copyFileSync(at("../projects/arcade/jail_arcade.js"), at("./_arcade2_under_test.js"));
 let failed = 0; const check = (what, ok, seen = "") => { console.log(ok ? "ok  " : "FAIL", what, ok ? "" : JSON.stringify(seen)); if (!ok) failed++; };
 const ent = {}; const thing = (name, o) => { const e = new Ent({ name }); if (o) e.o = { ...o }; W.ents.push(e); (ent[name] ??= []).push(e); return e; };
-for (const k of ["parachute", "exojump", "helmet", "swirl", "bolt"]) { const e = new Ent({ name: `piece_${k}_maker`, makes: "piece_" + k }); W.ents.push(e); }
+for (const k of ["parachute", "exojump", "helmet", "swirl", "bolt", "virus"]) { const e = new Ent({ name: `piece_${k}_maker`, makes: "piece_" + k }); W.ents.push(e); }
 const SIGNS = eval("(" + readFileSync(at("../projects/arcade/jail_arcade.js"), "utf8").match(/\/\*SIGNS\*\/([\s\S]*?)\/\*END\*\//)[1] + ")");
 for (let b = 0; b < 4; b++) { for (let i = 0; i < 5; i++) SIGNS[`tapper_up${b}_${i}`] = { frames: 20, first: 0 }; for (let i = 0; i < 3; i++) SIGNS[`tapper_extra${b}_${i}`] = { frames: 3, first: 0 }; for (const n of ["score", "score_outer", "rank_text", "platform"]) thing("tapper_" + n + b); }
 const engineReset = () => { for (const [n, s] of Object.entries(SIGNS)) for (let i = 0; i < s.frames; i++) (ent[`${n}__f${i}`]?.[0] ?? thing(`${n}__f${i}`)).last = i === s.first ? "Enable" : "Disable"; };

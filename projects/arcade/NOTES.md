@@ -284,3 +284,14 @@ João: the map and the radar work. Light is wrong in places (Colors, dropper, su
 - `rock_dark`, `rock_verydark`, `metal_dark` are dark in the original too. Do not make them brighter.
 - **Installed 2026-12-25: `C:/Joao/arcade_import/light10`** (2048, quality 1, vis, nav of `light8`), 41 minutes, 1845 compiled, 0 failed. Wall light: match 0.87, middle 0.92, half of all places 0.76 to 1.05; climb and CSG.ari.O 0.80. If João finds it too dark: `SCALE` in `fix_light9.py` from 1.08 to 1.17. 254 light files, 0 bad, no black light box. No bot tests on this build.
 - [ ] João looks at: his 9 spots, Dual Berettas and Revolver on the wall, tutorial on inspect.
+
+## Play test 8 (2026-12-25, `light10`). Written and tested on copies, NOT in the map yet: CS2 must be closed, then `build_all.sh FOLDER full`, `install.sh FOLDER`, `buildcubemaps`
+- **Secret by the Rocket Tron sign:** signs and posters are displacements in the original, thin but solid. The importer made them walk-through. Way: top edge of the sign (z 92), down to the top edge of the Simpsons poster (z -176, the original has a "no fall damage" zone there), along it to the secret. All 74 are solid again (`fix_playtest9.py`, list: `tools/bsp_disp.py`).
+- **Surf ramps, light:** fixed pieces used the lightmap, pieces per difficulty the light points. Now all share the material `ramp_light` without light, with a soft picture calculated from the original. Pieces that meet differ by 1% (most 6%): `ramp_steps.py`.
+- **Surf ramps, bumpy:** the curves bend 5 degrees at every joint. `bends()` in `surf.py` lays 124 layers over 31 joints: 1 degree per step, about 1 unit higher.
+- **Best surf time 12.50s:** value of a test with bots from 2026-12-24. Records are saved under a new name now.
+- **Rectangle on the armory door:** the edge of a small light box. `box_edges.py` finds such parts: 90 before, 6 now (big parts over several rooms).
+- **Pink guns:** the armory is pink and red, so the reflection was right but ugly. One `env_cubemap_box` over the whole map with its picture taken at 864 48 -88 (grey bricks). `tools/cubemaps.py` shows the pictures of a build. Black knife = `buildcubemaps` was missing: needed after EVERY build, with the Workshop Tools.
+- **CSG.ari.O is agar.io now:** players stand still, camera from above that goes further away with mass, W A S D, Space splits, E gives mass away, viruses, leaderboard, cells join again after 8 to 15 s, back after 3 s. A guard leaves with R.
+- **Tutorial of the Dodge Course** also counted the hall above the pit. Limited to the pit.
+- `tools/cs2_console.py` sends commands to a running CS2 (`-netconport 29000`). Not while VConsole is open, it takes the only connection.

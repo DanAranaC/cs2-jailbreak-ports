@@ -17,7 +17,7 @@ run sims sims & run vmap prefabs_ok & run files python tools/check_files.py jail
 if [ "$MODE" = full ]; then NAV=1 bash projects/arcade/bake_vis.sh "$F" 4096 2 8 > "$R/build.txt" 2>&1; bash $T/use_map.sh "$F"; else bash projects/arcade/quick_build.sh "$F" > "$R/build.txt" 2>&1; tail -1 "$R/build.txt"; fi
 grep -aqE "OK: [0-9]+ compiled, 0 failed" "$B/log.txt" || { echo "BUILD FAILED"; tail -5 "$B/log.txt"; exit 1; }
 python projects/arcade/surf.py test > /dev/null && python $T/engine_games.py > /dev/null || exit 1                    # the engine tests run one after the other: they share a server
-engine $T/engine_games_now.js 110 games; engine $T/engine_surf_now.js 85 surf; engine $T/engine_secrets.js 75 secrets; show games surf secrets
+engine $T/engine_games_now.js 110 games; engine $T/engine_surf_now.js 85 surf; engine $T/engine_secrets.js 75 secrets; engine $T/engine_path.js 45 path; show games surf secrets path
 if [ "$MODE" = full ]; then
     run light python tools/check_light.py jail_arcade & run original_light python tools/original_light.py $BSP jail_arcade jb_arcade_b6 & run vis node tools/vis_check.mjs $BSP "$B/game/csgo_addons/jail_arcade/maps/jb_arcade_b6.vpk" & wait
     show light original_light vis; grep points "$R/original_light.txt"

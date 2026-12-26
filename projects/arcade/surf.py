@@ -35,6 +35,27 @@ def pieces(close=True):
     for P in F:
         n = list(normal([tuple(p) for p in P])); faces.append(dict(n=n if sum(k * (p - m) for k, p, m in zip(n, P[0], mid)) > 0 else [-k for k in n], p=P))
     out.append(dict(id=9640, name="", faces=faces, lo=[-1464, -160, min(p[2] for p in T + B)], hi=[-736, 96, max(p[2] for p in T + B)], mask=1, ride=None))
+    return out + bends(out) if close else out
+
+def bends(R):
+    """The curved ramps are flat pieces that turn 5 degrees at every joint: at 1000 units per second each joint is a kick ("bumpy"). They are all valleys, so layers with the angles between
+    (every degree) can lie over the joints: the ride is a curve, about 1 unit above the old joint, and the ends of every layer are below its neighbours."""
+    C = [b for b in R if b["ride"] and b["ride"][0] == 0 and b["id"] not in JAIL and len(slopes(b)) == 2 and b["hi"][0] - b["lo"][0] < 1300]; out = []
+    def ridge(b): top = sorted({tuple(round(x, 1) for x in p) for f in slopes(b) for p in f["p"]}, key=lambda p: -abs(p[1] - b["lo"][1]) - abs(p[1] - b["hi"][1])); m = (b["lo"][1] + b["hi"][1]) / 2; r = sorted(p for f in slopes(b) for p in f["p"] if abs(p[1] - m) < 2); return r[0], r[-1]
+    for a in C:
+        for b in C:
+            if a is b or a["name"] != b["name"] or abs(a["lo"][1] - b["lo"][1]) > 2: continue
+            (a0, a1), (b0, b1) = ridge(a), ridge(b)
+            if math.dist(a1, b0) > 40: continue       # they overlap by about 20 units
+            u, v = (math.atan2(q[2] - p[2], q[0] - p[0]) for p, q in ((a0, a1), (b0, b1)))
+            if not math.radians(1.5) < v - u < math.radians(8): continue
+            t = 48; r = t / math.tan((v - u) / 2); n = round(math.degrees(v - u)); x = (b0[2] - a0[2] + a0[0] * math.tan(u) - b0[0] * math.tan(v)) / (math.tan(u) - math.tan(v)); mid = [x, 0, a0[2] + (x - a0[0]) * math.tan(u)]; cx, cz = mid[0] - t * math.cos(u) - r * math.sin(u), mid[2] - t * math.sin(u) + r * math.cos(u)
+            for k in range(1, n):
+                w = u + (v - u) * k / n; c, s = math.cos(w), math.sin(w); px, pz = cx + r * s, cz - r * c; h = r * math.tan((v - u) / n / 2) + 3; W = (a["hi"][1] - a["lo"][1]) / 2; y = a1[1]; drop = W * 224 / 192     # section of the ramps: 192 wide, 224 high on each side
+                S = [(0, 0), (W, -drop), (W, -drop - 20), (-W, -drop - 20), (-W, -drop)]; at = lambda e, q: [px + e * c - q[1] * s, y + q[0], pz + e * s + q[1] * c]; A, B = [at(-h, q) for q in S], [at(h, q) for q in S]; faces = []; o = [px + 60 * s, y, pz - 60 * c]
+                for P in [A, B] + [[A[i], B[i], B[(i + 1) % 5], A[(i + 1) % 5]] for i in range(5)]:
+                    m = list(normal([tuple(p) for p in P])); faces.append(dict(n=m if sum(k * (p - q) for k, p, q in zip(m, P[0], o)) > 0 else [-k for k in m], p=P))
+                Q = A + B; out.append(dict(id=20000 + len(out), name=a["name"], faces=faces, lo=[min(p[i] for p in Q) for i in range(3)], hi=[max(p[i] for p in Q) for i in range(3)], mask=a["mask"], ride=None, bend=(a["id"], b["id"])))
     return out
 
 def slopes(b):

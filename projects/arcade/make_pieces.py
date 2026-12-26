@@ -22,7 +22,7 @@ c=lambda n,r,g,b: vmat(n,W,tint=tuple((x/255)**2.2 for x in(r,g,b)))
 RED,GREEN,BLUE,LIGHT=c('red',255,1,1),c('green',1,255,1),c('blue',1,60,255),c('light',200,200,200)
 disc=[(8*math.cos(t),8*math.sin(t),0,.5+.5*math.cos(t),.5+.5*math.sin(t)) for t in(2*math.pi*k/24 for k in range(24))]
 flat=lambda h:[(-h,-h,0,0,0),(h,-h,0,1,0),(h,h,0,1,1),(-h,h,0,0,1)]
-model('disc',disc,[GREEN,RED,BLUE])
+model('disc',disc,[GREEN,RED,BLUE,c('yellow',255,225,40),c('orange',255,140,30),c('pink',255,110,200),c('purple',160,80,255),c('cyan',60,230,255)])  # 3-7: food of CSG.ari.O
 # 0-3 heads, 4-7 trails, 8 wall
 model('tile',flat(7.5),[RED,GREEN,BLUE,LIGHT,c('red2',255,150,150),c('green2',150,255,150),c('blue2',140,150,255),c('white2',255,255,255),c('wall',110,110,110)])
 FACES=["white","csgo","thorgot","steam","white","homer","marge","bart","lisa","maggie","itchy","scratchy","doge","thinking","pokeball","rainbow"]
@@ -45,6 +45,8 @@ for arm in range(8):
         Q.append([at(e[0][0],32,-e[0][1]),at(e[1][0],32,-e[1][1]),at(e[1][0],32,e[1][1]),at(e[0][0],32,e[0][1])])
         Q.append([at(e[0][0],32-e[0][1],0),at(e[1][0],32-e[1][1],0),at(e[1][0],32+e[1][1],0),at(e[0][0],32+e[0][1],0)])
 many('swirl',Q,[c('swirl_blue',60,140,255),c('swirl_pink',255,90,200)])
+# virus of CSG.ari.O: a disc with 16 points, radius 8
+R=lambda r,k:(r*math.cos(math.pi*k/16),r*math.sin(math.pi*k/16),0,.5,.5); many('virus',[[(0,0,0,.5,.5),R(6.6,2*k-1),R(8.4,2*k),R(6.6,2*k+1)] for k in range(16)],[c('virus',40,190,40)])
 # one piece of a lightning bolt: 64 long along x, bent twice, two crossed strips so it is seen from every side (env_beam crashes CS2)
 B=[(0,0,0),(22,5,-4),(42,-5,4),(64,0,0)]; K=[]
 for (x0,y0,z0),(x1,y1,z1) in zip(B,B[1:]):
@@ -61,6 +63,10 @@ put('panorama/layout/custom_game/arcade.xml','''<root>
 '''+''.join(f'\t\t\t<Label class="Line" text="{{s:line{i}}}" />\n' for i in range(1,7))+'''			<Label class="Hint" text="{s:hint}" />
 		</Panel>
 		<Panel id="page" class="Hidden">
+			<Label class="Title" text="{s:title}" />
+'''+''.join(f'\t\t\t<Label class="Line" text="{{s:line{i}}}" />\n' for i in range(1,7))+'''			<Label class="Hint" text="{s:hint}" />
+		</Panel>
+		<Panel id="board" class="Hidden">
 			<Label class="Title" text="{s:title}" />
 '''+''.join(f'\t\t\t<Label class="Line" text="{{s:line{i}}}" />\n' for i in range(1,7))+'''			<Label class="Hint" text="{s:hint}" />
 		</Panel>
@@ -87,6 +93,22 @@ put('panorama/styles/custom_game/arcade.css','''.Root {
     transition-property: opacity;
     transition-duration: .3s;
     opacity: 1;
+}
+
+#board {
+    width: 340px;
+    horizontal-align: right;
+    margin-right: 24px;
+    margin-top: 240px;
+    flow-children: down;
+    padding: 14px 18px;
+    background-color: #1b0f1faa;
+    border-radius: 8px;
+    opacity: 1;
+}
+
+#board.Hidden {
+    opacity: 0;
 }
 
 #page {

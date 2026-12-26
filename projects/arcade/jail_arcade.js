@@ -829,7 +829,7 @@ function showHelp(slot, card, panel = "help", hint = "Press E: close") {
     if (card) { write("title", card.title); for (let i = 0; i < 6; i++) write(`line${i + 1}`, card.lines[i] ?? ""); write("hint", hint); }
     e.SetHasClassForPlayer(slot, panel, "Hidden", !card);
 }
-function resetHud() { for (const slot of hud.status.keys()) setStatus(slot); for (const slot of hud.help.keys()) { showHelp(slot); showHelp(slot, undefined, "page"); } hud.status.clear(); hud.help.clear(); }
+function resetHud() { for (const slot of hud.status.keys()) setStatus(slot); for (const slot of hud.help.keys()) { showHelp(slot); showHelp(slot, undefined, "page"); showHelp(slot, undefined, "board"); } hud.status.clear(); hud.help.clear(); }
 
 // ---------------------------------------------------------------- teleport doors on the upper floor (surf and climb): terrorists go to the game, guards to the buttons
 const DOORS = {
@@ -872,7 +872,7 @@ function updateDeathrace(pawns, now) {
 }
 
 // ---------------------------------------------------------------- surf times: clock while surfing, times on the podium, records on the wall (kept between maps)
-const RECORDS = "arcade surf 1", surfing = new Map(), seconds = (t) => t.toFixed(2) + "s";
+const RECORDS = "arcade surf 2", surfing = new Map(), seconds = (t) => t.toFixed(2) + "s";
 const records = [0, 0, 0];
 safely("load records", () => { const old = JSON.parse(Instance.GetSaveData() || "{}")[RECORDS]; if (Array.isArray(old)) old.forEach((t, i) => { if (i < 3 && t > 0) records[i] = t; }); });
 function resetSurfTimes() { surfing.clear(); for (let i = 1; i <= 3; i++) tell("surf_timer_score" + i, "SetMessage", ""); records.forEach((t, i) => tell("surf_timer_record" + i, "SetMessage", t ? seconds(t) : "--------")); }
@@ -883,7 +883,7 @@ PANELS.surf.won = (pawn, place) => {
     if (place < 3) tell("surf_timer_score" + (place + 1), "SetMessage", seconds(time));
     if (records[level] && time >= records[level]) return;
     records[level] = time; tell("surf_timer_record" + level, "SetMessage", seconds(time));
-    safely("save records", () => { let all = {}; try { all = JSON.parse(Instance.GetSaveData() || "{}"); } catch { /* unreadable: start again */ } all[RECORDS] = records; Instance.SetSaveData(JSON.stringify(all)); });
+    safely("save records", () => { let all = {}; try { all = JSON.parse(Instance.GetSaveData() || "{}"); } catch { /* unreadable: start again */ } delete all["arcade surf 1"]; all[RECORDS] = records; /* 1 held a time of a test with bots */ Instance.SetSaveData(JSON.stringify(all)); });
 };
 let surfHud = 0; // the speed on the screen changes 10 times per second, that is enough to read
 function updateSurfTimes(pawns, now) {
@@ -1193,54 +1193,112 @@ function resetPieces() { for (const e of pieces) if (e.IsValid()) e.Remove(); pi
 const clock = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 const YELLOW = { r: 255, g: 210, b: 30, a: 255 };
 
-// ---------------------------------------------------------------- CSG.AR.IO: everybody is a circle below the glass floor
-const BLOB = { x: 2048, y: -3104, floor: -1036, pellets: 688, field: 768, box: [[1280, -3872, -515], [2816, -2336, -176]], size: 8, green: 256, red: 32, warmup: 4 };
-const BLOB_SKINS = ["white", "csgo", "thorgot", "steam", "", "homer", "marge", "bart", "lisa", "maggie", "itchy", "scratchy", "doge", "thinking", "pokeball", "rainbow"], BLUE_SKIN = 16;
+// ---------------------------------------------------------------- CSG.AR.IO: agar.io below the glass floor. The players stand still on the glass and see the field from above
+// Mass 10 = radius 1 = 8 units. Every player has 1 to 8 cells.
+const BLOB = { x: 2048, y: -3104, floor: -1036, pellets: 688, box: [[1280, -3872, -515], [2816, -2336, -176]], size: 8, food: 256, viruses: 8, virus: 48, warmup: 4, start: 10, most: 2560, cells: 8, split: 20, feed: 18, back: 3, low: 170, high: 480 };
+const BLOB_SKINS = ["white", "csgo", "thorgot", "steam", "", "homer", "marge", "bart", "lisa", "maggie", "itchy", "scratchy", "doge", "thinking", "pokeball", "rainbow"], FOOD_SKINS = [0, 2, 3, 4, 5, 6, 7];
 const SKIN_SPOTS = BLOB_SKINS.map((_, i) => ({ x: BLOB.x + 624 * Math.cos(i * Math.PI / 8), y: BLOB.y + 624 * Math.sin(i * Math.PI / 8) }));
-const blob = { on: false, time: 90, left: 0, most: 4, tick: 0, step: 0, startFrom: 0, players: new Map(), pellets: [], queue: 0, skins: new Map(), spots: [] };
-const radiusOf = (area) => Math.sqrt(Math.max(0, area) / Math.PI);
+const blob = { on: false, time: 90, left: 0, most: 4, tick: 0, step: 0, startFrom: 0, players: new Map(), pellets: [], viruses: [], queue: 0, skins: new Map(), spots: [], last: 0 };
+const radiusOf = (mass) => Math.sqrt(Math.max(0, mass) / 10), massOf = (p) => p.cells.reduce((sum, c) => sum + c.m, 0);
 const inBlob = (pawn) => touches(pawn, BLOB.box, 0);
 function blobText(text, color) { tell("blob_timer_text0", "SetMessage", text); tell("blob_timer_text0", "SetTextColor", color); }
 function pelletSpot() { const a = Math.random() * 2 * Math.PI, r = Math.sqrt(Math.random()) * BLOB.pellets; return { x: BLOB.x + r * Math.cos(a), y: BLOB.y + r * Math.sin(a), z: BLOB.floor }; }
+const cellPlace = (p, c) => ({ x: c.x, y: c.y, z: BLOB.floor + 2 + Math.min(16, radiusOf(c.m)) + p.slot * 0.01 }); // bigger ones lie above smaller ones
+function newCell(p, x, y, m, now) { const c = { x, y, m, vx: 0, vy: 0, ready: now + Math.min(15, 8 + m * 0.01) }; c.piece = piece("face", cellPlace(p, c), p.skin, radiusOf(m)); p.cells.push(c); return c; }
+function dropCell(p, c) { unpiece(c.piece); p.cells.splice(p.cells.indexOf(c), 1); }
+function blobLeave(p) { // gives the player the normal view, legs and knife back
+    p.cells.forEach((c) => unpiece(c.piece)); p.cells = []; setStatus(p.slot); showHelp(p.slot, undefined, "board"); if (!p.pawn?.IsValid()) return;
+    safely("blob camera off", () => p.pawn.GetCustomCamera().SetMode(CustomCameraMode.DISABLED)); if (!p.pawn.IsAlive()) return;
+    p.pawn.SetMoveType(CSMoveType.WALK); if (p.knife && !p.pawn.FindWeaponBySlot(CSGearSlot.KNIFE)) p.pawn.GiveNamedItem("weapon_knife", true);
+}
 function blobClear() {
-    for (const p of blob.pellets) unpiece(p.piece); for (const p of blob.players.values()) { unpiece(p.piece); setStatus(p.slot); }
-    blob.pellets = []; blob.players.clear(); blob.queue = 0; blob.on = false;
+    for (const q of [...blob.pellets, ...blob.viruses]) unpiece(q.piece); for (const p of blob.players.values()) blobLeave(p);
+    blob.pellets = []; blob.viruses = []; blob.players.clear(); blob.queue = 0; blob.on = false;
 }
 function blobSpots(show) { if (show === blob.spots.length > 0) return; if (show) blob.spots = SKIN_SPOTS.flatMap((o, i) => (i === 4 ? [] : [piece("face", { ...o, z: BLOB.floor }, i, 8.25)])); else { blob.spots.forEach(unpiece); blob.spots = []; } }
 function resetBlob() { blobClear(); blob.spots = []; Object.assign(blob, { time: 90, left: 0, most: 4, startFrom: 0 }); blobText(clock(90), WHITE); }
 function blobStop() { const was = blob.on; blobClear(); setSign("blob_start", 0); setSign("blob_reset", 1); setSign("cycle_start", tron.on ? 1 : 0); blob.startFrom = Instance.GetGameTime() + 1; blobText(clock(blob.time), WHITE); return was; }
+function blobEnter(pawn, now) {
+    const slot = slotOf(pawn), used = new Set([...[...blob.players.values()].map((p) => p.skin), ...blob.skins.values()]), free = BLOB_SKINS.map((_, i) => i).filter((i) => i && i !== 4 && !used.has(i)); // nobody picked a face: everybody gets a different one
+    const o = pawn.GetAbsOrigin(), knife = pawn.FindWeaponBySlot(CSGearSlot.KNIFE), p = { slot, pawn, skin: blob.skins.get(slot) ?? (free.length ? free[random(0, free.length - 1)] : random(5, 15)), cells: [], best: 0, dead: 0, by: "", dx: 0, dy: 1, knife: !!knife, cam: undefined, name: pawn.GetOriginalPlayerController()?.GetPlayerName?.() ?? "Player" };
+    if (knife) pawn.DestroyWeapon(knife); pawn.Teleport({ velocity: STILL }); pawn.SetMoveType(CSMoveType.NONE); blob.players.set(slot, p);
+    const far = Math.hypot(o.x - BLOB.x, o.y - BLOB.y), k = Math.min(1, 640 / (far || 1)); newCell(p, BLOB.x + (o.x - BLOB.x) * k, BLOB.y + (o.y - BLOB.y) * k, BLOB.start, now); // starts where the player stands
+    blobCamera(p); safely("blob camera", () => { const c = pawn.GetCustomCamera(); c.Teleport(blobView(p)); c.SetMode(CustomCameraMode.CONTROLLED); });
+}
+const blobView = (p) => ({ position: { x: p.cam.x, y: p.cam.y, z: BLOB.floor + p.cam.h }, angles: { pitch: 90, yaw: 90, roll: 0 } }); // up on the screen is +y, right is +x
+function blobCamera(p) { // looks at the middle of your cells. More mass, or cells far apart = further away
+    if (!p.cells.length) return; const m = massOf(p), x = p.cells.reduce((s, c) => s + c.x * c.m, 0) / m, y = p.cells.reduce((s, c) => s + c.y * c.m, 0) / m;
+    const wide = Math.max(...p.cells.map((c) => Math.hypot(c.x - x, c.y - y) + radiusOf(c.m) * BLOB.size)), h = Math.min(BLOB.high, Math.max(BLOB.low * radiusOf(m) ** 0.4, wide * 1.7));
+    if (!p.cam) p.cam = { x, y, h }; else { p.cam.x += (x - p.cam.x) * 0.15; p.cam.y += (y - p.cam.y) * 0.15; p.cam.h += (h - p.cam.h) * 0.05; }
+}
 onInput("blob_start", () => safely("blob start", () => {
     const now = Instance.GetGameTime(), pawns = alivePawns().filter(inBlob); if (blob.on || tron.on || now < blob.startFrom || !pawns.length) return;
-    blobSpots(false); Object.assign(blob, { on: true, left: blob.time + BLOB.warmup, tick: now + 1, step: now, queue: BLOB.green + BLOB.red });
-    for (const pawn of pawns) { const slot = slotOf(pawn), skin = blob.skins.get(slot) ?? 0, o = pawn.GetAbsOrigin(); blob.players.set(slot, { slot, pawn, skin, area: Math.PI, best: Math.PI, dead: 0, boost: 0, piece: piece("face", { x: o.x, y: o.y, z: BLOB.floor + 2 }, skin, 1) }); }
+    blobSpots(false); Object.assign(blob, { on: true, left: blob.time + BLOB.warmup, tick: now + 1, step: now, last: now, queue: BLOB.food + BLOB.viruses });
+    for (const pawn of pawns) blobEnter(pawn, now);
     setSign("blob_start", 1); setSign("blob_reset", 0); setSign("cycle_start", 2);
 }));
 onInput("blob_stop", () => safely("blob stop", blobStop));
 for (const [word, step] of [["more", 30], ["less", -30]]) onInput("blob_time_" + word, () => safely("blob time", () => { if (blob.on) return; blob.time = Math.min(120, Math.max(30, blob.time + step)); blobText(clock(blob.time), WHITE); }));
 for (const [word, step] of [["more", 1], ["less", -1]]) onInput("blob_winners_" + word, () => safely("blob winners", () => { blob.most = Math.min(32, Math.max(3, blob.most + step)); setSign("blob_winners_sign", blob.most); }));
-const blobRank = () => [...blob.players.values()].sort((a, b) => b.area - a.area || b.best - a.best);
+const blobRank = () => [...blob.players.values()].sort((a, b) => massOf(b) - massOf(a) || b.best - a.best);
 function blobEnd() {
-    blobRank().forEach((p, place) => { if (isPlayer(p.pawn)) p.pawn.Teleport({ position: point(SJ_PODIUM[place < 3 ? place : place < blob.most ? 3 : 4]), angles: { pitch: 0, yaw: 0, roll: 0 }, velocity: STILL }); });
-    blobStop(); blobText("0:00", WHITE);
+    const order = blobRank().map((p) => p.pawn); blobStop(); // first everybody can move again, then the podium
+    order.forEach((pawn, place) => { if (isPlayer(pawn)) pawn.Teleport({ position: point(SJ_PODIUM[place < 3 ? place : place < blob.most ? 3 : 4]), angles: { pitch: 0, yaw: 0, roll: 0 }, velocity: STILL }); });
+    blobText("0:00", WHITE);
 }
-function blobDie(p, now) { p.area = Math.PI; p.dead = now + 5; p.boost = 0; paint(p.piece, BLUE_SKIN); }
-function blobStep(now) {
-    const list = [...blob.players.values()], live = list.filter((p) => now >= p.dead);
-    for (const p of list) if (p.dead && now >= p.dead) { p.dead = 0; paint(p.piece, p.skin); }
-    for (const p of live) {
-        if (p.dead > now) continue;
-        const r = radiusOf(p.area), reach = Math.min(16, r) * BLOB.size, o = p.at; let eaten = 0;
-        for (const q of blob.pellets) {
-            if (eaten >= 8 || r <= radiusOf(q.area) * 1.05 || Math.hypot(q.x - o.x, q.y - o.y) >= reach) continue;
-            eaten++; p.area += q.bad ? -5 * q.area : q.area; Object.assign(q, pelletSpot()); q.piece.Teleport({ position: { x: q.x, y: q.y, z: q.z } });
-        }
-        if (radiusOf(p.area) < 1 - 1e-9) { blobDie(p, now); continue; }
-        for (const q of live) if (q !== p && q.dead <= now && r > radiusOf(q.area) * 1.05 && Math.hypot(q.at.x - o.x, q.at.y - o.y) < reach) { p.area += q.area; blobDie(q, now); }
-        p.best = Math.max(p.best, p.area);
+function blobSplit(p, now) { // Space: every cell that is big enough becomes two, one half shoots forward
+    for (const c of [...p.cells]) { if (c.m < BLOB.split || p.cells.length >= BLOB.cells) continue; c.m /= 2; c.ready = now + Math.min(15, 8 + c.m * 0.01); const n = newCell(p, c.x + p.dx, c.y + p.dy, c.m, now), v = 380 + 45 * radiusOf(c.m); n.vx = p.dx * v; n.vy = p.dy * v; }
+}
+function blobFeed(p, now) { // E: throws a bit of mass away, for friends or to be faster
+    for (const c of p.cells) { if (c.m < BLOB.feed) continue; c.m -= 4; const r = radiusOf(c.m) * BLOB.size + 6, at = { x: c.x + p.dx * r, y: c.y + p.dy * r, z: BLOB.floor }; blob.pellets.push({ ...at, m: 3, vx: p.dx * 420, vy: p.dy * 420, by: p.slot, wait: now + 0.6, thrown: true, piece: piece("disc", at, FOOD_SKINS[p.slot % FOOD_SKINS.length], radiusOf(3)) }); }
+}
+function blobBurst(p, c, now) { // a big cell on a virus breaks into many
+    const n = Math.min(BLOB.cells - p.cells.length, Math.floor(c.m / 15) - 1); if (n <= 0) return; const part = c.m / (n + 1); c.m = part; c.ready = now + 10;
+    for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n + Math.random(), q = newCell(p, c.x, c.y, part, now); q.vx = Math.cos(a) * 330; q.vy = Math.sin(a) * 330; }
+}
+function inside(q, r) { const x = q.x - BLOB.x, y = q.y - BLOB.y, far = Math.hypot(x, y), most = BLOB.pellets + 24 - r * 0.6; if (far > most) { q.x = BLOB.x + x * most / far; q.y = BLOB.y + y * most / far; } }
+function blobMove(p, now, dt) {
+    const down = (k) => p.pawn.IsInputPressed(k), x = down(CSInputs.RIGHT) - down(CSInputs.LEFT), y = down(CSInputs.FORWARD) - down(CSInputs.BACK), n = Math.hypot(x, y); if (n) { p.dx = x / n; p.dy = y / n; }
+    const cells = p.cells, slow = Math.exp(-5 * dt), m = massOf(p), mx = cells.reduce((s, c) => s + c.x * c.m, 0) / m, my = cells.reduce((s, c) => s + c.y * c.m, 0) / m;
+    for (const c of cells) {
+        const v = n ? 150 * radiusOf(c.m) ** -0.45 : 0, pull = cells.length < 2 ? 0 : now >= c.ready ? 60 : v * 0.35, far = Math.max(1, Math.hypot(mx - c.x, my - c.y)); // your cells stay together, and join when they are ready
+        c.x += (p.dx * v + (mx - c.x) / far * pull + c.vx) * dt; c.y += (p.dy * v + (my - c.y) / far * pull + c.vy) * dt; c.vx *= slow; c.vy *= slow;
+        if (c.m > 100) c.m *= 1 - 0.004 * dt; // big cells lose mass slowly
     }
-    for (const p of list) p.piece.SetModelScale(Math.min(16, radiusOf(p.area)));
-    const order = blobRank();
-    order.forEach((p, i) => setStatus(p.slot, (p.dead ? "Eaten! Back in " + Math.ceil(p.dead - now) + "s" : `Mass ${Math.floor(p.area * 10)}`) + `  |  ${clock(Math.min(blob.time, blob.left))}  |  Place ${i + 1} of ${order.length}` + (i ? `  |  Next: ${Math.floor(order[i - 1].area * 10)}` : "")));
+    for (let i = 0; i < cells.length; i++) for (let j = cells.length - 1; j > i; j--) {
+        const a = cells[i], b = cells[j], ra = radiusOf(a.m) * BLOB.size, rb = radiusOf(b.m) * BLOB.size, x = b.x - a.x, y = b.y - a.y, far = Math.hypot(x, y); if (far >= ra + rb) continue;
+        if (now >= a.ready && now >= b.ready) { if (far < Math.max(ra, rb)) { a.x = (a.x * a.m + b.x * b.m) / (a.m + b.m); a.y = (a.y * a.m + b.y * b.m) / (a.m + b.m); a.m = Math.min(BLOB.most, a.m + b.m); dropCell(p, b); } continue; }
+        if (Math.hypot(b.vx, b.vy) > 60 || Math.hypot(a.vx, a.vy) > 60) continue; // still flying out of the other one
+        const push = Math.min(ra + rb - far, 200 * dt) / 2, ux = far > 0.01 ? x / far : 1, uy = far > 0.01 ? y / far : 0; a.x -= ux * push; a.y -= uy * push; b.x += ux * push; b.y += uy * push;
+    }
+    for (const c of cells) inside(c, radiusOf(c.m) * BLOB.size);
+}
+function blobStep(now) { // who eats what
+    const list = [...blob.players.values()], all = list.flatMap((p) => p.cells.map((c) => ({ p, c })));
+    for (const { p, c } of all) {
+        if (!p.cells.includes(c)) continue; let eaten = 0; const r = () => radiusOf(c.m), reach = Math.min(16, r()) * BLOB.size;
+        for (let i = blob.pellets.length - 1; i >= 0 && eaten < 8; i--) {
+            const q = blob.pellets[i]; if (r() <= radiusOf(q.m) * 1.05 || Math.hypot(q.x - c.x, q.y - c.y) >= reach || q.by === p.slot && now < q.wait) continue;
+            eaten++; c.m = Math.min(BLOB.most, c.m + q.m); if (q.thrown) { unpiece(q.piece); blob.pellets.splice(i, 1); } else { Object.assign(q, pelletSpot()); q.piece.Teleport({ position: { x: q.x, y: q.y, z: q.z } }); }
+        }
+        for (const v of blob.viruses) if (c.m > BLOB.virus * 1.25 && Math.hypot(v.x - c.x, v.y - c.y) < reach - radiusOf(BLOB.virus) * BLOB.size * 0.4) { c.m = Math.min(BLOB.most, c.m + 10); Object.assign(v, pelletSpot()); v.piece.Teleport({ position: { x: v.x, y: v.y, z: virusZ } }); blobBurst(p, c, now); break; }
+        for (const o of all) { // another player: 25% more mass, and the middle of the cell must be covered
+            if (o.p === p || !o.p.cells.includes(o.c) || c.m <= o.c.m * 1.25 || Math.hypot(o.c.x - c.x, o.c.y - c.y) >= (r() - radiusOf(o.c.m) * 0.35) * BLOB.size) continue;
+            c.m = Math.min(BLOB.most, c.m + o.c.m); dropCell(o.p, o.c); if (!o.p.cells.length) { o.p.dead = now + BLOB.back; o.p.by = p.name; }
+        }
+        p.best = Math.max(p.best, massOf(p));
+    }
+    for (const p of list) { if (p.dead && now >= p.dead) { p.dead = 0; blobBack(p, now); } for (const c of p.cells) c.piece.SetModelScale(Math.min(16, radiusOf(c.m))); }
+    const order = blobRank(); order.forEach((p) => setStatus(p.slot, p.dead ? `Eaten by ${p.by}! Back in ${Math.ceil(p.dead - now)}s` : `Mass ${Math.floor(massOf(p))}  |  ${clock(Math.min(blob.time, blob.left))}  |  WASD move, SPACE split, E feed`));
+}
+const virusZ = BLOB.floor + 2 + radiusOf(BLOB.virus); // small cells can hide below a virus
+function blobBack(p, now) { // a new start, far from everybody who could eat you
+    const others = [...blob.players.values()].filter((o) => o !== p).flatMap((o) => o.cells), room = (s) => Math.min(...others.map((c) => Math.hypot(c.x - s.x, c.y - s.y) - radiusOf(c.m) * BLOB.size), 9999);
+    const at = Array.from({ length: 10 }, pelletSpot).sort((a, b) => room(b) - room(a))[0]; newCell(p, at.x, at.y, BLOB.start, now);
+}
+function blobBoard() { // the best six, on the right side of the screen
+    const order = blobRank(), row = (p, i) => `${i + 1}. ${p.name.slice(0, 16)}  ${Math.floor(massOf(p))}`;
+    order.forEach((me, place) => { const lines = order.slice(0, 6).map((p, i) => (p === me ? "> " : "") + row(p, i)); if (place > 5) lines[5] = "> " + row(me, place); showHelp(me.slot, { title: "Leaderboard", lines }, "board", `You: place ${place + 1} of ${order.length}`); });
 }
 function updateBlob(pawns, now) {
     if (!blob.on) {
@@ -1248,25 +1306,27 @@ function updateBlob(pawns, now) {
         for (const pawn of inside) { const o = pawn.GetAbsOrigin(), i = SKIN_SPOTS.findIndex((s) => Math.hypot(s.x - o.x, s.y - o.y) < 66); if (i >= 0 && i !== 4 && blob.skins.get(slotOf(pawn)) !== i) { const slot = slotOf(pawn); blob.skins.set(slot, i); setStatus(slot, "Skin: " + BLOB_SKINS[i]); later(3, () => { if (!blob.on) setStatus(slot); }); } }
         return;
     }
-    for (let n = 0; n < 24 && blob.queue > 0; n++) { // a few circles per tick, so the start does not stutter
-        const bad = blob.queue <= BLOB.red, kind = random(0, 100), area = Math.PI * (kind === 0 ? 4 : kind <= 5 ? 1 : 0.25), at = pelletSpot(); blob.queue--;
-        blob.pellets.push({ ...at, bad, area, piece: piece("disc", at, bad ? 1 : 0, radiusOf(area)) });
+    for (let n = 0; n < 24 && blob.queue > 0; n++) { // a few per tick, so the start does not stutter
+        const at = pelletSpot(), kind = random(0, 100), m = kind === 0 ? 40 : kind <= 5 ? 10 : 2.5;
+        if (blob.queue-- <= BLOB.viruses) { at.z = virusZ; blob.viruses.push({ ...at, piece: piece("virus", at, 0, radiusOf(BLOB.virus)) }); } else blob.pellets.push({ ...at, m, piece: piece("disc", at, FOOD_SKINS[random(0, FOOD_SKINS.length - 1)], radiusOf(m)) });
     }
+    const dt = Math.min(0.1, Math.max(0, now - blob.last)), running = blob.left <= blob.time; blob.last = now;
     for (const p of [...blob.players.values()]) {
-        if (!isPlayer(p.pawn) || !inBlob(p.pawn)) { blob.players.delete(p.slot); unpiece(p.piece); setStatus(p.slot); continue; }
-        const o = p.at = p.pawn.GetAbsOrigin(), size = Math.min(16, radiusOf(p.area)), running = blob.left <= blob.time; p.piece.Move({ position: { x: o.x, y: o.y, z: BLOB.floor + 2 + size / 2 + p.slot * 0.01 } });
-        if (!running || p.dead) continue;
-        if (p.pawn.WasInputJustPressed(CSInputs.USE) && now >= p.boost && size >= 1.2) { p.boost = now + 2; p.area *= 0.81; } // -10% radius for 2 seconds of speed
-        const most = 250 * ((16 - size + 1) / 16 * 0.45 + 0.05) * (now < p.boost ? 1.5 : 1), v = p.pawn.GetAbsVelocity(), speed = Math.hypot(v.x, v.y);
-        if (speed > most + 1) p.pawn.Teleport({ velocity: { x: v.x * most / speed, y: v.y * most / speed, z: v.z } });
+        if (!isPlayer(p.pawn) || !inBlob(p.pawn) || p.pawn.GetTeamNumber() === 3 && p.pawn.WasInputJustPressed(CSInputs.RELOAD)) { blobLeave(p); blob.players.delete(p.slot); continue; } // a guard can go with R
+        if (running && !p.dead) {
+            blobMove(p, now, dt); if (p.pawn.WasInputJustPressed(CSInputs.JUMP)) blobSplit(p, now); if (p.pawn.WasInputJustPressed(CSInputs.USE)) blobFeed(p, now);
+            for (const c of p.cells) c.piece.Move({ position: cellPlace(p, c) });
+        }
+        blobCamera(p); safely("blob camera moves", () => p.pawn.GetCustomCamera().Move(blobView(p)));
     }
+    for (const q of blob.pellets) if (q.thrown && (Math.abs(q.vx) > 4 || Math.abs(q.vy) > 4)) { const slow = Math.exp(-5 * dt); q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= slow; q.vy *= slow; inside(q, 0); q.piece.Move({ position: { x: q.x, y: q.y, z: q.z } }); }
     if (!blob.players.size) { blobStop(); return; }
-    if (now >= blob.step) { blob.step = now + 0.05; if (blob.left <= blob.time) blobStep(now); }
+    if (now >= blob.step) { blob.step = now + 0.05; if (running) blobStep(now); }
     if (now < blob.tick) return;
-    blob.tick += 1; blob.left--;
+    blob.tick += 1; blob.left--; if (blob.left > 0) blobBoard();
     if (blob.left <= 0) blobEnd();
     else if (blob.left === blob.time) { blobText("GO!!", GREEN); tell("blob_start_sound", "StartSound"); }
-    else if (blob.left > blob.time) { const n = blob.left - blob.time; blobText(`${n}!`, RED); tell("blob_warmup_sound", "StartSound"); for (const slot of blob.players.keys()) setStatus(slot, `Starts in ${n}`); }
+    else if (blob.left > blob.time) { const n = blob.left - blob.time; blobText(`${n}!`, RED); tell("blob_warmup_sound", "StartSound"); for (const slot of blob.players.keys()) setStatus(slot, `Starts in ${n}  |  WASD move, SPACE split, E feed`); }
     else blobText(clock(blob.left), WHITE);
 }
 
@@ -1452,7 +1512,7 @@ const HELP = [
     { title: "Colors", inside: (p) => inColors(p, 40), lines: ["Do what the pictures on the wall show. Two pictures = do both.", "GO TO + face: stand on the 3 squares next to that face.", "LOOK AT + face: turn to that face on the wall.", "A color: stand on it. Jump: one jump is enough.", "Wrong when the pictures go away = you lose health.", "All pictures are explained on the wall outside."] },
     { title: "Colors (guard)", inside: (p) => touches(p, [[1153, 1870, -170], [1290, 2060, -60]], 0), lines: ["Start / Stop: begins and ends the orders.", "Easy, Med, Hard: less time and harder orders.", "Extreme: always two orders. Later the pictures", "go away after 2 seconds: remember them!", "Auto On: gets harder by itself every 6 orders.", "Auto Off: stays on the difficulty you picked.", "Damage: health a prisoner loses for a mistake."] },
     { title: "Extreme Jumprope", inside: (p) => touches(p, ROPE_AREA), lines: ["Jump over the rope. Two hits and you are dead.", "With COLORS on: look at the color on the wall", "and stand on the floor of that color in time.", "The last one alive wins."] },
-    { title: "CSG.AR.IO", inside: inBlob, lines: ["Look DOWN and run: you are the circle under the glass.", "Eat green dots and smaller players to grow.", "Red dots make you lose mass.", "Press E for speed: costs some mass.", "If you are eaten you turn blue and come back in 5s.", "Most mass at the end wins. Pick a face at the edge!"] },
+    { title: "CSG.AR.IO", inside: inBlob, lines: ["Like agar.io. Walk on a face at the edge to pick it.", "W A S D: move. Eat dots and smaller players.", "Space: split, to catch somebody. E: give mass away.", "Green spiky virus: breaks big cells, hides small ones.", "Eaten: you come back small after 3 seconds.", "Most mass at the end wins."] },
     { title: "Tron", inside: (p) => { const o = p.GetAbsOrigin(); return o.x > 1336 && o.x < 1662 && o.y > -1968 && o.y < -1880 && o.z < -420; }, lines: ["Stand in a booth and look at the black wall.", "W A S D turns your light cycle.", "Attack (left mouse) fires a rocket that makes a hole.", "Do not hit a line or the border.", "The last one alive wins."] },
     { title: "Tapper", inside: (p) => { const o = p.GetAbsOrigin(); return o.x > 4030 && o.x < 4200 && o.y > 1200 && o.y < 2096 && o.z < -60; }, lines: ["Press E on the $ button as fast as you can.", "Buy the guns on the left: they tap for you.", "Buy the items on the right: your own taps give more.", "Most money at the end wins."] },
     { title: "Spelling Bee", inside: (p) => bee.game === "spell" && boothOf(p) >= 0, lines: ["Listen to the word and what it means. Wait for the bell.", "Aim at the letters on your wall and press E.", "Words have no accents: write \"irmao\".", "If the guard turned on Typing: press Y, write the", "word in the chat and press Enter. Others can read it!", "Finish before the time is over."] },
@@ -1462,7 +1522,7 @@ const HELP = [
     { title: "Deathrace", inside: near(1608, 2792, -511), lines: ["Race through all the rooms.", "Red squares: keep jumping, never stand still.", "Last room: very heavy gravity, you can not jump.", "Walk along the beam."] },
     { title: "Strafe Jump", inside: near(1600, -1048, -510, 110), lines: ["Jump, let go of W,", "and turn with A or D together with the mouse", "to fly further.", "No knife and no legs while you play."] },
     { title: "Climb", inside: near(4224, -1120, -158), lines: ["Climb to the top. Easy, medium and hard ways.", "Blue donuts heal you.", "The green river burns.", "Guards can turn on Low Gravity and Auto Bhop."] },
-    { title: "Dodge Course", inside: (p) => { const o = p.GetAbsOrigin(); return o.x > 2176 && o.x < 2688 && o.y > -1824 && o.y < 3744 && o.z < -480; }, lines: ["Get to the other side.", "Balls, barrels and green water kill.", "Do not let the platform push you into a pipe or slab."] },
+    { title: "Dodge Course", inside: (p) => { const o = p.GetAbsOrigin(); return o.x > 2176 && o.x < 2688 && o.y > -1824 && o.y < 3744 && o.z < -540; }, lines: ["Get to the other side.", "Balls, barrels and green water kill.", "Do not let the platform push you into a pipe or slab."] },
 ];
 // Every Colors picture on the wall next to the Colors sign, 4 in a row. Same order as WALL in fix_playtest4.py.
 const WALL_CARDS = [
