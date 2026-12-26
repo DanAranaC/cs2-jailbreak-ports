@@ -62,20 +62,36 @@ function updateIslands(dt) {
     if (islands.every(s => s.state === "away")) return flyIn();
     if (coming && islands.every(s => s.state === "home")) { shuffling = coming = false; allowJump(true); tablePlaces(); sound("horn", [1000, 330, 500]); say("The islands are here: " + islands.map(s => `${MAP.docks[s.dock][0]} ${s.name}`).sort().join("   ")); }
 }
-const over = (s, at, up = 250) => Math.abs(at[0] - s.at[0]) < 800 && Math.abs(at[1] - s.at[1]) < 800 && at[2] > s.at[2] - 60 && at[2] < s.at[2] + up;
-// People on a moving island can walk but not jump (João, 2026-12-26: correcting the speed of a jump never felt right). Who leaves the ground is put back on the same spot of the island
+const over = (s, at, up = 900) => Math.abs(at[0] - s.at[0]) < 800 && Math.abs(at[1] - s.at[1]) < 800 && at[2] > s.at[2] - 60 && at[2] < s.at[2] + up;
+// People on a moving island can walk but not jump (João, 2026-12-26: correcting the speed of a jump never felt right). Who leaves the ground is put back on the same spot, also on a roof
 // Three locks: no jump strength for everybody while islands fly, a hold right after the game moved the players (same tick), and the event of the jump itself
 const JUMP = 301.993377; function allowJump(on) { safely("jump strength", () => Console.SetConvar("sv_jump_impulse", on ? JUMP : 0)); }
 Instance.OnPlayerJump(({ player }) => { if (shuffling) Instance.QueueAfterThinks(() => safely("jump", () => { if (player?.IsValid() && player.IsAlive()) updateRider(person(player)); })); });
 function holdRiders() { for (const s of islands) if (s.state === "in" || s.state === "out") { const e = entityOf(s); if (e) s.at = arr(e.GetAbsOrigin()); } for (const p of players) if (p.pawn.IsValid() && p.pawn.IsAlive()) { p.at = arr(p.pawn.GetAbsOrigin()); updateRider(p); } }
 function updateRider(p) {
     const s = islands.find(q => (q.state === "in" || q.state === "out") && over(q, p.at)); if (!s || p.ride) { p.rider = undefined; return; }
-    const h = p.rider ??= {}, here = sub(p.at, s.at), ground = p.pawn.GetGroundEntity(); if (ground && here[2] > -8) { h.off = here; return; }
-    if (!h.off && here[2] > -8) return;      // still falling onto the island: let it land first
-    const off = h.off ?? here; p.pawn.Teleport({ position: V(s.at[0] + off[0], s.at[1] + off[1], s.at[2] + 1), velocity: V(0, 0, Math.min(0, s.way[2] * s.v) - 60) });
+    const h = p.rider ??= { fall: 0, t: now }, here = sub(p.at, s.at), dt = now - h.t; h.t = now;      // h.off = where on the island, h.fall = falling speed
+    if (p.pawn.GetGroundEntity() && here[2] > -8) {      // the measured place can be one tick behind the island (7 units). Only the change between two ticks on the ground counts, so this mistake never adds up
+        h.off = !h.off ? here : h.seen ? add(h.off, sub(here, h.seen)) : h.off; h.seen = here; h.fall = 0; return;
+    }
+    h.seen = undefined;
+    if (!h.off) { if (here[2] > -8) return; h.off = [here[0], here[1], 0]; }      // still falling onto the island: let it land first
+    if (dt > 0 && (h.fall || here[2] <= h.off[2] + .5)) {       // not a jump: walked off something, or the island went away under the feet. Look for the ground below
+        const old = h.off, walk = walking(p); let to = [old[0] + walk[0] * dt, old[1] + walk[1] * dt], floor = floorBelow(p, s, to, old[2]); if (floor === undefined) { to = old; floor = floorBelow(p, s, to, old[2]) ?? old[2]; }
+        if (!h.fall && floor > old[2] - 18) h.off = [to[0], to[1], floor]; else { h.fall += 800 * dt; h.off = [to[0], to[1], Math.max(floor, old[2] - h.fall * dt)]; if (h.off[2] === floor) h.fall = 0; }
+    }
+    p.pawn.Teleport({ position: V(...add(add(s.at, h.off), [0, 0, 1])), velocity: V(0, 0, Math.min(0, s.way[2] * s.v) - 60) });
+}
+function walking(p) {       // the way the keys of the player point. Measured from positions it was wrong on a moving island
+    const key = k => p.pawn.IsInputPressed(k) ? 1 : 0, f = key(CSInputs.FORWARD) - key(CSInputs.BACK), r = key(CSInputs.RIGHT) - key(CSInputs.LEFT), a = p.pawn.GetEyeAngles().yaw * Math.PI / 180, l = Math.hypot(f, r) || 1;
+    return [(f * Math.cos(a) + r * Math.sin(a)) * 200 / l, (f * Math.sin(a) - r * Math.cos(a)) * 200 / l];
+}
+function floorBelow(p, s, [x, y], z) {      // height of the ground on the island, undefined = a wall is in the way
+    const a = add(s.at, [x, y, z + 4]), hit = Instance.TraceBox({ start: V(...a), end: V(a[0], a[1], a[2] - 1200), mins: V(-15.5, -15.5, 0), maxs: V(15.5, 15.5, 40), ignoreEntity: p.pawn });
+    return hit.startedInSolid ? undefined : hit.didHit ? hit.end.z - s.at[2] : -Infinity;
 }
 function flyIn() {      // the islands jump to another far place in the clouds: whoever stands on one goes with it
-    const guests = players.map(p => { const s = islands.find(q => over(q, p.at, 400)); return s && { p, s, off: sub(p.at, s.at) }; }).filter(Boolean); sendIn();
+    const guests = players.map(p => { const s = islands.find(q => over(q, p.at)); return s && { p, s, off: sub(p.at, s.at) }; }).filter(Boolean); sendIn();
     for (const { p, s, off } of guests) { p.rider = undefined; p.pawn.Teleport({ position: V(...add(add(s.from, off), [0, 0, 4])), velocity: V(0, 0, 0) }); }
 }
 function sendIn() { const order = newOrder(islands.map(s => s.dock)); islands.forEach((s, i) => { s.dock = order[i]; start(s, MAP.far[s.dock], DOCK[s.dock], "in"); }); shuffling = coming = true; allowJump(false); }

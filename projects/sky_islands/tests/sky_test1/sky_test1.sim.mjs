@@ -5,6 +5,8 @@ const src = fs.readFileSync(DIR + "scripts/sky_test1.js", "utf8").replace(/^impo
 const inMap = new Set(fs.readFileSync(DIR + "sky_test1.vmap", "latin1").split(/[^\x20-\x7e]+/)), dt = 1 / 64, allErrors = [];
 const ok = (name, c) => { console.log(c ? "ok  " : "FAIL", name); if (!c) process.exitCode = 1; }, dist = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
 const run = new Function("Instance", "Console", "Entities", "CSInputs", "CSMoveType", "CSDamageTypes", "CSDamageFlags", src);
+// what stands on a moving island: [x0, y0, x1, y1, height]
+const BLOCKS = [[-800, -800, 800, 800, 0], [290, 200, 550, 460, 154], [-60, -8, 60, 8, 290]], surface = (x, y, z = 1e9) => Math.max(-1e4, ...BLOCKS.filter(b => x > b[0] - 15.5 && x < b[2] + 15.5 && y > b[1] - 15.5 && y < b[3] + 15.5 && b[4] <= z).map(b => b[4]));
 function world(count = 1) {
     const w = { now: 10, ents: new Map(), said: [], cb: {}, players: [], convars: {}, heard: [], text: "" }; let think;
     const home = name => { let m; if (m = name.match(/^island_(\w)$/)) return MAP.docks[MAP.islands.indexOf(m[1])].slice(1); return [0, 0, 0]; };
@@ -20,14 +22,16 @@ function world(count = 1) {
         w.ents.set(name, e); return e;
     }
     w.entity = entity;
-    const Instance = new Proxy({ GetGameTime: () => w.now, SetNextThink() {}, SetThink: f => think = f, DebugScreenText: o => w.text = o.text, QueueAfterThinks: f => f(), GetAllPlayerControllers: () => w.players.map(p => p.ctl) }, { get: (t, k) => t[k] ?? (f => { w.cb[k] = f; }) });
+    const Instance = new Proxy({ GetGameTime: () => w.now, SetNextThink() {}, SetThink: f => think = f, DebugScreenText: o => w.text = o.text, QueueAfterThinks: f => f(), TraceBox: o => {
+            const n = MAP.islands.find(n => { const a = entity("island_" + n).at; return Math.abs(o.start.x - a[0]) < 900 && Math.abs(o.start.y - a[1]) < 900 && Math.abs(o.start.z - a[2]) < 1000; }); if (!n) return { didHit: false, end: o.end };
+            const a = entity("island_" + n).at, x = o.start.x - a[0], y = o.start.y - a[1], z = o.start.z - a[2], top = surface(x, y); if (top > z) return { startedInSolid: true, didHit: true, end: o.start }; return top < o.end.z - a[2] ? { didHit: false, end: o.end } : { didHit: true, end: { x: o.start.x, y: o.start.y, z: a[2] + top } }; }, GetAllPlayerControllers: () => w.players.map(p => p.ctl) }, { get: (t, k) => t[k] ?? (f => { w.cb[k] = f; }) });
     const Console = { Log: t => { w.said.push(t.replace("sky: ", "")); if (/problem:/.test(t)) allErrors.push(t); }, SetConvar: (k, v) => w.convars[k] = v };
     for (let slot = 0; slot < count; slot++) {
         const p = { p: [-200, 0, 4], v: [0, 0, 0], a: { pitch: 0, yaw: 0 }, hp: 100, keys: new Set(), duck: false, fly: false };
-        p.pawn = { IsValid: () => true, IsAlive: () => p.hp > 0, IsNoclipping: () => false, GetMoveType: () => 2, GetGroundEntity: () => p.air || p.fly ? undefined : {}, IsDucked: () => p.duck, GetAbsOrigin: () => ({ x: p.p[0], y: p.p[1], z: p.p[2] }), GetEyePosition: () => ({ x: p.p[0], y: p.p[1], z: p.p[2] + 64 }), GetEyeAngles: () => p.a, GetAbsVelocity: () => ({ x: p.v[0], y: p.v[1], z: p.v[2] }), GetPlayerController: () => p.ctl, WasInputJustPressed: k => p.keys.has(k), TakeDamage: o => { p.hp -= o.damage; }, Teleport: o => { if (o.position) p.p = [o.position.x, o.position.y, o.position.z]; if (o.velocity) p.v = [o.velocity.x, o.velocity.y, o.velocity.z]; if ([...p.p, ...p.v].some(x => !Number.isFinite(x))) throw Error("player NaN"); } };
+        p.pawn = { IsValid: () => true, IsAlive: () => p.hp > 0, IsNoclipping: () => false, GetMoveType: () => 2, GetGroundEntity: () => p.air || p.fly ? undefined : {}, IsDucked: () => p.duck, GetAbsOrigin: () => ({ x: p.p[0], y: p.p[1], z: p.p[2] }), GetEyePosition: () => ({ x: p.p[0], y: p.p[1], z: p.p[2] + 64 }), GetEyeAngles: () => p.a, GetAbsVelocity: () => ({ x: p.v[0], y: p.v[1], z: p.v[2] }), GetPlayerController: () => p.ctl, IsInputPressed: k => p.hold === k, WasInputJustPressed: k => p.keys.has(k), TakeDamage: o => { p.hp -= o.damage; }, Teleport: o => { if (o.position) p.p = [o.position.x, o.position.y, o.position.z]; if (o.velocity) p.v = [o.velocity.x, o.velocity.y, o.velocity.z]; if ([...p.p, ...p.v].some(x => !Number.isFinite(x))) throw Error("player NaN"); } };
         p.ctl = { GetPlayerPawn: () => p.pawn, GetPlayerSlot: () => slot }; w.players.push(p);
     }
-    run(Instance, Console, { FindByName: n => { const e = entity(n); return e ? [e] : []; } }, { USE: "use" }, { WALK: 2 }, {}, {});
+    run(Instance, Console, { FindByName: n => { const e = entity(n); return e ? [e] : []; } }, { USE: "use", FORWARD: "f", BACK: "b", LEFT: "l", RIGHT: "r" }, { WALK: 2 }, {}, {});
     w.tick = (seconds, each) => { for (let n = Math.round(seconds / dt); n-- > 0;) { w.now += dt; each?.();
         for (const e of w.ents.values()) if (e.train && e.v && e.path !== undefined) { const a = MAP.far[e.path], b = MAP.docks[e.path].slice(1), to = e.dir > 0 ? b : a, l = dist(e.at, to), s = Math.min(l, e.v * dt); if (l) e.at = e.at.map((x, i) => x + (to[i] - x) / l * s); if (s === l) e.v = 0; }
         for (const p of w.players) if (p.fly) { p.v[2] -= (w.convars.sv_gravity ?? 800) * dt; p.p = p.p.map((x, i) => x + p.v[i] * dt); }
@@ -88,6 +92,17 @@ for (const n of MAP.islands) {
     });
     ok(`ride ${n}: ${jumps} tries to jump, at most ${top.toFixed(0)} off the ground while it moves (${still.toFixed(0)} when it stands still), ${lost} ticks off the island`, jumps > 15 && top < 15 && !lost && p.hp > 0);
     ok("jump strength is normal after the flight", w.convars.sv_jump_impulse > 300); w.tick(6); p.p = [-200, 0, 30]; p.v = [0, 0, 200]; p.air = true; w.chat(p, "!shuffle"); w.tick(5); ok("people on the main island are not held, but nobody has jump strength", p.v[2] === 200 && p.p[2] === 30 && w.convars.sv_jump_impulse === 0); p.air = false;
+}
+// ---- on top of something: a roof, the sign. Jumps do nothing, walking off the edge is a normal fall
+for (const [what, x, y, high] of [["roof", 420, 330, 154], ["sign", 0, 0, 290]]) for (const leave of [false, true]) {
+    const w = world(1), [p] = w.players; w.tick(14); w.chat(p, "!ride a"); const isl = w.entity("island_A"); p.p = [isl.at[0] + x, isl.at[1] + y, isl.at[2] + high]; let before = [...isl.at], low = 1e9, top = 0, step = 0, moving = 0, last = high, end; p.air = false;
+    w.tick(30, () => {
+        const d = isl.at.map((q, i) => q - before[i]); before = [...isl.at]; if (Math.hypot(...d) > 400) { last = undefined; return; } const u = d.map(q => q / dt), fly = Math.hypot(...u) > 15; if (fly) moving += dt; const go = leave && moving > 3 && moving < 4.5 ? 200 : 0; p.a = { yaw: 90, pitch: 0 }; p.hold = go ? "f" : undefined;
+        if (!p.air) { p.p = p.p.map((q, i) => q + d[i]); p.p[1] += go * dt; const r = p.p.map((q, i) => q - isl.at[i]); if (surface(r[0], r[1], r[2] + 5) < r[2] - 2) { p.air = true; p.v = [u[0], u[1] + go, -10]; } else if (fly && Math.floor(w.now * 5) !== Math.floor((w.now - dt) * 5)) { p.air = true; p.v = [2 * u[0], 2 * u[1], 60]; p.p[2] += 1; } }
+        else { p.v[2] -= 800 * dt; p.p = p.p.map((q, i) => q + p.v[i] * dt); const r = p.p.map((q, i) => q - isl.at[i]), f = surface(r[0], r[1], r[2] + 25); if (r[2] <= f + .1) { p.air = false; p.p[2] = isl.at[2] + f; } }
+        const h = p.p[2] - isl.at[2]; if (fly) { low = Math.min(low, h); top = Math.max(top, h); if (last !== undefined) step = Math.max(step, last - h); } last = h; end = h;
+    });
+    ok(`${what}, ${leave ? "walks off" : "stays"}: height ${low.toFixed(0)} to ${top.toFixed(0)}, biggest step down in one tick ${step.toFixed(1)}, at the end ${end.toFixed(0)}`, p.hp > 0 && top < high + 12 && (leave ? Math.abs(end) < 3 && low > -10 && step < 15 : low > high - 10 && Math.abs(end - high) < 3));
 }
 // ---- table
 {

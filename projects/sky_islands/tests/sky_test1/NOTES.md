@@ -2,7 +2,7 @@
 
 Only plain debug blocks: João wants no modelling yet (2026-12-26). It only answers the questions T1 to T8 of `../../PLAN.md`. Real distances of the plan.
 
-**State 2026-12-26:** third version is written into the addon, simulator 55 ok. João builds it in Hammer himself (F9, light settings of `docs/5-lighting-and-builds.md`), so the game can stay open.
+**State 2026-12-26:** third version played: all islands carry people, jumping is blocked, jump is normal afterwards, table is readable. The fix for people on a roof is in the script (no build), simulator 59 ok, not seen in the game yet.
 
 | Do | Command |
 |---|---|
@@ -35,6 +35,9 @@ Third round (João, 2026-12-26):
 - **A is the best way for sure: `func_tracktrain`.** The islands moved by the script (`Move` and `Teleport` on a `func_brush`) did not carry him. All six are trains now.
 - He could still jump, scroll wheel most of all. The hold ran before the game moved the player, one tick late. Now: `sv_jump_impulse` 0 for everybody while islands fly (not known yet if the game accepts it from a script), hold in `QueueAfterThinks`, `OnPlayerJump`. If CS2 leaves the map in the middle of a flight, `sv_jump_impulse 301.993377` in the console brings the jump back.
 - T6: landing on the ledge is pretty easy. Done.
+
+Fourth round (João, 2026-12-26): all of that works, scroll still does a tiny bit. Standing on top of something bugged and went all the way down: the hold put everybody at the height of the island's floor. Now `updateRider` keeps the height, looks for the ground with `TraceBox`, and people can walk off a roof. The measured place of a player can be one tick behind the island (7 units): only the change between two ticks counts, else he slides away with every jump.
+The flight directions are random: run the simulator several times after a change here, one run can pass by luck.
 
 Still open: T4 with a friend, T7 a base number of frames.
 Later, with the looks: sharp sun shadows in the storm.
