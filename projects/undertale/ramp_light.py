@@ -6,7 +6,26 @@ import lzma, os, struct
 import numpy as np
 from PIL import Image
 SIZE, PAD, STEP, BLUR, FLOOR = 4096, 12, 16, 90., .015
-VMAT = '"Layer0"\n{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n\t"F_BLEND_MODE"\t\t"0"\n\t"TextureColor"\t\t"materials/undertale_ramps/%s_color.png"\n\t"SystemAttributes"\n\t{\n\t\t"PhysicsSurfaceProperties"\t\t"gravel"\n\t}\n}\n'
+VMAT = '"Layer0"\n{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n\t"F_BLEND_MODE"\t\t"0"\n\t"TextureColor"\t\t"materials/undertale_ramps/%s.vtex"\n\t"SystemAttributes"\n\t{\n\t\t"PhysicsSurfaceProperties"\t\t"gravel"\n\t}\n}\n'
+
+# BC7 instead of the usual DXT1: DXT1 made reddish and greenish patches in the dark colors (error 0.6 of 255, BC7 0.07). The compiler makes it 2048 in both cases
+NONE = '"CDmeImageProcessor" { "m_algorithm" "string" "%s" "m_stringArg" "string" "" "m_vFloat4Arg" "vector4" "0 0 0 0" }'
+VTEX = """<!-- dmx encoding keyvalues2_noids 1 format vtex 1 -->
+"CDmeVtex"
+{
+	"m_inputTextureArray" "element_array" [ "CDmeInputTexture" { "m_name" "string" "InputTexture0" "m_fileName" "string" "materials/undertale_ramps/@_color.png" "m_colorSpace" "string" "srgb" "m_typeString" "string" "2D" "m_imageProcessorArray" "element_array" [ """ + NONE % "None" + """ ] } ]
+	"m_outputTypeString" "string" "2D"
+	"m_outputFormat" "string" "BC7"
+	"m_outputClearColor" "vector4" "0 0 0 0"
+	"m_nOutputMinDimension" "int" "0"
+	"m_nOutputMaxDimension" "int" "0"
+	"m_textureOutputChannelArray" "element_array" [ "CDmeTextureOutputChannel" { "m_inputTextureArray" "string_array" [ "InputTexture0" ] "m_srcChannels" "string" "rgba" "m_dstChannels" "string" "rgba" "m_mipAlgorithm" """ + NONE % "Box" + """ "m_outputColorSpace" "string" "srgb" } ]
+	"m_vClamp" "vector3" "0 0 0"
+	"m_bNoLod" "bool" "0"
+}
+"""
+def material_files(folder, k):
+    for end, t in (("vtex", VTEX.replace("@", f"ramp{k}")), ("vmat", VMAT % f"ramp{k}")): open(os.path.join(folder, f"ramp{k}.{end}"), "w", newline="\n").write(t)
 
 def original(bsp, models):
     """light samples of the original: place, direction, red green blue (linear, 1 = a white wall is white). models = {number: origin}, 0 = the world"""
@@ -71,5 +90,5 @@ def paint(brushes, texture, bsp, models, out, mats):
         k = len(pages) - 1; f.update(m=f"undertale_ramps/ramp{k}", u=(*map(float, a * r), float(x + PAD - s0 * r)), v=(*map(float, b * r), float(y + PAD - t0 * r)), tw=SIZE, th=SIZE); x += w; row = max(row, h)
     for k, page in enumerate(pages):
         im = 255 * np.clip(page, 0, 1) ** (1 / 2.2); Image.fromarray(np.clip(im + rng.random(im.shape[:2])[..., None] * (page.sum(2, keepdims=True) > 0), 0, 255).astype(np.uint8)).save(os.path.join(out, "materials", "undertale_ramps", f"ramp{k}_color.png"))
-        open(os.path.join(out, "materials", "undertale_ramps", f"ramp{k}.vmat"), "w", newline="\n").write(VMAT % f"ramp{k}"); mats[f"undertale_ramps/ramp{k}"] = dict(frames=1)
+        material_files(os.path.join(out, "materials", "undertale_ramps"), k); mats[f"undertale_ramps/ramp{k}"] = dict(frames=1)
     print("ramp light: faces", len(F), "| original samples", len(S[0]), len(S[1]), "| pictures", len(pages)); return S

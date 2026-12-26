@@ -173,6 +173,8 @@ def build():
     def brush(i, nm, meshes, on, solid): b.link(pivot(b.brush_entity(dict(classname="func_brush", targetname=nm, Solidity=solid, spawnflags=2, StartDisabled=int(not on), rendercolor="255 255 255", renderamt=255), meshes), i)); n["brush"] += 1
     for x in OF[804]:           # floor of backwards course 4: with a nodraw underside the compiler finds no hull for such a wide flat box
         for f in x["f"]: f["m"] = "undertale/ruins_floor_path"
+    for x in OF[0]:             # finish platform of the backwards race: it had no underside, so the light builder saw the back of the top from below and filled the floor and wall with a hard bright shape
+        if x["id"] == 840: top = next(f for f in x["f"] if f["n"][2] > .9); next(f for f in x["f"] if f["n"][2] < -.9).update(m=top["m"], u=top["u"], v=top["v"], tw=top["tw"], th=top["th"], vis=True)
     RAMPS = surf_ramps()
     SURF = [x for x in OF[0] if x["id"] in RAMPS]
     import ramp_light; own = {x["ent"] for x in B if x["id"] in RAMPS}     # all ramps share one painted light, see ramp_light.py
@@ -288,6 +290,7 @@ def build():
         b.point({**OMNI, "color": f"{r:g} {g:g} {bl:g}", "brightness_lumens": round(lum), "range": 900 if flat else 160 if s <= 5 else round(min(2400, max(300, 60 * s ** .5)))}, o); n["light"] += 1
     for o, lum in (((4180, 3384, -180), 1680), ((800, 1900, 640), 900)):     # end of the dodge course (the old lamps there never got weaker with distance) and the dark room above the fence
         b.point({**OMNI, "color": "255 255 255", "brightness_lumens": lum, "range": 900}, o); lamps.append(o); n["extra light"] += 1
+    for x in (-3240, -3072, -2904): b.point({**OMNI, "color": "255 255 255", "brightness_lumens": 35, "range": 400}, (x, 5960, -56)); n["extra light"] += 1     # under that platform (João)
     n["probes"] = len([b.probe(*q, rooms.voxel(*q)) for q in rooms.rooms(OF[0], lamps, BOX)])
     assert used == set(FIT), "lamps.json does not fit"; n["reflections"] = rooms.reflections(b, OF[0] + [x for i in OF if i and "door" in cl(i) for x in OF[i]], lamps, BOX)
     print(dict(n)); print("no closed shape:", bad); print("bytes", b.finish(os.path.join(OUT, "maps", MAP + ".vmap")))

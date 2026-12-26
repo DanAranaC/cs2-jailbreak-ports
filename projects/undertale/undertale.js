@@ -252,8 +252,12 @@ function counter(e, input, param, activator, caller) {
     if (input === "add") setCounter(e, e.value + v, activator); else if (input === "subtract") setCounter(e, e.value - v, activator); else if (input === "setvalue") setCounter(e, v, activator);
     else if (input === "setvaluenofire") setCounter(e, v, activator, true); else if (input === "divide") { if (v) setCounter(e, e.value / v, activator); } else if (input === "multiply") setCounter(e, e.value * v, activator);
     else { if (input === "setmaxvaluenofire") e.max = v; else e.min = v; setCounter(e, e.value, activator, true); }
+    if (e.name === "genocide_counter" && input === "add" && e.value < e.max) say(`GENOCIDE: ${e.value} of ${e.max}. ${alive()}`);
     if (e.name === "simon_player_round_1" && (caller?.name === "simon_timer_display" || caller?.name === "simon_display_all") && e.value === e.max - 1) simonLastColor();
 }
+// who is missing for genocide. Without this nobody understands why the ghost (neutral) comes: Mettaton only takes hits while he is on a screen
+const ROUTE = { dog: "the dog", flowey: "Flowey", dummy: "the dummy", sans: "Sans", mettaton: "Mettaton (only while he is on a screen)" };
+function alive() { return "Still alive: " + Object.keys(ROUTE).map(n => [n, named(`genocide_${n}_counter`)[0]]).filter(([, c]) => c && c.value < c.max).map(([n, c]) => `${ROUTE[n]} ${c.value}/${c.max} hits`).join(", "); }
 // João: the Simon buttons open as soon as the last color shows (the original waits 1.1 seconds more). The clock still starts half a second after that color.
 function simonLastColor() {
     later(.09, () => {           // the color itself shows after .05, and its last event must be over
@@ -760,7 +764,7 @@ function weaponPlace(e) {
 }
 const holder = name => { const gun = named(name)[0]?.weapon; return gun?.IsValid() ? personOf(gun.GetOwner?.()) : undefined; };
 const HINTS = { pacifist_c4: "PACIFIST: low gravity. Friends a few steps away from you are healed, you are not", genocide_c4: "GENOCIDE: you run faster. Knives turn around you: guards who come close get hurt and slow", neutral_c4: "NEUTRAL: you are a ghost now, almost invisible" };
-function takeItem(p, e) { if (p.item) dropItem(p); e.owner = p; e.leftBy = undefined; p.item = e; const first = !e.taken; e.taken = true; fire(e, "onplayerpickup", p); if (first && e.name !== "") say(`${playerName(p)} found something`); if (HINTS[e.name]) say(HINTS[e.name]); }
+function takeItem(p, e) { if (p.item) dropItem(p); e.owner = p; e.leftBy = undefined; p.item = e; const first = !e.taken; e.taken = true; fire(e, "onplayerpickup", p); if (first && e.name !== "") say(`${playerName(p)} found something`); if (HINTS[e.name]) say(HINTS[e.name]); if (e.name === "neutral_c4" && named("genocide_counter")[0].value) say(`Genocide is still possible. ${alive()}`); }
 function dropItem(p) { const e = p?.item; if (!e) return; p.item = undefined; e.owner = undefined; e.at3 = add(p.at, [0, 0, 2]); e.fall = 0; e.free = now + 2; e.leftBy = p; p.tint = undefined; tintPlayer(p); p.speed = 1; }
 const playerName = p => p.pawn?.GetPlayerController?.()?.GetPlayerName?.() ?? "Somebody";
 const CHEESE = named("cheese_brush")[0];      // the solid cheese on the table hides the grenade: it comes to the player who touches the cheese
