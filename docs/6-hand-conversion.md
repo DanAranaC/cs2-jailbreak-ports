@@ -1,6 +1,6 @@
 # Hand conversion (CS:GO .bsp to CS2 without Valve's importer)
 
-How jb_undertale was ported on 2026-12-24/26: the whole map with all its games, 18 builds, finished and published for friends. João's verdict: almost everything worked the first time, only the light needed several rounds. **He prefers this way.** Both ways side by side, and the order of work: `9-next-port.md`.
+How jb_undertale was ported on 2026-12-24/26: the whole map with all its games, 19 builds, finished and published for friends. João's verdict: almost everything worked the first time, only the light needed several rounds. **He prefers this way.** Both ways side by side, and the order of work: `9-next-port.md`.
 
 ## The idea
 1. The compiled .bsp still holds everything: exact shapes, texture positions, all entities with their connections, textures, models, sounds, and even the finished light.
@@ -35,6 +35,7 @@ Times are from PC felipe. `WORK` = a folder outside the project without special 
 | 6 | simulator tests | all games played without CS2, in seconds |
 | 7 | `build_all.sh N nolight`, later `fine` | compiled map and all checks |
 | 8 | light: `5-lighting-and-builds.md`. New since Undertale: paint the original light onto the walls | |
+| 9 | `build_final.sh N` | the same with vis, installed only when it is good. Then `buildcubemaps` |
 
 Step 3 was the best decision of the port. Surf, Simon, 9 Colors and the Dodge course were each accepted alone, so in the full map only the connections could be wrong.
 
@@ -60,6 +61,9 @@ Per map: `build_full.py` (special doors, trains, ropes, displays), the script, t
 
 ### Traps when making geometry
 - **Flat pieces lose their collision.** Under about 5 units, add an invisible thicker box (`slab`). Ladders 1 thick became 7 thick.
+- **An item inside a solid brush is hidden and can not be taken** (the cheese secret). CS:GO allowed it. Make that brush not solid.
+- **A face that was left out because "nobody sees it"** makes strange light: the light builder sees the back of the others. Close brushes that hang free, also underneath.
+- **A brush that moves must not get a lightmapped copy** (`flat_sign`), or a second one hangs still.
 - **`nodraw` under a wide flat floor of an entity:** no collision at all. Use a visible material there.
 - Tiny round shapes do not close as a mesh: rebuild them from their corner points (`ConvexHull`).
 - An entity drawn over a wall flickers or hides. Keep a list of what lies in front of what: sign, copy, paper, paint.
@@ -76,11 +80,14 @@ Details of the old engine that mattered:
 - `trigger_hurt` hits every half second with **half** of the number.
 - Player names (`targetname`) were used as memory. The script keeps a name per player.
 - A `point_template` thing does not exist until it is spawned, unless its flag keeps the original.
+- A zone counts on **entering**. Players who spawn inside one were not in it in the game, although the simulator said so: for "no fall damage in the cells" ask the position instead.
+- Overlapping zones: the first one touched took the prize of the other. Give the prize from either, once per life.
+- A breakable behind a locked door: CS2 reports the bullet only at the door. The script continues the line 16 units.
 - After a round start, send all "show / hide" again after 1 and 3 seconds: CS2 loses some changes of the first moment.
 - An input nobody ported is printed once in the console: `not ported: CLASS INPUT`. Look for that line after a test.
 
 ## Testing without João
-1. **Simulator** (`sim_world.mjs`, `games.sim.mjs`): fake players in the real walls of the map. 176 checks in seconds, every game is played to its end. It does not know feel, look or CS2's own physics.
+1. **Simulator** (`sim_world.mjs`, `games.sim.mjs`): fake players in the real walls of the map. 413 checks in 15 seconds, every game is played to its end. It does not know feel, look or CS2's own physics.
 2. **`!check` in the game:** does every piece that the script moves or hides exist? It once found 39 missing pieces.
 3. **`!go NAME`, `!press`, `!fire`, `!where`:** let João reach any game in seconds and tell the exact place of a problem. Build them in from the first day.
 4. **`!auto` for surf:** hundreds of launches, see `7-surf-and-movement.md`.

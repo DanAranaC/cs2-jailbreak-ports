@@ -44,7 +44,14 @@ From Undertale (U), Arcade (A) and Electric Revamp (E). "Played" = João played 
 - Undertale has no button entity. On E the script checks where the player looks, the distance and whether a wall is between. That also works for buttons on moving things.
 - Tell the player that it worked: click sound, light or text.
 
+- Buttons and cords that moved in the original must move again, and a locked one has its own sound (`soundOf` in `undertale.js`). João noticed both.
+
+## Prizes
+- Random rewards of the original can be "nothing". João reported it as a bug: give at least a health shot (`wonCell`), and count empty wins in the simulator. Test the second winner too.
+- 9 Colors: damage of a wrong tile (0, 25, 50, IK) and "stop when N are left" were wishes of João. The guard sets them with buttons, and every round starts with the original values.
+
 ## Signs and pictures
+New signs copy the plate, colors and letters of the signs that are there (`sign_ui.py`). Black plates with Arial were "too ugly".
 CS2 has no `env_texturetoggle`. One `func_brush` per picture and showing one of them works everywhere (102 toggles in Arcade, all signs of Undertale). For quick animations use one small model with many skins and the input `Skin`.
 
 ## Paint: the parts that can be reused
@@ -58,7 +65,7 @@ CS2 has no `env_texturetoggle`. One `func_brush` per picture and showing one of 
 ## Armory
 - One gun per button with a wait (5 s in Electric Revamp), the old gun of that slot is removed.
 - **Show guns like the original map did.** Frames with names looked worse to João than the simple old wall.
-- Read the size and the bone `weapon_offset` from the model file, then place the gun by its middle. Revolver and Dual Berettas need the pose `dropped` (`use_animgraph` 0, `StartingAnim` and `IdleAnim`), or loose parts show: speed loader, holster. The Berettas model holds both guns; without a pose they lie on top of each other (seen on Arcade). The pose exists in both model files; the result was not yet seen in the game.
+- Read the size and the bone `weapon_offset` from the model file, then place the gun by its middle. Revolver and Dual Berettas need the pose `dropped` (`use_animgraph` 0, `StartingAnim` and `IdleAnim`), or loose parts show: speed loader, holster. The Berettas model holds both guns; without a pose they lie on top of each other (seen on Arcade).
 - Give the armory its own reflection picture, or the guns have the color of another room.
 
 ## Weapons with special powers and secrets

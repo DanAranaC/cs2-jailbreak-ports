@@ -6,14 +6,15 @@ CS:GO Jailbreak maps in CS2, made with care, and everything learned on the way.
 
 > I want to port MAP_NAME. The .bsp is in Downloads. Read the docs and start.
 
-| Map | Way | State (2026-12-25) |
+| Map | Way | State (2026-12-26) |
 |---|---|---|
 | `projects/electric_revamp/` | Valve's importer | finished, private |
-| `projects/arcade/` | Valve's importer | almost finished |
-| `projects/undertale/` | by hand from the .bsp | all games built, secrets and last light changes not tested yet |
+| `projects/arcade/` | Valve's importer | finished |
+| `projects/undertale/` | by hand from the .bsp | finished, on the Workshop for friends only |
 
 | Guide | About |
 |---|---|
+| `docs/9-next-port.md` | **starting a new map: read this first** |
 | `docs/1-port-pipeline.md` | port with Valve's importer |
 | `docs/2-problems-and-fixes.md` | something is wrong: find it by what you see |
 | `docs/3-vmap-editing.md` | change map files with code |
@@ -28,6 +29,5 @@ CS:GO Jailbreak maps in CS2, made with care, and everything learned on the way.
 | `tools/` | programs that read original maps and make, edit and check CS2 maps |
 | `templates/` | starting files for a new map |
 | `sim/` | tests a map script without opening the game |
-| `work/` | one-time helper scripts and notes per map |
 
 The playable maps stay in the CS2 addon folders. Original maps and songs are not included here.

@@ -91,6 +91,8 @@ Arcade was built from the command line only, because Hammer's vis does not finis
 | `build_all.sh F full` | light 2048, vis, new nav, painted. **Only the final build** | 51 minutes |
 | 4096 / quality 2 with vis, nav | was not better to look at, once hung the graphics card | 65 to 90 minutes |
 
+Undertale on felipe (RTX 3060): `build_all.sh N fine` 7 minutes with checks, `build_final.sh N` (light 4096 / quality 1 and vis) 14.5 minutes. Why so much faster than Arcade: a smaller and simpler map, no paint step, no new nav.
+
 - Fast quality at 1024 leaves **black smudges** on dark walls. That is noise, not a map error.
 - **Black knife indoors = reflections were not baked.** Check: `python tools/vpk.py ls MAP.vpk cubemap` must list `env_cubemap_array`. Fix: "Build cubemaps on load", or `buildcubemaps` in the console.
 - GPU baking needs ray tracing support (the RTX 3060 works).
@@ -110,14 +112,14 @@ resourcecompiler.exe -threads 5 -fshallow -maxtextureres 256 -quiet -unbufferedi
 
 ### Vis for a map with big rooms or tall shafts (Arcade) **[works]**
 From "never finishes, 37 GB" to 5.5 minutes and 5.6 GB. Both parts are needed:
-1. **A simple shell.** `node tools/bsp_solid_boxes.mjs MAP.bsp OUT.json` finds boxes that lie completely in solid space of the original and keeps only a closed shell. They go into the map as `materials/tools/visblocker.vmat`, and all other world meshes get `visexclude` on (`fix_lighting.py`, block "vis"). The grid fits itself to the map.
-2. **Bigger cells.** `BaseVoxelSize "32"` instead of 8 in gameinfo.gi. Never change Valve's file: `projects/arcade/vis_game.py` makes a stand-in game folder with links and an own copy, and the build gets `-game` and an input path inside it. **Remove that folder only with `vis_game.py remove`**, a normal delete can walk through the links into the real game.
+1. **A simple shell.** `node tools/bsp_solid_boxes.mjs MAP.bsp OUT.json` finds boxes that lie completely in solid space of the original and keeps only a closed shell. They go into the map as `materials/tools/visblocker.vmat`, and all other world meshes get `visexclude` on (`python tools/vis_shell.py IN.vmap BOXES.json OUT.vmap 32`, only once per map). The grid fits itself to the map.
+2. **Bigger cells.** `BaseVoxelSize "32"` instead of 8 in gameinfo.gi. Never change Valve's file: `python tools/vis_game.py FOLDER 32` makes a stand-in game folder with links and an own copy (Arcade has an older one of its own), and the build gets `-game` and an input path inside it. **Remove that folder only with `python tools/vis_game.py remove FOLDER`**, a normal delete can walk through the links into the real game.
 
 Then check: `node tools/vis_check.mjs MAP.bsp MAP.vpk 3000` (Arcade: 0 of 125,000 sight lines wrongly hidden, 7.7% of the map drawn on average). `tools/vis_eyes.mjs` is stricter and looks from where players stand. Made again when walls move. Did not help: `visibility_hint`, ignoring entities, filling all solid space.
 Try vis alone and early, with a memory limit (`projects/arcade/vis_test.py`), not on the evening of the final build. Undertale: the same recipe worked at the first try (`tools/vis_shell.py`, `projects/undertale/build_final.sh`). 32 unit cells **without** a shell hid 0.2 to 0.5% of the wide sight lines, with it nearly nothing. CS2 must be closed: vis needs 5 GB.
 
 ### Small test maps: `BUILD_MAP.bat` (works, PC felipe, 2026-12-24)
-`templates\BUILD_MAP.bat ADDON MAP [good|fine|nolight]`. `fine` = 4096 and quality 1, for shadows without stairs (Undertale 5.5 minutes, `good` 2m40s). `good` = 2048 and quality 1, for fewer black smudges. Any other word, e.g. `fast`, = quick light for measuring. Tested on `jail_ramp_test` (2026-12-24): 9 s without lighting, 18 s with fast lighting. It leaves out visibility, nav and cubemaps. The whole Undertale map is built this way, also the published one; "Only Entities" was not tried either.
+`templates\BUILD_MAP.bat ADDON MAP [good|fine|nolight]`. `fine` = 4096 and quality 1, for shadows without stairs (Undertale 5.5 minutes, `good` 2m40s). `good` = 2048 and quality 1, for fewer black smudges. Any other word, e.g. `fast`, = quick light for measuring. Tested on `jail_ramp_test` (2026-12-24): 9 s without lighting, 18 s with fast lighting. It leaves out visibility, nav and cubemaps. Undertale was built this way until build 18, the published build 19 with `build_final.sh`. "Only Entities" was not tried.
 A map that is loaded in the game is locked: build it under a new name or close the map. Other flags seen inside `hammer.dll`: `-vis -nav -gridnav`, `-lightmapVRadQuality 0|1|2`.
 A map script is **not** inside the map .vpk: it compiles to its own file `maps/scripts/NAME.vjs_c`.
 
@@ -130,7 +132,8 @@ A map script is **not** inside the map .vpk: it compiles to its own file `maps/s
    Then João runs `buildcubemaps` with the map loaded in the Workshop Tools, and loads the map again. **Every new or painted build needs it**, or metal is black. Check: `python tools/vpk.py ls MAP.vpk cubemap`; the file grows from about 35 to 170 MB.
 2. Asset Browser > Tools > **Counter-Strike 2 Workshop Manager** > **New Submission**.
 3. Choose the addon, title, description, 16:9 preview image, game mode **Custom** for Jailbreak.
-4. Upload as **Hidden**, subscribe, test that copy, then make it Public. Updates: open the same item again.
+4. Upload as **Hidden** (or **Friends-only**, João's choice for Undertale), subscribe, test that copy, then make it Public.
+   Keep a copy of the `.vpk` after `buildcubemaps`: that is the published map, a new build does not give the same file. Updates: open the same item again.
 5. Title, text and credits: write a `WORKSHOP.md` in the project (`projects/arcade/WORKSHOP.md`).
 
 Without the Workshop, friends need the compiled addon files on their own PC. This was planned but **not tried yet**.

@@ -24,6 +24,7 @@ CS2 port: João Victor
 ```
 
 ## Upload
+**Done by João on 2026-12-26 (friends-only, build 19).** For an update open the same item again and do step 1 first.
 1. `buildcubemaps` was run on the final map and it looks right.
 2. Asset Browser > Tools > **Counter-Strike 2 Workshop Manager** > **New Submission**, addon `jail_undertale`.
 3. Title and text from above, a 16:9 picture, game mode **Custom**, visibility **Friends-only** (João's choice, 2026-12-26).

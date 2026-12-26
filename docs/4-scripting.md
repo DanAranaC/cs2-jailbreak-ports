@@ -16,7 +16,7 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 - On `OnPlayerReset`, do the work inside `QueueAfterThinks`.
 - Entities created by the script disappear on a round restart: check `IsValid()` and create them again.
 - `Teleport({ velocity })` for launches and shots. `Move({ velocity })` for small corrections every tick (ball curve): it keeps the client's smoothing.
-- Saving the file reloads the script in the open map, and global variables survive that reload.
+- Saving the file reloads the script in the open map. Only things on `globalThis` survive (and what `OnScriptReload` hands over from `before` to `after`). Everything in `const` and `let` starts from zero, but **what the script did to players stays**: camera, no movement, alpha, speed. So `after` must free every player. João was stuck in the paint room most likely because of this.
 - Stop music in `OnBeginRoundRestart`, before the round removes its entities.
 
 ## What surprised us in CS2 (Arcade)
@@ -37,11 +37,15 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 | Saved records stay for ever, also wrong ones | a name with a version (`arcade surf 2`). Tests must never save |
 | Negative size, NaN position | `Math.max(0, ...)` before a square root: one NaN made a model vanish |
 
-**Camera of one player:** `pawn.GetCustomCamera()`, then `Teleport`, `SetMode(CustomCameraMode.CONTROLLED)`, `Move` every tick, and `DISABLED` at the end, also at death and round start. Used from above for agar.io and in front of the blackboard. `CONTROLLED_POSITION` leaves the aim to the mouse (Undertale's paint).
+**Camera of one player:** `pawn.GetCustomCamera()`, then `Teleport`, `SetMode(CustomCameraMode.CONTROLLED)`, `Move` every tick, and `DISABLED` at the end, also at death, new life, noclip, round start and script reload. Do not trust your own "camera is on" variable for that: ask `GetMode()` and `GetMoveType()` (`freePawn` in `undertale.js`), and repeat it for a few seconds. Used from above for agar.io and in front of the blackboard. `CONTROLLED_POSITION` leaves the aim to the mouse (Undertale's paint).
 
 **Things a game takes from a player** (knife, legs, view, movement) come back at **every** way out: winning, leaving, death, stop button, new round. Write one function for the way out and call it from all of them (`blobLeave`, `endDropper`).
 
 **Hide the own legs** with alpha 254: other players still see him normally (Undertale). Alpha 0 or 25 for everybody is for "players without guns".
+
+**No messages in the chat** (João, 2026-12-26): text for players goes on their own screen (`notice`). The chat is only for test commands and games that are played in the chat.
+
+**One `DEBUG` switch** turns all test commands and test messages off. The tests run with it on and once with it off (`NO_DEBUG=1`; a variable named `PUBLIC` already exists in Windows).
 
 ## Tell players how a game works (João's wishes, final form)
 - Inspect (F) opens the card of the game you stand in. E, inspect or leaving closes it. It never opens by itself: cards that did were in the way.
@@ -72,6 +76,8 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 ## Testing without the game
 `node sim/run.mjs` runs a simulated match against a small stand-in for the engine. For a new map copy `sim/electric_revamp.test.mjs`. It finds logic errors, not feel.
 - `bash sim/all.sh` runs all of them side by side in under a minute. Random parts use a seed: `SEED=5` repeats a failed run.
+- The Undertale simulator (`projects/undertale/sim_world.mjs`) has the real walls of the map, so players can walk, fall and shoot in it.
+- What the simulator got wrong: zones a player spawns in, items inside solid brushes, bullets through two things, cameras after a reload. Test those in the game.
 - A game with chance needs many rounds in the test (200 per level for Colors), or it fails once in a while for no reason.
 
 ## Testing in the real engine without a window (PC joao-victor)
@@ -83,6 +89,6 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 - **João tests himself now** (2026-12-26). These tests are switched off by the file `C:/Joao/arcade_import/no_bots`. Use them when he asks, or offer them when a cause can not be found otherwise.
 
 ## Own screens and menus: `custom_hud_layout`
-Example by Valve: addon `cs_script_demo` (`welcome.xml`, `welcome.css`, `setup.js`). Ours: `projects/undertale/paint_ui.py` and the paint part of `undertale.js` (menu and drawing work in the game, Draw and guess not reported yet).
+Example by Valve: addon `cs_script_demo` (`welcome.xml`, `welcome.css`, `setup.js`). Ours: `projects/undertale/paint_ui.py` and the paint part of `undertale.js` (menu and drawing work in the game).
 - Files: `panorama/layout/custom_game/NAME.xml` and `panorama/styles/custom_game/NAME.css`. The entity points to `panorama/layout/custom_game/NAME.vxml`. Compile both with `resourcecompiler -i`.
 - Only Panel, Label, Image and Button. Text: `text="{s:NAME}"` + `SetDialogVariableStringForPlayer`. Show and hide with a css class. `SetInputCaptureEnabled(slot, true)` gives the player a cursor and stops walking, `OnCustomHudClicked` gives the id of the button. The script never learns the mouse position.

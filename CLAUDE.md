@@ -15,7 +15,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | How each minigame was made | `docs/8-minigames.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
 | Arcade (finished 2026-12-26, PC joao-victor, upload by João) | `projects/arcade/NOTES.md`, from "START HERE" |
-| Working on Undertale (finished 2026-12-26, friends-only on the Workshop, PC felipe). New minigame modes for a future map: `projects/undertale/extras/README.md` | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |
+| Changing Undertale again (finished 2026-12-26 with build 19, friends-only on the Workshop, PC felipe). New minigame modes for a future map: `projects/undertale/extras/README.md` | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |
 
 ## Two PCs: check which one this is first
 Run `hostname`, or look for `CS2\content\csgo_addons\jail_electric_revamp`.
@@ -86,6 +86,9 @@ python projects/arcade/light_compare.py painted          Arcade: pictures origin
 python projects/arcade/shadow_owner.py "x y z;pitch yaw"  Arcade: which entity makes the baked shadow in this view (numbers of getpos)
 python projects/arcade/light_rooms.py                    Arcade: after a lit build, wall light against the original room by room. Lamps: fit_arcade.py
 python tools/cs2_console.py SECONDS "command" ...         commands to a running CS2 (-netconport 29000, VConsole closed)
+node tools/bsp_solid_boxes.mjs MAP.bsp OUT.json 32      vis: simple boxes in the solid space, then python tools/vis_shell.py
+python tools/vis_game.py FOLDER 32                      vis: stand-in game folder with bigger cells. Remove ONLY with: vis_game.py remove FOLDER
+node tools/vis_check.mjs MAP.bsp MAP.vpk 3000            vis: hidden walls? tools/vis_eyes.mjs = from where players stand
 python tools/cubemaps.py MAP.vpk                         the baked reflection pictures of a map
 python tools/bsp_disp.py MAP.bsp                         solid signs (displacements) of the original: the importer makes them walk-through
 python projects/arcade/box_edges.py                      Arcade: parts cut by the edge of a light box (rectangles on doors)
@@ -110,6 +113,6 @@ node sim/arcade5.test.mjs                               fifth match: winner step
 Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's importer only: do not use it for these tools.
 
 ## Next
-Both ports are finished (2026-12-26), their lessons are in `docs/9-next-port.md`. João uploads Arcade himself after `buildcubemaps`.
+Both ports are finished (2026-12-26), their lessons are in `docs/9-next-port.md`. Undertale is on the Workshop for friends. João uploads Arcade himself after `buildcubemaps`.
 
 Open, for the next map: make a general script engine and generator out of `undertale.js` and `build_full.py`, try `paint_light.py` on a hand made map, and take the fixed paths and room numbers out of Arcade's light tools (`light_compare.py`, `fit_arcade.py`, `make_light_boxes.py`).

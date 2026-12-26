@@ -21,6 +21,10 @@ Both ports were accepted by João on 2026-12-26 (Undertale "all good and perfect
 | Sign shows all pictures, the wrong side, or nothing | The importer drops or breaks |
 | Thing missing in the game although it is in the map | Models: `prop_dynamic_override` |
 | Crash after loading | Builds, crashes, tests: `env_beam` |
+| Camera or player stuck in one place | Builds, crashes, tests: stuck camera |
+| An item can be seen or heard of but not taken | Geometry and collision: item in a brush |
+| Wall or room disappears when you turn | Builds, crashes, tests: walls that disappear |
+| A winner gets nothing | `6-hand-conversion.md`: overlapping zones, and random rewards |
 | Bots do not join | Builds, crashes, tests: navigation mesh |
 
 ## The importer drops or breaks
@@ -117,6 +121,9 @@ Cause: a big flat box as `convex_single` in a `func_brush` with **nodraw on its 
 ### Something thin is invisible or flickers in front of a wall
 - Check what else is there: a lightmapped copy, decals, a second brush. Paint in Undertale was 0.1 units in front of the canvas, but a copy of the canvas was 0.2 in front.
 
+### An item can not be picked up (Undertale, 2026-12-25)
+- It lies inside a solid brush. CS:GO allowed that, CS2 does not. Make the brush not solid, or let the script bring the item when the brush is touched.
+
 ### A jump of the original can not be made any more (Arcade, 2026-12-25) **[confirmed]**
 - Measured with bots: a perfect crouch jump in CS2 gets about 65 units up. A ledge 64 higher is possible in theory and impossible for people. Make steps of 32, and invisible edges where the player has to walk on something thin. A test must really jump, not start at the top.
 
@@ -179,6 +186,16 @@ It happened when CS2 with the tools was opened on the same addon during the buil
 ### Vis "hangs" after "Outside detection" (Arcade, 2026-12-24/25) **[confirmed]**
 - It needs memory, not time: 37 GB. Recipe that made it 5.5 minutes and 5.6 GB: "Vis for a map with big rooms or tall shafts" in `5-lighting-and-builds.md`.
 
+### Player stuck in a camera (Undertale, 2026-12-26)
+- Most likely the script was reloaded while the camera was on, so it forgot the camera. At once: load the map again. For good: `freePawn` in `4-scripting.md`.
+
+### Walls that disappear when you turn (visibility)
+- Vis cells too big for walls that do not block well. Undertale with 32 unit cells and its detailed walls hid 0.2 to 0.5% of the sight lines, with the simple shell nearly none. Check before João does: `tools/vis_check.mjs` and `tools/vis_eyes.mjs` (from where players stand).
+- Vis stops or the PC gets slow: CS2 is still open. It needs 5 GB for itself.
+
+### The new map file is much smaller than the last one
+- Normal: the reflections are missing until `buildcubemaps` (Undertale 38 and 100 MB, the picture alone is 65 MB). Compare the lists of both files with `tools/vpk.py ls` before believing that.
+
 ### The nav file is empty, "no walkable seeds present"
 - Add `point_nav_walkable` on the floor of every separate area. Building takes about 20 minutes. For test builds copy the old one: `python tools/vpk.py add NEW.vpk OLD.vpk .nav`.
 
@@ -201,4 +218,7 @@ It happened when CS2 with the tools was opened on the same addon during the buil
 - Chained "move files" and "delete the old folder" in one command. The move failed, the delete ran anyway. Only git saved the files. Delete in an own step, after looking at the result.
 - Corrected the lamps twice from the same build, which counts double. `fit_lamps.py` refuses that now.
 - Judged light with a grid that was too coarse, and made good lamps wrong. **Check the measuring tool on places you know before you trust it.**
+- Installed a new script while João was in the paint camera. It stayed on.
+- Drew a minimap and new sign plates without looking for the original first. Both were "too ugly", and the real minimap was packed in the .bsp.
+- Gave up on vis after three tests without the shell, although Arcade's notes already had the recipe. Read the notes of the other map first.
 - Improved the armory with frames and names. João wanted the old one. Ask before changing the look of something he remembers.
