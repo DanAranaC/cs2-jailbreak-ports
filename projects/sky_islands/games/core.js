@@ -19,7 +19,7 @@ function personOf(pawn) {
 }
 const alive = p => p.pawn.IsValid() && p.pawn.IsAlive() && people.get(p.slot) === p, grounded = p => !!p.pawn.GetGroundEntity();
 function move(p, at, yaw) { const o = { position: V(...add(O, at)), velocity: V(0, 0, 0) }; if (yaw !== undefined) o.angles = { pitch: 0, yaw, roll: 0 }; p.pawn.Teleport(o); p.at = [...at]; p.fly = undefined; }
-const near = p => Math.abs(p.at[0]) < 1000 && Math.abs(p.at[1]) < 1000 && Math.abs(p.at[2]) < 900;
+const near = p => game_.near ? game_.near(p) : Math.abs(p.at[0]) < 1000 && Math.abs(p.at[1]) < 1000 && Math.abs(p.at[2]) < 900;
 
 // screens
 const hud = () => named(GAME + "_hud")[0], who = list => list === undefined ? players.filter(near) : Array.isArray(list) ? list : [list];
