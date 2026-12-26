@@ -12,4 +12,4 @@ for (const f of ["../base.signs.json", ...fs.readdirSync(here)].filter(f => f.en
     for (const [i, e] of Object.entries(E)) if (e.b && !e.c.startsWith("trigger") && e.b.some(q => lo.every((v, k) => v < q[k + 3] && hi[k] > q[k]))) say.push(`covers e${i} ${e.c} ${e.n}`);
     ok(`${f} ${s.id} (${W.toFixed(0)} x ${H.toFixed(0)}) ${say.slice(0, 6).join(", ")}`, !say.length);
 }
-console.log(n, "signs");
+if (!n) ok("no text signs in the base map (its signs are plates of sign_ui.py)", true); console.log(n, "signs");

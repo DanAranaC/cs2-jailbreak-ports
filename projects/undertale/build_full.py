@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 from meshgen import *
 import rooms
 from rooms import bounds, grown, lifted
-import paint_ui
+import paint_ui, sign_ui
 CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; ADDON, MAP, WORK = "jail_undertale", "jb_undertale", r"C:\Joao\undertale_import"
 OUT = os.path.join(CS2, "content", "csgo_addons", ADDON); SCRIPT_ONLY = "--script" in sys.argv
 D = pickle.load(open(os.path.join(WORK, "map.pkl"), "rb")); A = json.load(open(os.path.join(WORK, "assets.json"))); B, ENTS = D["brushes"], D["ents"]; KV = [dict(e) for e in ENTS]
@@ -89,6 +89,7 @@ def write_sounds():
 # ---------------------------------------------------------------- small own materials and the paint dot
 PAINT = paint_ui.PAINT
 def write_fx():
+    sign_ui.write(OUT, os.path.join(CS2, "content", "csgo_addons", ADDON, "materials", "jb_undertale"))
     d, md = os.path.join(OUT, "materials", "undertale_fx"), os.path.join(OUT, "models", "undertale"); os.makedirs(d, exist_ok=True); os.makedirs(md, exist_ok=True)
     def vm(n, c, a=1, back=False): open(os.path.join(d, n + ".vmat"), "w", newline="\n").write('"Layer0"\n{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n' + ('\t"F_RENDER_BACKFACES"\t\t"1"\n' if back else "") + '\t"TextureColor"\t\t"[%.6f %.6f %.6f 1.000000]"\n' % tuple(x / 255 for x in c) + (f'\t"F_BLEND_MODE"\t\t"1"\n\t"TextureTranslucency"\t\t"[{a:.6f} {a:.6f} {a:.6f} 0.000000]"\n' if a < 1 else '\t"F_BLEND_MODE"\t\t"0"\n') + "}\n")
     vm("beam", (255, 20, 20)); vm("cone_red", (255, 30, 30), .25, True); vm("cone_green", (30, 255, 60), .25, True); vm("water", (60, 130, 220), .45, True)
@@ -97,8 +98,8 @@ def write_fx():
 # ---------------------------------------------------------------- data for the script
 KEEP = set("spawnflags startdisabled filtername wait health damage damagetype target delay min max startvalue initialvalue comparevalue refiretime userandomtime lowerrandombound upperrandombound negated filtertype filterteam filterclass speed maxspeed gravity pushdir parentname altpath skin gunname entitytemplate movedir lip spawnpos distance renderamt".split()) | {f"filter0{k}" for k in range(1, 6)} | {f"template{k:02d}" for k in range(1, 17)} | {f"case{k:02d}" for k in range(1, 17)}
 SKIPPED = {"light", "info_player_terrorist", "info_player_counterterrorist", "info_player_start", "func_dustmotes", "worldspawn", "env_sprite", "water_lod_control", "infodecal", "logic_measure_movement", "point_clientcommand", "func_buyzone"}
-# 9 Colors: settings on the wall left of the start button (made for the port). name of the button, sign, middle on the wall
-COLOR_BUTTONS = [("colors_damage_" + n, t, (x, 1568, 82)) for n, t, x in (("0", "0", -400), ("25", "25", -424), ("50", "50", -448), ("ik", "IK", -472))] + [("colors_stop_less", "-", (-424, 1568, 42)), ("colors_stop_more", "+", (-448, 1568, 42))]
+# 9 Colors: settings on the wall left of the start button (made for the port). name of the button, picture of the plate above it (sign_ui.py), middle on the wall
+COLOR_BUTTONS = [("colors_damage_" + n, "dmg_" + n, (x, 1568, 64)) for n, x in (("0", -406), ("25", -426), ("50", -446), ("ik", -466))] + [("colors_stop_less", "less", (-326, 1568, 64)), ("colors_stop_more", "more", (-366, 1568, 64))]
 r2 = lambda v: round(v, 3) + 0
 def script_data():
     out = {}
@@ -121,7 +122,7 @@ def script_data():
         elif d["n"] in MADE: d["made"] = 1
         if c == "env_beam": d["s"], d["e"] = beam(i)
         out[i] = d
-    for j, (n, _, (x, y, z)) in enumerate(COLOR_BUTTONS): out[len(KV) + 10 + j] = dict(c="func_button", n=n, k=dict(spawnflags="1025", wait="0.2", speed="5", lip="0", movedir="0 0 0", health="0"), b=[[x - 10, y, z - 9, x + 10, y + 1, z + 9]], h=[[[x - 10, y, z - 9, x + 10, y + 1, z + 9]]])
+    for j, (n, _, (x, y, z)) in enumerate(COLOR_BUTTONS): out[len(KV) + 10 + j] = dict(c="func_button", n=n, k=dict(spawnflags="1025", wait="0.2", speed="5", lip="0", movedir="0 0 0", health="0"), b=[[x - 8, y, z - 8, x + 8, y + 1, z + 8]], h=[[[x - 8, y, z - 8, x + 8, y + 1, z + 8]]])
     return dict(ents=out, absent=[i for i in OF if i and cl(i) in BRUSH and i not in (ROPE, PLATFORM, STONE) and not pieces(i)] + [i for i in range(len(KV)) if cl(i).startswith("prop_dynamic") and not model_of(i)], ropehurt=next(i for i in range(len(KV)) if name(i) == "ropehurt"), rope=ROPE, platform=PLATFORM, stone=STONE, paint=PAINT, steps=paint_ui.STEPS, models={i: model_of(i) for i in range(len(KV)) if cl(i).startswith("prop_dynamic") and model_of(i)})
 def beam(i): return [next(list(vec(KV[j]["origin"])) for j in range(len(KV)) if name(j) == KV[i][k].lower()) for k in ("LightningStart", "LightningEnd")]
 
@@ -230,10 +231,19 @@ def build():
         for grow, d, mat in ((2, .5, FX + "dot6.vmat"), (0, .8, FX + "dot9.vmat")):     # a white frame and a dark plate behind the text, like the boxes in Undertale
             q = at(.1, -w / 2 - grow, -h / 2 - grow), at(d, w / 2 + grow, h / 2 + grow); lo, hi = tuple(map(min, *q)), tuple(map(max, *q)); b.link(b.mesh(box(lo, hi), [mat], "none"))
         k = b.text("\n".join(s["lines"]), at(1.3, 0, 0), (0, f + 90, 90), px); setp(E, E[k], "targetname", "sign_" + s["id"]); n["sign"] += 1
-    plate = lambda x0, z0, x1, z1, d0, d1, dot: b.link(b.mesh(box((x0, 1568 + d0, z0), (x1, 1568 + d1, z1)), [FX + f"dot{dot}.vmat"], "none"))
-    plate(-496, 26, -376, 118, .1, .5, 6); plate(-494, 28, -378, 116, .1, .8, 9)
-    for _, t, (x, y, z) in COLOR_BUTTONS: plate(x - 10, z - 9, x + 10, z + 9, .1, 1.1, 6); plate(x - 8.5, z - 7.5, x + 8.5, z + 7.5, .1, 1.4, 9); b.text(t, (x, y + 1.9, z), (0, 180, 90), .16)
-    for t, m, z in (("damage", "WRONG TILE: DEATH", 103), ("stop", "STOP WITH: OFF", 62)): k = b.text(m, (-436, 1569.3, z), (0, 180, 90), .11, "255 216 58 255"); setp(E, E[k], "targetname", "sign_colors_" + t)
+    # settings of 9 Colors and help for Paint, in the style of the map (sign_ui.py)
+    def sign(name, x, y, z, w, h, d=1, mat=None, solid="none"):       # a plate on a wall that looks to +y. name of sign_ui.PLATES, or mat = another picture with the same frame
+        F, _ = [], 0; lo, hi = (x - w / 2, y, z - h / 2), (x + w / 2, y + d, z + h / 2)
+        for f in box(lo, hi): F.append((f[0], f[1], 0, ((-1024 / w, 0, 0, 1024 * hi[0] / w), (0, 0, -1024 / h, 1024 * hi[2] / h), 1024, 1024)) if f[0][1] > .9 else (f[0], f[1], 1))
+        return b.mesh(F, [mat or f"materials/undertale_signs/{name}.vmat", material("cs_italy/black") if d > .1 else NODRAW], solid)
+    def button(x, y, z):        # a copy of the start button
+        q = OF[next(i for i in range(len(KV)) if name(i) == "ninecolorson")][0]; lo, hi = bounds([q]); m = (x - (lo[0] + hi[0]) / 2, y - lo[1], z - (lo[2] + hi[2]) / 2); move = lambda u: (*u[:3], u[3] - sum(a * c for a, c in zip(u, m)))
+        b.link(mesh(b, dict(q, f=[dict(f, p=[tuple(a + c for a, c in zip(p, m)) for p in f["p"]], d=f["d"] + sum(a * c for a, c in zip(f["n"], m)), **({"u": move(f["u"]), "v": move(f["v"])} if f["u"] else {})) for f in q["f"]]), "none"))
+    W = 1568; b.link(sign("", -436, W, 108, 32, 16, mat=material("jb_undertale/damage"))); b.link(sign("stopwith", -346, W, 108, 32, 16)); b.link(sign("blank", -346, W, 88, 16, 16))
+    for bn, plate, (x, y, z) in COLOR_BUTTONS: b.link(sign(plate, x, W, z + 24, 16, 16)); button(x, W, z)
+    for on, x in [("dmg_" + n, x) for n, x in zip(("0", "25", "50", "ik"), (-406, -426, -446, -466))] + [(f"stop_{q}", -346) for q in range(11)]:      # yellow: the choice of now
+        b.link(b.brush_entity(dict(classname="func_brush", targetname="colors_on_" + on, Solidity=1, spawnflags=2, StartDisabled=int(on not in ("dmg_ik", "stop_0")), rendercolor="255 255 255", renderamt=255, disableshadows=1), [sign("on_" + on, x, W + 1.2, 88, 16, 16, .05)]))
+    b.link(sign("paint_help", 1172, 4088, 600, 148, 74)); b.link(sign("paint_guards", 596, 4088, 600, 148, 74))
     for m, o in [("pillar3", (-713.75, 789.25, 143.25)), ("pillar4", (-479.25, 737.25, 51.25)), ("pillar2", (-321, 557, 79)), ("pillar2", (-2553.15, 4236.22, 79))] + [("pillar", (x, y, 256.25)) for x, y in ((-448, 640), (-1760, 1408), (-2688, 3808), (-3456, 3808), (-3600, 3104), (320, 480))]: b.point(dict(classname="prop_static", model=f"models/undertale/{m}.vmdl", solid=6, rendercolor="255 255 255", renderamt=255, skin="default"), o)
     for s in FXS:
         for j in range(3): b.point(dict(classname="point_soundevent", targetname=f"fx_{s}{j}", soundName="UTfx." + s, startOnSpawn=0, toLocalPlayer=0, stopOnNew=1), (-2160, 1040, 64 + j))

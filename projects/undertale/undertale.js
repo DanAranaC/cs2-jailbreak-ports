@@ -790,9 +790,12 @@ function runSpleef() {
 // 9 Colors, two settings on the wall that the original did not have: damage of a wrong tile, and with how many living prisoners the game stops by itself. A new round sets both back to the original.
 const COLORS = { on: false, damage: 999, stop: 0, start: 0, in: new Set(), out: new Set(), room: [-960, 1568, -200, -192, 3040, 236] };
 const COLOR_HURTS = new Set(classes("trigger_hurt").filter(e => /^(hurt_|simonsays_laser_hurt)/.test(e.name) && meets(boxOf(e), COLORS.room)));
-function colorText() { send("sign_colors_damage", "SetMessage", `WRONG TILE: ${COLORS.damage === 999 ? "DEATH" : COLORS.damage ? COLORS.damage + " DAMAGE" : "NO DAMAGE"}`); send("sign_colors_stop", "SetMessage", COLORS.stop ? `STOP WITH ${COLORS.stop} ALIVE` : "STOP WITH: OFF"); }
+function colorText() {           // the choice of now is yellow
+    for (const n of ["0", "25", "50", "ik"]) send("colors_on_dmg_" + n, n === (COLORS.damage === 999 ? "ik" : String(COLORS.damage)) ? "Enable" : "Disable");
+    for (let n = 0; n <= 10; n++) send("colors_on_stop_" + n, n === COLORS.stop ? "Enable" : "Disable");
+}
 for (const [name, damage] of [["0", 0], ["25", 25], ["50", 50], ["ik", 999]]) output("colors_damage_" + name, "onin", () => { COLORS.damage = damage; colorText(); });
-for (const [name, step] of [["less", -1], ["more", 1]]) output("colors_stop_" + name, "onin", () => { COLORS.stop = Math.min(20, Math.max(0, COLORS.stop + step)); colorText(); });
+for (const [name, step] of [["less", -1], ["more", 1]]) output("colors_stop_" + name, "onin", () => { COLORS.stop = Math.min(10, Math.max(0, COLORS.stop + step)); colorText(); });
 output("ninecolorson", "onin", () => { COLORS.on = true; COLORS.start = 0; COLORS.in.clear(); COLORS.out.clear(); }); output("ninecolorsoff", "onin", () => { COLORS.on = false; });
 function colorHurt(p) { if (!COLORS.damage || now < (p.colorHurt ?? -9) + 1) return; p.colorHurt = now; hurt(p, COLORS.damage); }      // one order hurts once
 function runColors() {           // who was in the room during the game plays until death: leaving the room does not end the game for the others
