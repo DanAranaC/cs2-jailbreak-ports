@@ -1,6 +1,7 @@
 # Problems and fixes
 
 Marks: **[confirmed]** João saw the fix working in game. **[likely]** applied, no complaint afterwards, but not checked by itself. **[unknown]** open.
+Both ports were accepted by João on 2026-12-26 (Undertale "all good and perfect", Arcade "map is done"). So "not seen in the game yet" in an older entry now means: no complaint, but nobody confirmed that single point.
 
 ## Find it by what you see
 | You see | Look at |
@@ -9,7 +10,13 @@ Marks: **[confirmed]** João saw the fix working in game. **[likely]** applied, 
 | Pink or wrong colored guns, walls are fine | Light and color: hands and guns (light probes), then metal (reflections) |
 | Black knife indoors | reflections were not built: `5-lighting-and-builds.md` |
 | Burnt white spot, or a room much too bright or dark | Light and color: lamp close to a surface, compare with the original |
-| Hard shadow that nothing can cast | Light and color: diamond-shaped shadow |
+| Bright circles on walls | Light and color: circles |
+| Hard shadow that nothing can cast | Light and color: diamond-shaped shadow, shadows of hidden parts |
+| Surf ramps black, or each piece in another light | Light and color: black ramps, `7-surf-and-movement.md` |
+| Rectangle or half-dark door, sign, carpet | Light and color: edge of a light box |
+| Button works but its picture never changes | The importer: picture on the wrong side |
+| Works in round 1, or never at round start | The importer: `logic_auto` |
+| A power stops after the weapon was dropped | `4-scripting.md`: names of weapons |
 | Walking or falling through something | Geometry and collision, flat pieces |
 | Sign shows all pictures, the wrong side, or nothing | The importer drops or breaks |
 | Thing missing in the game although it is in the map | Models: `prop_dynamic_override` |
@@ -22,10 +29,18 @@ Marks: **[confirmed]** João saw the fix working in game. **[likely]** applied, 
 | `game_player_equip` armory | does nothing useful | trigger output > script input `give_<weapon>` **[confirmed]** |
 | `point_template`, `point_servercommand` | logic lost | do it in the script (ball respawn, round rules) |
 | `trigger_hurt` with negative damage (healing) | does not heal | script checks boxes over the beds **[confirmed]** |
-| Triggers thinner than about 4 units (build log: "Flat Hull") | nobody touches them, e.g. no teleport below a surf | make them thicker, downward for floors (Arcade build3, not seen in game yet) |
-| `trigger_hurt` damage from CS:GO | the number is per second, CS:GO dealt half of it per hit | script: use half the number per hit (Arcade build3, not seen in game yet) |
-| `trigger_teleport` input `SetRemoteDestination` | input does not exist | teleport in the script (Arcade build3, not seen in game yet) |
-| Animated props turned by 90 or 180 degrees | idle pose and bind pose differ | compare both poses, turn the prop (Arcade build3, not seen in game yet) |
+| Triggers thinner than about 4 units (build log: "Flat Hull") | nobody touches them, e.g. no teleport below a surf | make them thicker, downward for floors **[likely]** |
+| `trigger_hurt` damage from CS:GO | the number is per second, CS:GO dealt half of it per hit | script: use half the number per hit **[likely]** |
+| `trigger_teleport` input `SetRemoteDestination` | input does not exist | teleport in the script **[likely]** |
+| Animated props turned by 90 or 180 degrees | idle pose and bind pose differ | compare both poses, turn the prop **[likely]** |
+| `logic_auto` with `OnMultiNewRound` | removes itself at map load, the output never comes: gates stay closed, cells never open | put its outputs on a `logic_relay` and trigger that from the script at round start (`fix_rounds.py`) **[measured in the engine]** |
+| Flat displacement signs and posters | walk-through | solid again (`tools/bsp_disp.py` lists shape and flags). In Arcade the way to a secret ran over the top edges **[confirmed]** |
+| Curves of surf ramps | merged into one big mesh, players stop dead at the joints | one convex hull per original piece, `7-surf-and-movement.md` **[confirmed]** |
+| `point_worldtext` size | 4 times too small | `font_size` x 4 at 0.25 units per pixel **[likely]** |
+| Button that only reacts to damage (`spawnflags` 513) | E does nothing | add 1024 (use), and make tiny buttons bigger **[likely]** |
+| Button output `OnIn` | changed on all buttons without testing it | `OnPressed` **[confirmed]** |
+| Damage filters for "no fall damage" | lost | the script checks boxes and cancels the damage **[confirmed]** |
+| `env_spritetrail`, `game_ui`, `player_speedmod`, `point_tesla`, `prop_weapon_upgrade_*` | do not exist | write as script, see `8-minigames.md` |
 | `trigger_push` trampolines | wrong strength | script sets the upward speed **[confirmed]** |
 | `func_illusionary` | dropped or turned into `func_brush` | world mesh with `physicsType` = `none` **[confirmed]** |
 | `func_areaportal` | dropped | not needed |
@@ -35,9 +50,9 @@ Marks: **[confirmed]** João saw the fix working in game. **[likely]** applied, 
 | some button connections | lost on armory buttons | compare with the .vmf and add them again **[confirmed]** |
 | CS:GO sound names (`DoorSound.DefaultMove`, `Buttons.snd9`) | silent | define the same names in `soundevents_addon.vsndevts` **[confirmed]** |
 | decals that CS2 does not have | errors in the log | remove those overlays |
-| Signs and posters are missing | the importer drops every face with displacement data, also flat ones | find `dispinfo` in the original .vmf and add thin boxes (`fix_playtest3.py`, Arcade build4, not seen in game yet) |
-| `point_worldtext` is upside down | wrong roll | roll +90 with the same yaw; the text grows up from its origin (Arcade build4, not seen in game yet) |
-| An animated picture shows all frames at once | CS2 has no animated texture like the old one | one skin per frame on a small model, script sends the input `Skin` (Arcade build4, not seen in game yet) |
+| Signs and posters are missing | the importer drops every face with displacement data, also flat ones | find `dispinfo` in the original .vmf and add thin boxes (`fix_playtest3.py`) **[likely]** |
+| `point_worldtext` is upside down | wrong roll | roll +90 with the same yaw; the text grows up from its origin **[likely]** |
+| An animated picture shows all frames at once | CS2 has no animated texture like the old one | one skin per frame on a small model, script sends the input `Skin` **[likely]** |
 
 ### All lamps equally bright after the import (Arcade, 2026-12-24)
 Cause: the importer wrote 1000 lumens (or less for the strongest lamps) instead of the old `_light` value. Fix: match lamps by position with the original `.vmf`, see `projects/arcade/fix_lighting.py`.
@@ -51,6 +66,24 @@ Cause: the mesh has the same material twice in its `materials` list. The compile
 - Found: the `post_processing_volume` uses `postprocess/basic_linear_post.vpost`, and the addon did not have that file. It is part of `addon_template`, not of CS2 itself. The map fades to it in 1 second (`fadetime`). Fix: copy it from `addon_template` into the addon and compile it. Confirmed in the game by João.
 - Check: `python tools/check_files.py ADDON MAP` lists every missing file. The build itself says "OK" even when one is missing.
 - Not the cause, but a real fault found on the way: a probe volume in a narrow passage (112 units wide, `voxel_size` 64) had all its points inside walls and its light became NaN. Fix: finer voxels in narrow volumes. Check after a lit build: `python -I tools/check_light.py ADDON`.
+
+### Bright circles on walls everywhere (Arcade, 2026-12-25) **[confirmed]**
+- Seen: white round spots on most walls, although the average light matched the original (0.86). Found: 624 circles. Old lamps hang close to walls, and light of CS2 falls with the square of the distance. My extra fill lamps even stood exactly on walls: rays that look for free space do not hit a wall that the lamp touches.
+- Fix: write the light of the original onto the walls after the build (`tools/paint_light.py`, see `5-lighting-and-builds.md`). 289 circles became 2.
+- Lesson: measure the worst places (`light_spots.py`, `light_compare.py`) and look at a picture, not only at averages.
+
+### Surf ramps or other unlit parts are black (Arcade, 2026-12-25) **[confirmed]**
+- `g_vColorTint` and `TextureColor` in a `.vmat` are **screen colors** (sRGB). A linear value there gets darkened a second time. Undertale's paint had the same fault.
+
+### Shadows of things that are not there (Arcade, 2026-12-25) **[confirmed]**
+- The importer sets `lightmapstatic` 1 on every `func_brush`. Hidden ladders, cell games and the ramps of all difficulties shaded the rooms at the same time (60% of the light in Colors). Set it to 0 on everything that can disappear or move. Which entity shades a view: `projects/arcade/shadow_owner.py "x y z;pitch yaw"`.
+
+### Rectangle on a door, dark square on a carpet, half a sign dark (Arcade, 2026-12-25) **[confirmed]**
+- Doors, signs and carpets are entities and take light from the light boxes. Two causes: a **gap** between boxes (the importer covers only half of the map), or the **edge** of a small box cuts through the part. A part must lie whole inside one box. Tools: `make_light_boxes.py`, `make_piece_boxes.py`, `box_edges.py` in `projects/arcade`.
+- Parts that never change should be world meshes instead: then they use the lightmap.
+
+### Pink guns although the reflections are right (Arcade, 2026-12-25) **[confirmed]**
+- Metal shows the colors of its room, and that armory is pink. One `env_cubemap_box` over the whole map with a high level, its picture taken in a grey room. The box counts from its own origin, so the picture may be taken anywhere.
 
 ### Light much brighter or darker than the original
 - The original .bsp still has its own light. `tools/original_light.py` compares it with the last build at the same places. Undertale: 14 lumens per unit of `_light` was 4.4 times too much, about 3.2 is right for normal lamps (`_quadratic_attn` 1).
@@ -84,7 +117,15 @@ Cause: a big flat box as `convex_single` in a `func_brush` with **nodraw on its 
 ### Something thin is invisible or flickers in front of a wall
 - Check what else is there: a lightmapped copy, decals, a second brush. Paint in Undertale was 0.1 units in front of the canvas, but a copy of the canvas was 0.2 in front.
 
+### A jump of the original can not be made any more (Arcade, 2026-12-25) **[confirmed]**
+- Measured with bots: a perfect crouch jump in CS2 gets about 65 units up. A ledge 64 higher is possible in theory and impossible for people. Make steps of 32, and invisible edges where the player has to walk on something thin. A test must really jump, not start at the top.
+
+### Player moved by the script gets stuck at steps
+- After `Teleport({velocity})` on the ground he counts as in the air for a tick and can not climb steps. When he hardly moved, stop pushing for 0.2 s.
+
 ## Materials
+- **A new material or texture stays missing or old after a map build:** the map build does not compile it when the Workshop Tools are closed. Run `resourcecompiler -nop4 -f -i FILE.vmat` in the same script that writes it. A bare `.tga` needs a `.vtex` or `.vmat` next to it.
+- **Sheet with all pictures on one brush** (`.mks` animation): one picture per `func_brush`, or one model with a skin per frame.
 - **Mirror-like ceilings and floors:** the importer writes roughness textures of about 12/255 for materials that had no reflections. Replace with a constant, e.g. `"TextureLayer1Roughness" "[0.700000 0.700000 0.700000 1.000000]"` (models: `"TextureRoughness"`). Search all `.vmat` for low roughness before the first lighting build. **[confirmed]**
 - **Broken glass or water:** use CS2 materials: `materials/ar_baggage/baggage_glass_clear_01.vmat`, `materials/liquids/nuke_water.vmat`. Entity `func_water_analog` > `func_water`. **[confirmed]**
 - Rename an imported sky `.vmat` that breaks, so CS2's own sky is used.
@@ -103,6 +144,10 @@ Cause: a big flat box as `convex_single` in a `func_brush` with **nodraw on its 
 
 ### Loose part next to a weapon model (Undertale, 2026-12-25, not yet seen in game)
 - The revolver has its speed loader as an own bone. A prop without a pose shows it floating. Fix: `use_animgraph 0`, `StartingAnim` and `IdleAnim` = `dropped`.
+
+### Prop turned by 90 or 180 degrees: read it, do not guess
+- `tools/model_pose.py` reads the idle pose and the bind pose. CS:GO always played the first animation, CS2 shows the bind pose. Arcade: cabinets and gallery buttons +90 yaw, the car +180.
+- Models that do not compile because of unnamed `BodyGroupChoice` entries: name them `part_N`.
 
 ## Doors and movement
 - **A rolling door traps the player:** `func_door` reverses when it touches someone, forever. The script pushes the player out before contact (`updateGates` in `jail_electric.js`).
@@ -131,10 +176,24 @@ It happened when CS2 with the tools was opened on the same addon during the buil
 - `cs2.exe -dedicated` can load our maps if it is started from a stand-in game folder (`python projects/arcade/vis_game.py srvgame`) and the map is written as `+map maps/NAME` (just `NAME` says "invalid map name").
 - `projects/arcade/tests/engine_test.sh TEST.js` adds a test to the end of the map script in an own addon (`arcade_enginetest`) and prints the lines with `ETEST`. With a nav mesh, bots can carry the weapons. It proves positions, damage and speed, not how something looks.
 
+### Vis "hangs" after "Outside detection" (Arcade, 2026-12-24/25) **[confirmed]**
+- It needs memory, not time: 37 GB. Recipe that made it 5.5 minutes and 5.6 GB: "Vis for a map with big rooms or tall shafts" in `5-lighting-and-builds.md`.
+
+### The nav file is empty, "no walkable seeds present"
+- Add `point_nav_walkable` on the floor of every separate area. Building takes about 20 minutes. For test builds copy the old one: `python tools/vpk.py add NEW.vpk OLD.vpk .nav`.
+
+### A console command or test of mine changed João's settings
+- Starting CS2 with `-windowed -w 1280 -h 720` wrote those values into his video settings. Never start his game with window options.
+
 ### Harmless messages
 `scripts/detail_prop_types.vdata_c` not found: CS2 does not ship it.
 
 ## Mistakes made here, do not repeat
+- Ignored a warning of my own tool: `check_io.py` had listed `env_beam`, the map was built with it and crashed.
+- Tested a secret by putting the bot on the last step, and tested buttons by calling their inputs. Both passed, both were broken for a player.
+- Explained buttons that stayed orange with "the round start puts brushes back". The compiled model showed the real cause (material listed twice).
+- A chain of scripts went on after an error, because `| cut` hid the exit code. The build started with half of the changes. Now `set -o pipefail`.
+- Saved a surf record made by a test bot in João's records. Test scripts must not write save data (`engine_test.sh` removes it now).
 - Said a sound never existed in the original. It did: engine defaults do not appear in the map file.
 - Explained the black knife as "a reflection from another room". In fact no reflections had been baked. **Check the compiled .vpk before explaining.**
 - Fixed the wrong door model because the photo was matched by looks, not by position.

@@ -1,11 +1,44 @@
-# jb_arcade
+# jb_arcade (addon `jail_arcade`)
 
-**Status 2026-12-26:** final build `final2` installed (light 2048 with the original light painted in, vis, new nav, 51 minutes, 0 failed, vis hides nothing wrongly, 2 circles left; no bot tests, João tests himself). To do: João runs `buildcubemaps`, then uploads. **2026-12-26: João says the map is done and that thorgot gave permission to publish.** Text for the Workshop: `WORKSHOP.md`. Test mode (`DEBUG`) is off
+**Status 2026-12-26: finished.** João: "Map is done". Final build `final2` is installed on PC joao-victor (light 2048 with the original light painted in, vis, new nav, 51 minutes, 0 failed). Thorgot gave permission to publish. Test mode (`DEBUG`) is off.
+**Left for João:** `buildcubemaps` on the final map, then the upload. Text and steps: `WORKSHOP.md`. When it is on the Workshop, write that here.
+
+General lessons are in `docs/`, start with `docs/9-next-port.md`. This page is about this map only.
+
+## START HERE: how the map is made
+| Step | File |
+|---|---|
+| map files from the backups, always in the same order | `build_prefabs.sh`: fix_playtest5, fix_lighting, fix_playtest6, 7, fix_surf, fix_rounds, fix_playtest8, fix_light9, fix_playtest9, 10 |
+| everything: map files, build, checks | `build_all.sh FOLDER quick, light or full`. `light` for play tests, `full` only for a final build |
+| original light onto the walls | `paint_arcade.py FOLDER` (build_all does it) |
+| into the game, with the current script | `install.sh FOLDER`, CS2 closed. Then `buildcubemaps` in the Workshop Tools |
+| script | `jail_arcade.js`. Only this changed: copy it to `content/.../jail_arcade/maps/scripts/`, `mp_restartgame 1`, no build |
+| tests | `bash sim/all.sh`. Bots in the real engine: `tests/engine_test.sh`, switched off by `C:/Joao/arcade_import/no_bots` because João tests himself |
+
+- **Never edit these map files in Hammer:** the next `build_prefabs.sh` overwrites them. Hammer can not build this map anyway (its vis needs 37 GB).
+- To test something in the game: `DEBUG = true` in the script gives `!go`, `!open`, `!press`, `!fire`, `!where`, `!check`. Turn it off again before an upload. One simulated check expects it off.
+- Outside the repo, needed for a build, all in `C:/Joao/arcade_import`: `before_playtest5` (the backup the chain starts from; `before_playtest6` and `before_surf` are steps in between), `visgame`, `srvgame` (stand-in game folders, **remove only with** `python projects/arcade/vis_game.py remove [srvgame]`), `fit_light9.npz`, `solved_light12.npz`, `measured_light12.npy` (lamp calculation). Also `work/arcade/bsp`. The addon's materials and models exist only on this PC.
+- Good to keep: `installed_light13` (the map João approved, with reflections), `final2`, `addon_backup` (clean import), `csgo_keep` (files from CS:GO).
+
+## Different from the original
+- CSG.ari.O is real agar.io: camera from above, split, feed, viruses, leaderboard (João's wish).
+- Colors: all orders on all levels, new order Cross, new level Extreme, faces instead of compass directions.
+- Spelling Bee also in Portuguese, maths with easy numbers, typing in the chat. Tutorial cards with inspect (F) and Tutorial buttons in the cells.
+- Climb: buttons for low gravity and auto bhop. Surf: auto bhop, clock, speed, best times.
+- Way to the Lunge secret: five small steps instead of two ledges. Surf curves are rounder, ramps have one plain color.
+- Dropper: no legs and no knife. Armory metal is grey instead of pink. The car drives 380 (350).
+- Best times of the surf are saved on the server. No player can be fully frozen any more in Colors.
+
+## Not done, or not proven
+- Not ported: the drone gun, lamp settings that change during the game (`@tonemap`), small glow sprites.
+- agar.io, Tron and winners with **several real players** were only tested in simulated matches.
+- 6 big parts still get light from two boxes (`box_edges.py`). Two bright circles are left. Places in the sun (5%) have the light of the build.
+- Typing in Spelling Bee uses the chat, so others can read along.
 
 ## Original
 - Steam Workshop item 1484815067, version b6 (2020-05-02). The Workshop file is a **zip** with the real 114 MB .bsp inside. VBSP version 21.
 - Author: **thorgot** (also jb_undertale and jb_avalanche). "An sG community map".
-- No license on the page. Thorgot gave permission for the port (João, 2026-12-26). It also has commercial music (Daft Punk, The Who, Darude, game music) and Simpsons art: that is not thorgot's to allow, a takedown is possible. João knows this and keeps the songs (2026-12-26).
+- No license on the Workshop page. Thorgot gave permission for the port (João, 2026-12-26). It also has commercial music (Daft Punk, The Who, Darude, game music) and Simpsons art: that is not thorgot's to allow, a takedown is possible. João knows this and keeps the songs (2026-12-26).
 - Other credits: car by Ronnie's Cars, arcade machines by Spicy Apples, textures by Curre and Koga73, skybox by ph1l-dk, icons by Freepik, Scott de Jonge, icons8 and Ahkam, posters by Dave Perillo
 
 ## Files (`work/arcade/`, not in the repo)
@@ -17,6 +50,10 @@
 | `pak/` | the map's own materials, models, sounds and **all 34 original scripts, readable**: `pak/scripts/vscripts/*.nut` |
 | `helpers/` | small one-time analysis scripts |
 | `bspsrc/` | BSPSource 1.4.8 |
+
+---
+# Diary (how it got there)
+Oldest first. **Older entries can be overtaken by later ones**, the state of now is above. Finished scripts are in `history/`.
 
 ## Import (prepared 2026-12-24)
 - `csgo_legacy` is installed. The addon folders `jail_arcade` were made by hand (addoninfo.txt based on cs_script_demo, with this map's name), not in Workshop Tools.
@@ -73,7 +110,7 @@ In the fgd but **not proven to work**: `env_texturetoggle` (102 of them: every s
 
 ## Order (chosen by the AI on 2026-12-24, João said "you pick")
 1. Import, clean backup, `tools/compare.py`
-2. **Surf: ON HOLD.** On 2026-12-24 João said to skip it: he has a plan for surf on his other PC. Do not work on it before he shares that
+2. Surf: was on hold until Undertale showed the way
 3. Cells, doors, portals, armory: the map must work as a jail first
 4. Jumprope, dodge course, climbs, strafe jump: mostly entities
 5. Colors: its script is plain math, so it should move over easily
@@ -223,7 +260,7 @@ Map: `projects/arcade/fix_playtest5.py`, then `fix_lighting.py` (backups in `C:\
 
 ### Vis: works since 2026-12-25 (5.5 minutes, 5.6 GB of memory)
 - Problem: with the detailed world and 8 unit cells it made 1.65 million clusters and needed 37 GB. Memory, not time, is why Hammer "hangs" after "Outside detection".
-- **Fix, both parts are needed:** (1) vis ignores the world meshes (`visexclude`) and uses 696 `visblocker` boxes: a closed shell of 32 unit cells around the rooms, all of it solid in the original BSP (`vis_blocks.mjs`, put in the map by `fix_lighting.py`). (2) `BaseVoxelSize 32` instead of 8. That setting is in gameinfo.gi, so the build uses an own copy: `vis_game.py` makes a stand-in game folder with links, Valve's file is not touched.
+- **Fix, both parts are needed:** (1) vis ignores the world meshes (`visexclude`) and uses 696 `visblocker` boxes: a closed shell of 32 unit cells around the rooms, all of it solid in the original BSP (now `tools/bsp_solid_boxes.mjs`, put in the map by `fix_lighting.py`). (2) `BaseVoxelSize 32` instead of 8. That setting is in gameinfo.gi, so the build uses an own copy: `vis_game.py` makes a stand-in game folder with links, Valve's file is not touched.
 - **Building in Hammer still uses 8 unit cells and hangs: keep Build vis off there.** Use `bash C:/Joao/arcade_import/bake_vis.sh FOLDER 4096 2 8`.
 - If walls move or rooms are added: vis blocks must be made again, and new rooms outside the original BSP must be cut out of them.
 - Check: `node tools/vis_check.mjs MAP.bsp MAP.vpk 40000` compares random sight lines of the original with the compiled map. It does not know doors, displacements or things we added.
@@ -249,10 +286,8 @@ Files are now in `projects/arcade/` (`data/`, `tests/`, `history/` = one-time sc
 - **Round start (`fix_rounds.py`):** in the test server the `logic_auto` removed itself and `OnMultiNewRound` never came: surf and strafe jump gates stayed closed, the cells button locked, cells never opened after 45 s. Now the relay `round_start`, triggered by `resetRound()`.
 - **Test commands** (chat, only with `DEBUG` and one team of humans): `!go NAME`, `!open`, `!press BUTTON`, `!fire`, `!where`, `!check`. `!go` alone lists the names.
 - **Real engine tests with bots:** `python projects/arcade/tests/engine_games.py`, then `bash projects/arcade/tests/engine_test.sh projects/arcade/tests/engine_games_now.js 110`. Surf: `python projects/arcade/surf.py test`, then the same with `engine_surf_now.js 85`. `tests/use_map.sh FOLDER` picks the build.
-- `quick_build.sh FOLDER`: test build without light, 90 s. `build_all.sh FOLDER quick|full`: prefabs, build, all checks. `install.sh FOLDER`: puts a full build into the game. **build_all.sh and install.sh were written but never run yet.**
+- `quick_build.sh FOLDER`: test build without light, 90 s. `build_all.sh FOLDER quick|full`: prefabs, build, all checks. `install.sh FOLDER`: puts a full build into the game.
 - Light of the installed build against the original (`tools/original_light.py`): mean 0.95, original 0.98. Darkest compared to the original: cell games at 706 1360 -626 (0.16) and -26 -32 -539 (0.23).
-
-**Next:** simulated test for the chat commands, then what João finds in `final1`.
 
 ## Play test 6 (2026-12-25)
 João played the map from before the new ramps. Reported: car without speed, "lightning is kinda bugged", Colors without corners / go to / walk / run and too easy, five ramp places that stop. Later: no legs in the dropper of the jail with the surf, and check that surf.
@@ -283,9 +318,9 @@ João: the map and the radar work. Light is wrong in places (Colors, dropper, su
 - **Parts that switch** (surf ramps, climbs, doors) had light points 64 to 96 apart and were split over several boxes. `make_piece_boxes.py`: 79 boxes, points 24 to 32 apart, level 1. `flood_fill` 0 everywhere. Not measured, only the game shows it.
 - `rock_dark`, `rock_verydark`, `metal_dark` are dark in the original too. Do not make them brighter.
 - **Installed 2026-12-25: `C:/Joao/arcade_import/light10`** (2048, quality 1, vis, nav of `light8`), 41 minutes, 1845 compiled, 0 failed. Wall light: match 0.87, middle 0.92, half of all places 0.76 to 1.05; climb and CSG.ari.O 0.80. If João finds it too dark: `SCALE` in `fix_light9.py` from 1.08 to 1.17. 254 light files, 0 bad, no black light box. No bot tests on this build.
-- [ ] João looks at: his 9 spots, Dual Berettas and Revolver on the wall, tutorial on inspect.
 
-## Play test 8 (2026-12-25, reported on `light10`). In the map files, all bot tests pass on `quick9`. Full build, installed: `light12` (2048, 29 minutes, all bot tests pass, wall light match 0.86, middle 0.93; `light11` with 4096 hung on the graphics card at block 13 of 16). STILL TO DO: João runs `buildcubemaps` in the Workshop Tools (black metal without it), then looks at ramps, secret path, armory guns, CSG.ari.O
+## Play test 8 (2026-12-25, reported on `light10`)
+Build `light12`: 2048, 29 minutes, all bot tests pass, wall light match 0.86, middle 0.93. `light11` with 4096 hung on the graphics card at block 13 of 16.
 - **Secret by the Rocket Tron sign:** signs and posters are displacements in the original, thin but solid. The importer made them walk-through. Way: top edge of the sign (z 92), down to the top edge of the Simpsons poster (z -176, the original has a "no fall damage" zone there), along it to the secret. All 74 are solid again (`fix_playtest9.py`, list: `tools/bsp_disp.py`).
 - **Surf ramps, light:** fixed pieces used the lightmap, pieces per difficulty the light points. Now all share the material `ramp_light` without light, with a soft picture calculated from the original. Pieces that meet differ by 1% (most 6%): `ramp_steps.py`.
 - **Surf ramps, bumpy:** the curves bend 5 degrees at every joint. `bends()` in `surf.py` lays 124 layers over 31 joints: 1 degree per step, about 1 unit higher. The last easy ramp also had a seam between two flat pieces (2246, 2245) that took 20% of the speed: one long invisible piece now, the old two are only visible. The losses that stay in the surf test (1014, 1018, 2224, 2228) are 90 degree corners, the bot does not turn.
@@ -296,4 +331,5 @@ João: the map and the radar work. Light is wrong in places (Colors, dropper, su
 - **Tutorial of the Dodge Course** also counted the hall above the pit. Limited to the pit.
 - `tools/cs2_console.py` sends commands to a running CS2 (`-netconport 29000`). Not while VConsole is open, it takes the only connection.
 - **Play test 9 (João on `light12`):** circles of light on walls, black ramps, secret not reachable. Circles: 624 lamps too close to walls (fill lamps even ON walls), the averages did not show it. Now `paint_arcade.py` writes the light stored in the original .bsp into the lightmap of the finished build (17 s, `tools/paint_light.py`): 289 circles > 2. `light_compare.py painted` makes pictures original / build / painted in `C:/Joao/arcade_import/views`. Lamps (`fit_arcade.py`) are only for players, guns and moving parts now, at least 76 from walls. Black ramps: `g_vColorTint` is a screen colour, it was darkened twice. Secret: ledges 64 apart, a perfect crouch jump gets 65; now five steps of 32 and wider invisible edges (`fix_playtest10.py`, bot test `engine_jumps.js`).
-- The map with reflections that was installed before: `C:/Joao/arcade_import/installed_light10`.
+- **`light13`** (00:39): test build with painted light and the steps. João: "Map is done". Then `final2` with vis and nav.
+- The map with reflections that was installed before `light12`: `C:/Joao/arcade_import/installed_light10`.

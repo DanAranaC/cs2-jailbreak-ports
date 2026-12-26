@@ -5,7 +5,8 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 ## Read this first
 | When | File |
 |---|---|
-| Starting a new map: choose the way | `docs/6-hand-conversion.md` (**João prefers it**) or `docs/1-port-pipeline.md` (Valve's importer) |
+| **Starting a new map: read this one first** (order of work, which way, what cost time) | `docs/9-next-port.md` |
+| The two ways in detail | `docs/6-hand-conversion.md` (**João prefers it**) or `docs/1-port-pipeline.md` (Valve's importer) |
 | Something looks, sounds or behaves wrong | `docs/2-problems-and-fixes.md` |
 | Editing `.vmap` files with code | `docs/3-vmap-editing.md` |
 | Minigames, armory, sounds, map logic | `docs/4-scripting.md` |
@@ -13,7 +14,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | Surf ramps, bhop, gravity, push | `docs/7-surf-and-movement.md` |
 | How each minigame was made | `docs/8-minigames.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
-| Working on Arcade (port in progress) | `projects/arcade/NOTES.md` |
+| Arcade (finished 2026-12-26, PC joao-victor, upload by João) | `projects/arcade/NOTES.md`, from "START HERE" |
 | Working on Undertale (finished 2026-12-26, friends-only on the Workshop, PC felipe). New minigame modes for a future map: `projects/undertale/extras/README.md` | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |
 
 ## Two PCs: check which one this is first
@@ -45,14 +46,16 @@ The project is in a **private** GitHub repo: `JoaoVictor-C/cs2-jailbreak-ports` 
 3. Back up a file before its first edit, then validate it (`tools/vmap.py check`) and run `sim/run.mjs` for script changes.
 4. Do not edit Valve's files. Work only inside the addon folder.
 5. Look things up instead of guessing: fgd files for entities, `point_script.d.ts` for the script, `tools/vpk.py ls` for sounds that exist in CS2. Wrong guesses cost João a build each time.
-6. Say clearly what was tested and what only the game can show. Do not claim that something looks, sounds or feels right.
-7. Credit original authors. Check the license before anything is published (Electric Revamp may NOT be published, see its notes).
-8. Do not download or supply copyrighted music. João provides the files, this project only wires them up.
+6. Never start CS2 with window options (it overwrites his video settings), and stop only programs you started.
+7. Say clearly what was tested and what only the game can show. Do not claim that something looks, sounds or feels right.
+8. Credit original authors. Check the license before anything is published (Electric Revamp may NOT be published, see its notes).
+9. Do not download or supply copyrighted music. João provides the files, this project only wires them up.
 
 ## Working with João
 - He builds in Hammer, plays, and reports with screenshots. The AI edits files. Short rounds, several fixes per build.
 - Tell him every time **whether a build is needed** and which preset, then list 3 or 4 things to check.
 - **No vis and no nav in test builds**, only in the final build (his rule, 2026-12-25). Bots use the navigation mesh of the installed map.
+- **He tests himself, no bot tests in the engine** (2026-12-26), only the quick checks. On joao-victor the file `C:/Joao/arcade_import/no_bots` switches them off.
 - Simple English (he is Brazilian, Portuguese is fine too). He is new to Hammer: name the exact button or preset.
 - He knows how the original maps felt. When he says "the old one did X", believe him and look again: he was right about the door sounds.
 - He likes fun extras (kick-ups by spamming E stayed in), as long as the original gameplay is kept.
@@ -63,7 +66,7 @@ The project is in a **private** GitHub repo: `JoaoVictor-C/cs2-jailbreak-ports` 
 | script `.js`, `.vsndevts`, `.vmat`, texture | nothing: recompiles when saved while Workshop Tools are open. Then `mp_restartgame 1` |
 | mp3 / wav | convert with `resourcecompiler` (`templates/COMPILE_SOUNDS.bat`) |
 | entity keyvalues or connections | F9 > **Only Entities** |
-| geometry, static lights, probe volumes | full build with lighting, plus "Build cubemaps on load" |
+| geometry, static lights, probe volumes | full build with lighting, then paint the original light (`paint_light.py`), then `buildcubemaps` in the game |
 
 ## Commands
 ```
@@ -77,7 +80,9 @@ python -I tools/check_light.py ADDON                    after a lit build: broke
 python -I tools/bsp_extract.py MAP.bsp WORK              hand conversion: shapes and entities of the original
 python tools/original_light.py MAP.bsp ADDON MAP        after a lit build: as bright as the original?
 python tools/vpk.py ls FILE TEXT                        find sounds, check a compiled map
-bash projects/arcade/build_all.sh FOLDER quick|full       Arcade: prefabs, build, all checks with bots (joao-victor only, CS2 closed). Then install.sh FOLDER
+bash projects/arcade/build_all.sh FOLDER quick|light|full  Arcade: prefabs, build, painted light, checks (joao-victor only, CS2 closed). light = play test, full = final. Then install.sh FOLDER
+python tools/paint_light.py MAP.bsp ADDON IN.vpk OUT.vpk  after a lit build: the light of the original onto the walls (maps with sun: like paint_arcade.py)
+python projects/arcade/light_compare.py painted          Arcade: pictures original / build / painted, counts bright circles
 python projects/arcade/shadow_owner.py "x y z;pitch yaw"  Arcade: which entity makes the baked shadow in this view (numbers of getpos)
 python projects/arcade/light_rooms.py                    Arcade: after a lit build, wall light against the original room by room. Lamps: fit_arcade.py
 python tools/cs2_console.py SECONDS "command" ...         commands to a running CS2 (-netconport 29000, VConsole closed)
@@ -104,6 +109,6 @@ node sim/arcade5.test.mjs                               fifth match: winner step
 Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's importer only: do not use it for these tools.
 
 ## Next
-Arcade is being finished separately (2026-12-25): pull first, and leave its files alone when the task is about another map.
+Both ports are finished (2026-12-26), their lessons are in `docs/9-next-port.md`. João uploads Arcade himself after `buildcubemaps`.
 
-When Arcade is finished, its lessons and Undertale's are put together for the next maps. Open for then: compare both ways, make a general script engine and generator out of `undertale.js` and `build_full.py`, and sort `work/arcade` (keep reusable helpers in `tools/`).
+Open, for the next map: make a general script engine and generator out of `undertale.js` and `build_full.py`, try `paint_light.py` on a hand made map, and take the fixed paths and room numbers out of Arcade's light tools (`light_compare.py`, `fit_arcade.py`, `make_light_boxes.py`).

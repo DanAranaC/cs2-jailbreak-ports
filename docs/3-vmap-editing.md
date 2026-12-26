@@ -23,11 +23,21 @@ save_checked(m, f)
 - `CVisibilityMgr` keeps lists that run in parallel. Remove nodes only with `drop_nodes()` + `compact()`.
 - New nodes need a new guid, a unique `nodeID` and a new `referenceID`: `clone()` does this.
 
+## Safe way of working (Arcade)
+- Start from a backup or from the step before, never from "what is there now", so the script can run again.
+- Take a folder as argument for a trial, look at the result there, then run it for real.
+- `clone()` of something that already works beats a new entity: buttons, signs and lamps keep all their keys.
+- Find things by **position and size**, names are often empty or used twice.
+- Random `referenceID`s change with every run. `tools/fingerprint.py` compares two maps without them.
+- The model files of the importer (`.dmx`, `binary_seqids 9`) are another format: `tools/model_pose.py`.
+- A mesh may list a material only once in `materials`. A double shifts the pictures to other faces in the compiled map.
+
 ## Mesh values that matter
 | Attribute | Values |
 |---|---|
 | `physicsType` | `default`, `none`, `convex_single`, `convex_multi`, `mesh` |
 | `visexclude` | `b"\1"`: does not block visibility. Use it on walk-through panels |
+| `lightmapstatic` (key of a brush entity) | 1 = throws a baked shadow, also while it is hidden. 0 for everything that can disappear or move |
 
 Texture scale of the imported brick walls: 128 units per repeat (`measure_uv` returns it for any face).
 

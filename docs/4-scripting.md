@@ -1,6 +1,6 @@
 # Map scripts (cs_script)
 
-A `point_script` entity named `jail_script` with `cs_script` = `maps/scripts/NAME.vjs`. Source is `content/.../maps/scripts/NAME.js`. Start from `templates/map_script.template.js`. The finished example is `projects/electric_revamp/jail_electric.js`.
+A `point_script` entity named `jail_script` with `cs_script` = `maps/scripts/NAME.vjs`. Source is `content/.../maps/scripts/NAME.js`. Start from `templates/map_script.template.js`. Finished examples: `projects/electric_revamp/jail_electric.js` (small), `projects/arcade/jail_arcade.js` (every game new, best source for single parts), `projects/undertale/undertale.js` (runs the old logic).
 
 Two styles: write each game new (Electric Revamp, Arcade), or run the original entity logic as data (Undertale, `6-hand-conversion.md`). How each game was made: `8-minigames.md`.
 
@@ -19,6 +19,36 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 - Saving the file reloads the script in the open map, and global variables survive that reload.
 - Stop music in `OnBeginRoundRestart`, before the round removes its entities.
 
+## What surprised us in CS2 (Arcade)
+| Thing | What to do |
+|---|---|
+| A weapon **loses its entity name** when somebody takes it | keep the weapon object in a `Map` on the first pickup (`weaponNames`) |
+| Map outputs at round start never come (`OnMultiNewRound`) | the script does the round start, also a "cells open after 45 s" |
+| Show / hide sent at the moment of the round start is sometimes lost | send all again after 1 and 3 s (`refreshSigns`) |
+| `trigger_hurt` of CS:GO: half of the number per hit, every 0.5 s | "damage 120" is 60 per hit |
+| Armor halves the damage of a script power | `OnModifyPlayerDamage`, or measure the health afterwards and correct it (`strike`) |
+| The script can not read letter keys | typing games use the chat (`OnPlayerChat`). Other players see it: tell João |
+| You do not see your own outline (`Glow`) | add the player color or a light under the feet |
+| No debug shapes, no sprites | small models spawned from a `point_template` with `ForceSpawn`, then `SetModelScale`, `Teleport` and the input `Skin` (`piece`) |
+| No beam (`env_beam` crashes) | pieces of 64 units laid from point to point (`updateBolts`), or one brush with all lasers |
+| No speed setting for a player | set the whole speed every tick, see `7-surf-and-movement.md` |
+| `trigger_gravity` takes only whole numbers | push in the air every tick |
+| Water of the port can not be swum in | `swim`: W A S D along the view, 200 units per second |
+| Saved records stay for ever, also wrong ones | a name with a version (`arcade surf 2`). Tests must never save |
+| Negative size, NaN position | `Math.max(0, ...)` before a square root: one NaN made a model vanish |
+
+**Camera of one player:** `pawn.GetCustomCamera()`, then `Teleport`, `SetMode(CustomCameraMode.CONTROLLED)`, `Move` every tick, and `DISABLED` at the end, also at death and round start. Used from above for agar.io and in front of the blackboard. `CONTROLLED_POSITION` leaves the aim to the mouse (Undertale's paint).
+
+**Things a game takes from a player** (knife, legs, view, movement) come back at **every** way out: winning, leaving, death, stop button, new round. Write one function for the way out and call it from all of them (`blobLeave`, `endDropper`).
+
+**Hide the own legs** with alpha 254: other players still see him normally (Undertale). Alpha 0 or 25 for everybody is for "players without guns".
+
+## Tell players how a game works (João's wishes, final form)
+- Inspect (F) opens the card of the game you stand in. E, inspect or leaving closes it. It never opens by itself: cards that did were in the way.
+- The first time in each game one line for 3 seconds: "F (inspect): how to play". A real message replaces it.
+- Six short lines. The guard gets another card at the buttons. Texts are in the script, so no build is needed.
+- A card belongs to a small area, not to a whole hall: the Dodge Course card showed up in the hall above.
+
 ## Numbers that felt right (João tested)
 | Thing | Value |
 |---|---|
@@ -28,6 +58,10 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 | Weapon pickup wait per player and weapon | 5 s, and the old weapon of that slot is deleted |
 | Round / freeze time | 10 min / 0 s |
 | Bed healing | 25 health every 0.5 s |
+| Fast car | 380 units per second (walking is 250) |
+| Auto bhop | up speed 301.99 |
+| Laser hitbox | 16 wide, from 6 above the feet to 2 above the eyes. The full player box was "too big" |
+| Hardest Colors level | 5 down to 3.5 s per order, pictures go away after 2 s |
 
 ## Sounds
 - `soundevents/soundevents_addon.vsndevts`, type `csgo_mega`. Copy the base events from `templates/soundevents_addon.example.vsndevts`.
@@ -37,6 +71,16 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 
 ## Testing without the game
 `node sim/run.mjs` runs a simulated match against a small stand-in for the engine. For a new map copy `sim/electric_revamp.test.mjs`. It finds logic errors, not feel.
+- `bash sim/all.sh` runs all of them side by side in under a minute. Random parts use a seed: `SEED=5` repeats a failed run.
+- A game with chance needs many rounds in the test (200 per level for Colors), or it fails once in a while for no reason.
+
+## Testing in the real engine without a window (PC joao-victor)
+`bash projects/arcade/tests/engine_test.sh TEST.js SECONDS` runs the map script plus a test in the hidden server with bots, in an own addon. How it was made possible: `2-problems-and-fixes.md`.
+- Bots need a navigation mesh in the map.
+- `testKeys` presses keys for a bot. A test must do what a player does: walk, jump, look, press E.
+- Bots stand in each other's way. Park the others far away, or a "stop" is only a collision.
+- It found: closed gates at round start, erased weapon names, halved damage, dead stops on ramps, the jump that nobody can make.
+- **João tests himself now** (2026-12-26). These tests are switched off by the file `C:/Joao/arcade_import/no_bots`. Use them when he asks, or offer them when a cause can not be found otherwise.
 
 ## Own screens and menus: `custom_hud_layout`
 Example by Valve: addon `cs_script_demo` (`welcome.xml`, `welcome.css`, `setup.js`). Ours: `projects/undertale/paint_ui.py` and the paint part of `undertale.js` (menu and drawing work in the game, Draw and guess not reported yet).

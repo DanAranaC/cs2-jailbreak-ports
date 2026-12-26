@@ -1,6 +1,6 @@
 # Hand conversion (CS:GO .bsp to CS2 without Valve's importer)
 
-How jb_undertale was ported on 2026-12-24/25: the whole map with all its games, 14 builds. João's verdict: almost everything worked the first time, only the light needed several rounds. **He prefers this way.** The secrets of the map are still to be tested.
+How jb_undertale was ported on 2026-12-24/26: the whole map with all its games, 18 builds, finished and published for friends. João's verdict: almost everything worked the first time, only the light needed several rounds. **He prefers this way.** Both ways side by side, and the order of work: `9-next-port.md`.
 
 ## The idea
 1. The compiled .bsp still holds everything: exact shapes, texture positions, all entities with their connections, textures, models, sounds, and even the finished light.
@@ -17,9 +17,9 @@ Why it went well: thorgot's logic was already right, so running it keeps every t
 | Changing something everywhere | edit the finished map with scripts | change one rule, make the map again in 30 seconds |
 | Editing in Hammer | yes | **no**, the program overwrites the map |
 | Needs | CS:GO files (`csgo_legacy`), Hammer | Python, and a map that is mostly brushes and entity logic |
-| Weak at | logic, triggers, signs, lamps | displacements (terrain), animated models, big VScript games |
+| Weak at | logic, triggers, signs, lamps, surf ramps, round start | terrain, animated models, big VScript games |
 
-Check first with `python tools/bsp_info.py MAP.bsp` and step 1 below. Undertale had 0 displacements, 5 small VScript files and 12 models. **Arcade would have been harder this way:** 74 displacements and about 9200 lines of VScript, which our script can not run. Those have to be written new on either route.
+Check first with `python tools/bsp_info.py MAP.bsp` and step 1 below. Undertale had 0 displacements, 5 small VScript files and 12 models. Arcade has 74 displacements, but all were flat signs, and `tools/bsp_disp.py` reads them now (`bsp_extract.py` still only counts them). Its 9200 lines of VScript had to be written new on either route.
 
 ## Steps
 Times are from PC felipe. `WORK` = a folder outside the project without special letters, e.g. `C:\Joao\undertale_import`.
@@ -34,7 +34,7 @@ Times are from PC felipe. `WORK` = a folder outside the project without special 
 | 5 | `tools/rooms.py` (used in step 4) | light volumes, reflection pictures, lamps away from walls |
 | 6 | simulator tests | all games played without CS2, in seconds |
 | 7 | `build_all.sh N nolight`, later `fine` | compiled map and all checks |
-| 8 | light: `5-lighting-and-builds.md` | |
+| 8 | light: `5-lighting-and-builds.md`. New since Undertale: paint the original light onto the walls | |
 
 Step 3 was the best decision of the port. Surf, Simon, 9 Colors and the Dodge course were each accepted alone, so in the full map only the connections could be wrong.
 

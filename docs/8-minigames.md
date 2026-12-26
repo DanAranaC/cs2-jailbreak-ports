@@ -1,6 +1,6 @@
 # Minigames: how each kind was made
 
-From Undertale (U), Arcade (A) and Electric Revamp (E). "Played" = João played that game and said so. On 2026-12-25 he also said that in Undertale everything works except the light, and that the secrets are not tested; games marked "not reported" were never mentioned one by one. For script basics see `4-scripting.md`.
+From Undertale (U), Arcade (A) and Electric Revamp (E). "Played" = João played that game and said so. On 2026-12-26 he accepted both maps ("all good and perfect", "map is done"); games marked "not reported" were never mentioned one by one. For script basics see `4-scripting.md`.
 
 ## Before writing one
 1. Read the entities **and** ask João how it felt. He was right every time he said "the old one did X".
@@ -27,6 +27,18 @@ From Undertale (U), Arcade (A) and Electric Revamp (E). "Played" = João played 
 | **Backwards, strafe, climbs, decathlon** (U) | original triggers and winner places | see `7-surf-and-movement.md` |
 | **Piano, disco** (U) | original logic, `point_soundevent` | music stays local, never in the repo |
 | **Paint, Draw and guess** (U, paint played) | see below | |
+| **agar.io** (A) | plain numbers in the script, flat models as cells, players stand still on the glass, camera from above that goes further away with mass. W A S D, Space splits, E feeds | the original (walk and look down) was not what João wanted: he asked for the real agar.io. Order by size a little in height, or cells flicker. With two real players only simulated |
+| **Tron** (A) | board of 20 x 20 squares in the script, one small model per trail piece, step every 0.2 s | random order of players per step, or the first one always wins a head-on crash |
+| **Tapper, clicker with shop** (A, played) | the script reads what the player looks at when E is pressed | one brush per picture for the shop |
+| **Spelling Bee, maths** (A) | word lists in English and Portuguese, aim at a keyboard on the wall or type in the chat | maths small enough for the head (5+12, 8x12, 3+2x5) |
+| **Text game on a blackboard** (A, played) | `point_worldtext` lines with a fixed-width font, camera in front | only one player, knife away and back |
+| **Cell games with rewards** (A) | first finishers get armory, map, gun or decoy with the odds of the original | everything ends when the cells open, also lasers and boxes |
+| **Lasers in a cell** (A, played) | one brush with all bars, line against a slim body | see the hitbox in `4-scripting.md` |
+| **Deathrace** (A) | red squares send back after 0.1 s of standing, last room pulls down with 20 times gravity | |
+| **Dropper, strafe jump** (U, A) | no legs and no knife in the shaft | give both back on every way out |
+| **Water race** (A) | swimming by script | water of the port can not be swum in |
+| **Winners and podium** (U, A) | the script counts and moves each player to a step, 4th and later share the last | the original changed the target of a teleport (`SetRemoteDestination`), CS2 can not. Test with a second winner: alone you are always first |
+| **Best times** (A) | `SetSaveData`, one per difficulty | version in the name, tests do not save |
 
 ## Buttons
 - Undertale has no button entity. On E the script checks where the player looks, the distance and whether a wall is between. That also works for buttons on moving things.
@@ -53,4 +65,7 @@ CS2 has no `env_texturetoggle`. One `func_brush` per picture and showing one of 
 - CS2 **erases the entity name of a weapon when somebody takes it** (found in Arcade). Remember the weapon object, not its name. Undertale does it this way too.
 - Secrets hang on chat words, inspecting a weapon, standing in a spot, or hitting things. Give each a direct test (`!press`, `!fire`, `!go`), because nobody finds them by accident.
 - Give every secret a `!go` name with a hint, and let a test play it with only these (`projects/undertale/secrets.sim.mjs`). That found places inside walls and one reward that anyone could take. An older test had even picked that reward up and called it good.
-- **Undertale's secrets are not tested in the game yet.** The list is in `projects/undertale/MINIGAMES.md`.
+- Powers that were made in Arcade (`POWER` in `jail_arcade.js`): lunge, flight, grab a player, compass, teleport and push decoys, lightning, poison, rocket jump, glow, car, parachute, exojump, helmet.
+- **Test the way in, not only the reward.** Start where a player starts, with a knife, as the right team. In Arcade most secrets are only for Terrorists, and João once tested as CT.
+- One wait and one message per power ("Lunge ready", "no enemy near", the damage number). Without a message João reported "does nothing" for things that worked.
+- Lists: `projects/undertale/MINIGAMES.md`, `SECRET_PLACES` in `jail_arcade.js`.
