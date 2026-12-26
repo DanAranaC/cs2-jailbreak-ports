@@ -96,7 +96,7 @@ fire("OnRoundStart"); press("colors_damage_more"); press("colors_damage_more"); 
 let left = 0; for (let i = 0; i < 80; i++) { fire("OnRoundStart"); press("colors_start"); run(5.6); fire("OnRoundStart"); left += W.ents.filter((e) => /^colors_(line|circle|ladder)/.test(e.k.name) && e.last === "Enable").length + ["middle", "left", "right"].filter((q) => lit("colors_commands_" + q).some(Boolean)).length; } check("restart in the middle of an order cleans up", left === 0, left);
 // button test in the console
 const u = T(0, 0, 0, 0); join(u); u.just = 128; u.GetEyePosition = () => ({ x: 0, y: 0, z: 64 }); W.trace = { fraction: 0.4, didHit: true, hitEntity: brush.jr_wall__f0 }; run(1 / 64); u.just = 0;
-check("E press is written to the console", W.log.some((l) => /E pressed, looking at func_brush "jr_wall__f0", 40 units/.test(l)), W.log.slice(-3));
+check("test mode is off: E presses are not written to the console", !W.log.some((l) => /E pressed, looking at func_brush "jr_wall__f0", 40 units/.test(l)), W.log.slice(-3));
 // see-through players
 const g = T(0, 4504, -300, -160); fire("OnRoundStart"); join(g); run(0.1); check("no gun in the rope area = see-through", g.color?.a === 25); g.w[0] = {}; run(0.1); check("with a gun visible", g.color.a === 255); g.w = {}; run(0.1); g.o.x = 4000; run(0.1); check("visible again outside", g.color.a === 255);
 for (const e of ["OnActivate", "OnRoundStart", "OnPlayerJump"]) { W.wakes = 0; fire(e); check(e + " restarts the main loop", W.wakes > 0); }

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Makes the prefabs, builds and checks the whole of Arcade (PC joao-victor, CS2 and Hammer closed). Nothing is installed: the map you play stays as it is until install.sh.
-#   bash projects/arcade/build_all.sh FOLDER quick|light|full       quick = no light, about 6 minutes; full = light and vis, about 45 minutes. Results in C:\Joao\arcade_import\FOLDER
-#   full = light 2048, navigation mesh of the installed map. FINE=1 before it: light 4096 and a new navigation mesh. The graphics card hung in that one (light11, block 13 of 16, 25 December)
+#   bash projects/arcade/build_all.sh FOLDER quick|light|full       quick = no light, about 6 minutes; full = light, vis and a new nav, about 75 minutes. Results in C:\Joao\arcade_import\FOLDER
+#   full = the final build, light 2048. FINE=1 before it: light 4096. The graphics card hung in that one (light11, block 13 of 16, 25 December)
 #   light = light without vis and nav, for play tests (João: vis and nav only in the final build)
 #   KEEP=1 before it: do not make the prefabs again (needed after a change by hand in Hammer)
 cd "$(dirname "$0")/../.." || exit 1; F=$1; MODE=${2:-quick}; [ -n "$F" ] || { sed -n 2,4p "$0"; exit 1; }; export PYTHONIOENCODING=utf-8
@@ -17,7 +17,7 @@ prefabs_ok() { local r=0; for p in gameplay environment_prefab cubemaps_prefab l
 run sims sims & run vmap prefabs_ok & run files python tools/check_files.py jail_arcade jb_arcade_b6 sprites/arcade_blob_ sprites/undertale_dot & wait; show sims vmap files
 [ $bad = 0 ] || exit 1
 if [ "$MODE" != quick ]; then [ "$MODE" = light ] && export NOVIS=1; M=/game/csgo_addons/jail_arcade/maps/jb_arcade_b6.vpk; I="/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive$M"
-    if [ -n "$FINE" ]; then NAV=1 bash projects/arcade/bake_vis.sh "$F" 4096 2 8 > "$R/build.txt" 2>&1; else bash projects/arcade/bake_vis.sh "$F" 2048 1 8 > "$R/build.txt" 2>&1; python tools/vpk.py add "$(cygpath -w "$B$M")" "$I" .nav; fi; python projects/arcade/paint_arcade.py "$F" > "$R/paint.txt" 2>&1 || { echo "PAINTING THE LIGHT FAILED"; tail -5 "$R/paint.txt"; exit 1; }; bash $T/use_map.sh "$F"; else bash projects/arcade/quick_build.sh "$F" > "$R/build.txt" 2>&1; tail -1 "$R/build.txt"; fi
+    if [ -n "$FINE" ]; then NAV=1 bash projects/arcade/bake_vis.sh "$F" 4096 2 8 > "$R/build.txt" 2>&1; elif [ "$MODE" = full ]; then NAV=1 bash projects/arcade/bake_vis.sh "$F" 2048 1 8 > "$R/build.txt" 2>&1; else bash projects/arcade/bake_vis.sh "$F" 2048 1 8 > "$R/build.txt" 2>&1; python tools/vpk.py add "$(cygpath -w "$B$M")" "$I" .nav; fi; python projects/arcade/paint_arcade.py "$F" > "$R/paint.txt" 2>&1 || { echo "PAINTING THE LIGHT FAILED"; tail -5 "$R/paint.txt"; exit 1; }; bash $T/use_map.sh "$F"; else bash projects/arcade/quick_build.sh "$F" > "$R/build.txt" 2>&1; tail -1 "$R/build.txt"; fi
 grep -aqE "OK: [0-9]+ compiled, 0 failed" "$B/log.txt" || { echo "BUILD FAILED"; tail -5 "$B/log.txt"; exit 1; }
 python projects/arcade/surf.py test > /dev/null && python $T/engine_games.py > /dev/null || exit 1                    # the engine tests run one after the other: they share a server
 engine $T/engine_games_now.js 110 games; engine $T/engine_surf_now.js 85 surf; engine $T/engine_secrets.js 75 secrets; engine $T/engine_path.js 45 path; engine $T/engine_jumps.js 50 jumps; show games surf secrets path jumps

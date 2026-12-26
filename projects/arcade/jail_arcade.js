@@ -5,7 +5,7 @@
 import { Instance, Entities, Console, GameRules, CSGearSlot, CSDamageTypes, CSDamageFlags, CSInputs, CSMoveType, CustomCameraMode } from "cs_script/point_script";
 
 const TAG = "arcade";
-const DEBUG = true; // writes every button press to the console. Turn off for the final map.
+const DEBUG = false; // true: test commands in the chat (!go, !press ...) and every button press in the console. Off for the published map.
 const debug = (text) => { if (DEBUG) Console.Log(`${TAG}: ${text}`); };
 const reported = new Set();
 function safely(what, action) {

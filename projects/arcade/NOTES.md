@@ -1,11 +1,11 @@
 # jb_arcade
 
-**Status 2026-12-25:** all games ported, last full build is `final1`. Installed now: `light13` (see "Play test 9"): test build, light 2048 with the original light painted in, NO vis, no bot tests. The final build with vis is still to do (`build_all.sh FOLDER full`), then `buildcubemaps`. Not published: Thorgot has to be asked first
+**Status 2026-12-25:** all games ported, last full build is `final1`. Installed now: `light13` (see "Play test 9"): test build, light 2048 with the original light painted in, NO vis, no bot tests. The final build with vis is still to do (`build_all.sh FOLDER full`), then `buildcubemaps`. **2026-12-26: João says the map is done and that thorgot gave permission to publish.** Text for the Workshop: `WORKSHOP.md`. Test mode (`DEBUG`) is off
 
 ## Original
 - Steam Workshop item 1484815067, version b6 (2020-05-02). The Workshop file is a **zip** with the real 114 MB .bsp inside. VBSP version 21.
 - Author: **thorgot** (also jb_undertale and jb_avalanche). "An sG community map".
-- No license on the page. **Private play only** until thorgot gives permission. It also has commercial music and Simpsons art, which is a second problem for publishing.
+- No license on the page. Thorgot gave permission for the port (João, 2026-12-26). It also has commercial music (Daft Punk, The Who, Darude, game music) and Simpsons art: that is not thorgot's to allow, a takedown is possible.
 - Other credits: car by Ronnie's Cars, arcade machines by Spicy Apples, textures by Curre and Koga73, skybox by ph1l-dk, icons by Freepik, Scott de Jonge, icons8 and Ahkam, posters by Dave Perillo
 
 ## Files (`work/arcade/`, not in the repo)
