@@ -65,7 +65,7 @@ Every point was found the slow way on Arcade, by playing. Causes and details: `2
 - The sky comes as six pictures without a material: `projects/arcade/make_sky.py` makes one sky of them.
 
 ### Editing afterwards: a chain that starts from backups
-Arcade's map files are made by scripts in a fixed order (`build_prefabs.sh`): each starts from a backup or from the step before, and asserts how many things it changed. So a wrong step can be corrected and everything made again. Rules: every new script accepts a trial folder as argument, the chain stops at the first error (`set -o pipefail`, or `| cut` hides it), and nobody edits these files in Hammer.
+Arcade's map files are made by scripts in a fixed order (`build_prefabs.sh`): each starts from a backup or from the step before, and asserts how many things it changed. So a wrong step can be corrected and everything made again. Rules: every new script accepts a trial folder as argument, the chain stops at the first error (`set -o pipefail`, or `| cut` hides it), and nobody edits these files in Hammer. Only the **first** step may keep a saved copy. If a middle step has one too, changes in the steps before it silently never reach the map (Arcade has this trap, see its notes).
 
 ## 5. First build
 F9 in Hammer. The first full build took 12 min, 10 of them visibility. While testing, keep **visibility off**.
