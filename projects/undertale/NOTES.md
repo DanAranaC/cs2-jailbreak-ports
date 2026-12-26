@@ -6,6 +6,11 @@ Load: `map_workshop jail_undertale jb_undertale`. Only on PC felipe. Original ma
 
 **Status 2026-12-26: finished.** João: "all good and perfect". The published map is build 18 plus the script with `DEBUG = false` (test commands off, set it to `true` for testing). Backup: `backup_live/build18.*`. Text and steps: `WORKSHOP.md`.
 
+**After João's bug test (2026-12-26, script only, no build):**
+- No fall damage inside the cells (`CELLS` box). The zones of the original did not hold in the game for players who spawn inside them; in the simulator they do.
+- Nothing is written in the chat any more (`say` is only for test commands). `notice()` shows a line on the screen, to one player or to all.
+- Every cell winner gets a prize (`wonCell`). The original draws 0 to 2 vents, places and guns per round: the first winner got nothing in 4% of the rounds, the second in 30%. Now a health shot. Also: in cells 2, 2b and 6 the crown zone sticks out and could eat the prize, and most of the finish in cell 6 has no crown.
+
 **No visibility in the published map, on purpose.** Tested vis alone: cells of 8 units need more than 9.6 GB of memory (stopped), 32 units 4 min, 16 units 12 min. Both finish, but `tools/vis_eyes.mjs` says 0.2 to 0.5% of the wide sight lines from places where a player stands are hidden, some only 260 units long (`2382 887 61`, `-2176 492 56`). Not looked at in the game, so the checker could be too strict. Next try, if FPS is a problem: a shell of `visblocker` boxes like Arcade.
 
 ## START HERE: state after the play test of build 9 (2026-12-25)

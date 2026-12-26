@@ -253,7 +253,7 @@ function counter(e, input, param, activator, caller) {
     if (input === "add") setCounter(e, e.value + v, activator); else if (input === "subtract") setCounter(e, e.value - v, activator); else if (input === "setvalue") setCounter(e, v, activator);
     else if (input === "setvaluenofire") setCounter(e, v, activator, true); else if (input === "divide") { if (v) setCounter(e, e.value / v, activator); } else if (input === "multiply") setCounter(e, e.value * v, activator);
     else { if (input === "setmaxvaluenofire") e.max = v; else e.min = v; setCounter(e, e.value, activator, true); }
-    if (e.name === "genocide_counter" && input === "add" && e.value < e.max) say(`GENOCIDE: ${e.value} of ${e.max}. ${alive()}`);
+    if (e.name === "genocide_counter" && input === "add" && e.value < e.max) notice(activator ?? {}, `GENOCIDE: ${e.value} of ${e.max}. ${alive()}`, 8);
     if (e.name === "simon_player_round_1" && (caller?.name === "simon_timer_display" || caller?.name === "simon_display_all") && e.value === e.max - 1) simonLastColor();
 }
 // who is missing for genocide. Without this nobody understands why the ghost (neutral) comes: Mettaton only takes hits while he is on a screen
@@ -513,7 +513,8 @@ let shownBefore = new Map();
 const hud = () => engine("draw_hud"), once = (key, value) => shownBefore.get(key) !== value && !!shownBefore.set(key, value);
 function panel(p, id, on, style = "Off") { if (once(`${p.slot} ${id} ${style}`, on)) hud()?.SetHasClassForPlayer(p.slot, id, style, style === "Off" ? !on : on); }
 function write(p, id, name, value) { if (once(`${p.slot} ${id}`, value)) hud()?.SetDialogVariableStringForPlayer(p.slot, id, name, value); }
-function pop(p, message) { p.pop = message; p.popEnd = now + 3; }
+function pop(p, message, time = 3) { p.pop = message; p.popEnd = now + time; }
+function notice(who, text, time = 5) { Console.Log(`undertale: ${text}`); for (const p of who?.person ? [who] : who ? [] : people.values()) pop(p, text, time); }     // on the screen of one player, or of everybody (undefined). João wants nothing in the chat
 function openMenu(p, which) { p.menu = which; panel(p, "menu", which === "menu"); panel(p, "words", which === "words"); safely("cursor", () => hud()?.SetInputCaptureEnabled(p.slot, !!which)); }
 function screens() {
     for (const p of people.values()) {
@@ -550,16 +551,16 @@ const players = () => [...people.values()].filter(p => p.alive && within(p, PAIN
 function sign(message) { if (once("sign", message)) send("draw_clue", "SetMessage", message); }
 function startQuiz(p) {
     if (quiz.on) return pop(p, "The game is already running"); const list = players(); if (list.length < 2 && !solo) return pop(p, "The game needs 2 players in this room");
-    Object.assign(quiz, { on: true, points: new Map(list.map(q => [q.slot, 0])), last: p.slot - 1, artist: undefined }); say(`${playerName(p)} started DRAW AND GUESS in the paint room. First to ${GOAL} points wins!`); nextTurn();
+    Object.assign(quiz, { on: true, points: new Map(list.map(q => [q.slot, 0])), last: p.slot - 1, artist: undefined }); notice(undefined, `${playerName(p)} started DRAW AND GUESS in the paint room. First to ${GOAL} points wins!`); nextTurn();
 }
-function stopQuiz(why) { const p = quiz.artist; Object.assign(quiz, { on: false, state: undefined, artist: undefined, word: undefined }); if (p?.menu) openMenu(p); canvas[0].artist = canvas[0].pen = undefined; sign(" "); if (why) say(`Draw and guess: ${why}`); }
+function stopQuiz(why) { const p = quiz.artist; Object.assign(quiz, { on: false, state: undefined, artist: undefined, word: undefined }); if (p?.menu) openMenu(p); canvas[0].artist = canvas[0].pen = undefined; sign(" "); if (why) notice(undefined, `Draw and guess: ${why}`); }
 function nextTurn() {
     const list = players(); if (!list.length || list.length < 2 && !solo) return stopQuiz("not enough players in the room"); const p = list.find(q => q.slot > quiz.last) ?? list[0], c = canvas[0]; if (c.artist?.menu) openMenu(c.artist); if (canvas[1].artist === p) release(canvas[1]);
     if (quiz.used.size > WORDS.length - 10) quiz.used.clear(); quiz.choice = []; while (quiz.choice.length < 3) { const j = Math.floor(Math.random() * WORDS.length); if (!quiz.used.has(j)) { quiz.used.add(j); quiz.choice.push(WORDS[j]); } }
     Object.assign(quiz, { last: p.slot, artist: p, state: "choose", end: now + 15, word: undefined, open: new Set() }); fresh(c); c.artist = p; paper(c); quiz.choice.forEach((w, j) => write(p, "wordtext" + j, "word" + j, [...new Set(w)].join(" / "))); openMenu(p, "words"); sign(`${playerName(p)} picks a word`);
 }
 function pickWord(j) { if (quiz.state !== "choose" || !quiz.choice[j]) return; openMenu(quiz.artist); Object.assign(quiz, { word: quiz.choice[j], state: "draw", start: now, end: now + TURN, helps: 0 }); sign(clue()); pop(quiz.artist, `Draw: ${answers().join(" / ")}`); }
-function endTurn(result) { if (quiz.artist?.menu) openMenu(quiz.artist); Object.assign(quiz, { state: "show", result, end: now + 5 }); canvas[0].pen = undefined; sign(answers().join(" / ")); say(`${result} The word was: ${answers().join(" / ")}`); }
+function endTurn(result) { if (quiz.artist?.menu) openMenu(quiz.artist); Object.assign(quiz, { state: "show", result, end: now + 5 }); canvas[0].pen = undefined; sign(answers().join(" / ")); Console.Log(`undertale: ${result} The word was: ${answers().join(" / ")}`); }
 function runQuiz() {
     if (!quiz.on) return; const p = quiz.artist;
     if (quiz.state !== "show" && (!people.has(p.slot) || !p.alive || !within(p, PAINT_ROOM))) { if (quiz.state === "draw") return endTurn("The painter left."); return nextTurn(); }
@@ -666,6 +667,13 @@ function push(e, a, d, speed) {
     }
     if (more) a.pawn.Teleport({ velocity: xyz(add(v, d.map(q => q * more))) });
 }
+// A cell game is won. The original draws the prizes of a round (vent to the armory, place on the map, gun: 0 to 2 of each), later winners only got the crown. Now they get a health shot.
+const FINISH = ENTS.filter(e => e && e.c === "trigger_multiple" && /^cellvent\d+b?$/.test(e.name));
+function wonCell(zone, p) {       // zone: the finish or the crown. Cells 2 and 6: the crown sticks out, who touched it first counted as finished and lost the prize. Cell 6: a wide finish without a crown in most of it
+    if (p.won) return; const e = FINISH.includes(zone) ? zone : FINISH.find(q => meets(boxOf(q), boxOf(zone))); if (!e) return; p.won = true; const gun = named(e.name + "_gun_relay")[0]?.on, from = [...p.at], pawn = p.pawn;
+    if (e !== zone && e.exists && e.on) touch(e, p);
+    later(.7, () => { if (gun || p.pawn !== pawn || !p.alive || Math.hypot(...sub(p.at, from)) > 300) return; pawn.GiveNamedItem("weapon_healthshot"); notice(p, "You won: a health shot"); }, "prize");
+}
 function touch(e, a) {
     if (e.c === "trigger_hurt") { if (!a.person || !passes(e.k.filtername, a)) return; const next = e.hits.get(a) ?? 0; if (now < next) return; if (e.damage && COLORS.damage !== 999 && COLOR_HURTS.has(e)) return colorHurt(a); e.hits.set(a, now + .5); hurt(a, e.damage / 2 > 5000 ? 5000 : e.damage / 2); return; }
     if (e.c === "trigger_teleport") {
@@ -675,6 +683,7 @@ function touch(e, a) {
     if (e.c === "trigger_push") { if (!passes(e.k.filtername, a) || !a.person) return; const w = matrix(e.k.pushdir.split(" ").map(Number)), d = [w[0], w[3], w[6]]; push(e, a, d, num(e.k.speed)); return; }
     if (e.c === "trigger_gravity") { if (passes(e.k.filtername, a)) a.pull = num(e.k.gravity, 1); return; }
     if (now < e.next || !passes(e.k.filtername, a)) return;
+    if (a.person && (e.name === "crown_trigger" || FINISH.includes(e))) wonCell(e, a);
     fire(e, "ontrigger", a); if (e.c === "trigger_once") { e.exists = false; return; } const rest = num(e.k.wait) || .2; e.next = rest < 0 ? Infinity : now + rest;
 }
 const rope = { last: undefined, touching: new Set() };
@@ -765,7 +774,7 @@ function weaponPlace(e) {
 }
 const holder = name => { const gun = named(name)[0]?.weapon; return gun?.IsValid() ? personOf(gun.GetOwner?.()) : undefined; };
 const HINTS = { pacifist_c4: "PACIFIST: low gravity. Friends a few steps away from you are healed, you are not", genocide_c4: "GENOCIDE: you run faster. Knives turn around you: guards who come close get hurt and slow", neutral_c4: "NEUTRAL: you are a ghost now, almost invisible" };
-function takeItem(p, e) { if (p.item) dropItem(p); e.owner = p; e.leftBy = undefined; p.item = e; const first = !e.taken; e.taken = true; fire(e, "onplayerpickup", p); if (first && e.name !== "") say(`${playerName(p)} found something`); if (HINTS[e.name]) say(HINTS[e.name]); if (e.name === "neutral_c4" && named("genocide_counter")[0].value) say(`Genocide is still possible. ${alive()}`); }
+function takeItem(p, e) { if (p.item) dropItem(p); e.owner = p; e.leftBy = undefined; p.item = e; e.taken = true; fire(e, "onplayerpickup", p); if (HINTS[e.name]) notice(p, HINTS[e.name] + (e.name === "neutral_c4" && named("genocide_counter")[0].value ? `. Genocide is still possible. ${alive()}` : ""), 8); }
 function dropItem(p) { const e = p?.item; if (!e) return; p.item = undefined; e.owner = undefined; e.at3 = add(p.at, [0, 0, 2]); e.fall = 0; e.free = now + 2; e.leftBy = p; p.tint = undefined; tintPlayer(p); p.speed = 1; }
 const playerName = p => p.pawn?.GetPlayerController?.()?.GetPlayerName?.() ?? "Somebody";
 const CHEESE = named("cheese_brush")[0];      // the solid cheese on the table hides the grenade: it comes to the player who touches the cheese
@@ -813,7 +822,7 @@ function runColors() {           // who was in the room during the game plays un
     if (!COLORS.on) return; for (const p of COLORS.in) if (!p.alive || people.get(p.slot) !== p) { COLORS.in.delete(p); COLORS.out.add(p); }
     for (const p of people.values()) if (p.alive && p.team === 2 && !COLORS.out.has(p) && meets(p.box, COLORS.room)) COLORS.in.add(p);
     COLORS.start = Math.max(COLORS.start, COLORS.in.size); if (!COLORS.stop || COLORS.start <= COLORS.stop || COLORS.in.size > COLORS.stop) return;
-    say(`9 Colors: ${COLORS.in.size ? `only ${COLORS.in.size} left` : "nobody is left"}, the game stops`); fire(named("ninecolorsoff")[0], "onin");
+    notice(undefined, `9 Colors: ${COLORS.in.size ? `only ${COLORS.in.size} left` : "nobody is left"}, the game stops`); fire(named("ninecolorsoff")[0], "onin");
 }
 
 // ---------------------------------------------------------------- the balls of volleyball
@@ -836,7 +845,7 @@ function movement(p) {
 }
 function jumped(p) {             // the pistols of the credit room: 50 long jumps, 25 damage gives a new one
     if (holder(SPECIAL.bhop) !== p || p.meter <= 0 || now < (p.jumpAt ?? 0)) return; p.jumpAt = now + .1; p.meter--; const v = arr(p.pawn.GetAbsVelocity()), flat = Math.hypot(v[0], v[1]); if (flat > 1) p.pawn.Teleport({ velocity: { x: v[0] * 550 / flat, y: v[1] * 550 / flat, z: Math.max(v[2], 0) } });
-    if (p.hop) p.hop.v = [v[0] * 550 / (flat || 1), v[1] * 550 / (flat || 1), v[2]]; if (p.meter % 10 === 0) say(`${playerName(p)} has ${p.meter} long jumps left`);
+    if (p.hop) p.hop.v = [v[0] * 550 / (flat || 1), v[1] * 550 / (flat || 1), v[2]]; if (p.meter % 10 === 0) notice(p, `${p.meter} long jumps left`, 2);
 }
 
 // ---------------------------------------------------------------- rounds
@@ -856,14 +865,14 @@ function reset() {
     safely("paint reset", resetPaint);
     for (const e of sliding) slideTo(e, 0); sliding.clear();
     for (const e of ENTS) if (e) resetEntity(e);
-    for (const p of people.values()) { p.item = undefined; p.speed = 1; p.meter = 50; p.charge = 0; p.noFall = false; }
+    for (const p of people.values()) { p.item = undefined; p.speed = 1; p.meter = 50; p.charge = 0; p.noFall = p.won = false; }
     safely("first look", refresh); for (const b of BALLS) safely("ball", () => parkBall(b));
     later(.2, () => { for (const e of WEAPONS) if (e.exists) safely("weapons of the map", () => makeWeapon(e)); }, "weapons");
     later(1, refresh, "pictures"); later(3, refresh, "pictures"); // the engine draws some changes of the first moment not at all
     COLORS.on = false; COLORS.damage = 999; COLORS.stop = 0; later(.5, colorText, "9 Colors"); later(.5, rules, "rules");
     const closed = () => CELL_DOORS.some(e => e.exists);     // nobody opened the cells: they open one minute after the freeze time
-    later(SETTINGS.mp_freezetime + 50, () => { if (closed()) say("The cells open by themselves in 10 seconds"); }, "cells");
-    later(SETTINGS.mp_freezetime + 60, () => { if (!closed()) return; say("One minute is over: the cells are open"); post(now, "celldoor", "break", ""); for (const e of named("celldoors")) e.locked = true; }, "cells");
+    later(SETTINGS.mp_freezetime + 50, () => { if (closed()) notice(undefined, "The cells open by themselves in 10 seconds"); }, "cells");
+    later(SETTINGS.mp_freezetime + 60, () => { if (!closed()) return; notice(undefined, "One minute is over: the cells are open"); post(now, "celldoor", "break", ""); for (const e of named("celldoors")) e.locked = true; }, "cells");
     for (const e of classes("logic_auto")) fire(e, "onmultinewround");
     emit("reset");
 }
@@ -891,7 +900,7 @@ Instance.SetThink(think);
 Instance.OnActivate(() => safely("start", reset));
 Instance.OnRoundStart(() => safely("round start", reset));
 Instance.OnPlayerReset(({ player }) => { wake(); Instance.QueueAfterThinks(() => safely("spawn", () => {   // everybody starts with a knife only, like in the original
-    if (!player.IsValid()) return; const p = personOf(player); if (p) { p.speed = 1; p.noFall = false; p.noLegs = p.knifeGone = false; p.tint = undefined; p.hop = undefined; if (p.item) dropItem(p); }
+    if (!player.IsValid()) return; const p = personOf(player); if (p) { p.speed = 1; p.noFall = p.won = false; p.noLegs = p.knifeGone = false; p.tint = undefined; p.hop = undefined; if (p.item) dropItem(p); }
     player.DestroyWeapons(); player.GiveNamedItem("weapon_knife"); player.SetColor({ r: 255, g: 255, b: 255, a: 255 }); rules(); if (p) emit("spawn", p);
 })); });
 
@@ -912,7 +921,9 @@ Instance.OnGrenadeThrow(({ weapon, projectile }) => safely("grenade", () => {
 Instance.OnWeaponPickup(({ weapon }) => safely("pickup", () => {
     const m = weapon.GetEntityName().match(/^gun(\d+)$/), e = m && ENTS[Number(m[1])]; if (!e) return; now = Instance.GetGameTime(); wake(); const p = personOf(weapon.GetOwner()); e.taken = true; if (p) fire(e, "onplayerpickup", p); if (p && e.name === SPECIAL.bhop) p.meter = 50; if (p) emit("pickup", p, e);
 }));
-Instance.OnModifyPlayerDamage(({ player, damage, damageTypes, attacker, weapon, hitGroup }) => { const p = personOf(player), fall = !!(damageTypes & CSDamageTypes.FALL); if (fall && p?.noFall) return { abort: true }; if (p) return emit("hurt", p, { by: personOf(attacker), damage, fall, weapon, hitGroup }); });     // an extra may answer { abort: true } or { damage: 5 }
+const CELLS = [-3552, 32, -32, -624, 612, 520];     // all cells with their games. The original had a zone per cell that is entered, but players already stand in it when they spawn
+const inCells = pawn => { const o = arr(pawn.GetAbsOrigin()); return o.every((v, i) => v >= CELLS[i] && v <= CELLS[i + 3]); };
+Instance.OnModifyPlayerDamage(({ player, damage, damageTypes, attacker, weapon, hitGroup }) => { const p = personOf(player), fall = !!(damageTypes & CSDamageTypes.FALL); if (fall && (p?.noFall || inCells(player))) return { abort: true }; if (p) return emit("hurt", p, { by: personOf(attacker), damage, fall, weapon, hitGroup }); });     // an extra may answer { abort: true } or { damage: 5 }
 Instance.OnPlayerLand?.(({ player }) => { const p = personOf(player); if (p) { now = Instance.GetGameTime(); emit("land", p); } });
 Instance.OnGunFire?.(({ weapon }) => { const p = personOf(weapon.GetOwner()); if (p) { now = Instance.GetGameTime(); emit("shot", p, weapon); } });
 Instance.OnPlayerPing?.(({ player, position }) => { const p = people.get(player.GetPlayerSlot()); if (p) { now = Instance.GetGameTime(); emit("ping", p, arr(position)); } });

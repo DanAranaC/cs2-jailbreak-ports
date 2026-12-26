@@ -14,7 +14,7 @@ export const byName = n => Object.entries(E).filter(([, e]) => e.n === n).map(([
 export const results = []; export const ok = (name, c) => { console.log(c ? "ok  " : "FAIL", name); if (!c) process.exitCode = 1; };
 const V = (x, y, z) => ({ x, y, z }), arr = v => [v.x, v.y, v.z];
 export function world(teams = [2]) {
-    const w = { now: 100, said: [], logs: [], errors: [], heard: [], inputs: [], cb: {}, players: [], state: new Map(), guns: [], ents: new Map(), convars: {}, clips: false }; let think;
+    const w = { now: 100, said: [], chatted: [], logs: [], errors: [], heard: [], inputs: [], cb: {}, players: [], state: new Map(), guns: [], ents: new Map(), convars: {}, clips: false }; let think;
     const movers = {}, plat = { x: 160, y: 3384, z: 228, v: 0, dir: 1, i: 0 }, TRACK = [[160, 228, 0], [160, -342, 300], [160, -343, 75], [2367, -343, 75], [2368, -343, 250], [3457, -343, 75], [4352, -343, 0]], rope = { v: 0, a: 0 };
     for (const [i, e] of Object.entries(E)) if (["func_door", "func_movelinear"].includes(e.c) || Number(i) === DATA.stone) {
         const b = e.b[0], [p, y] = (e.k.movedir ?? "-90 0 0").split(" ").map(v => Number(v) * Math.PI / 180), v = [Math.cos(p) * Math.cos(y), Math.cos(p) * Math.sin(y), -Math.sin(p)], L = Number(i) === DATA.stone ? 1453 : e.c === "func_movelinear" ? 12 : Math.abs(v[0]) * (b[3] - b[0]) + Math.abs(v[1]) * (b[4] - b[1]) + Math.abs(v[2]) * (b[5] - b[2]) - Number(e.k.lip);
@@ -52,7 +52,7 @@ export function world(teams = [2]) {
     }
     w.trace = trace;
     const Instance = new Proxy({ GetGameTime: () => w.now, SetNextThink() {}, SetThink: f => think = f, QueueAfterThinks: f => f(), GetAllPlayerControllers: () => w.players.map(p => p.ctl), TraceLine: c => trace(c), TracePlayer: c => ({ ...trace({ start: c.start, end: c.end ?? c.start }) }), GetSaveData: () => w.saved ?? "", SetSaveData: d => { if (typeof d !== "string") throw Error("save data"); w.saved = d; w.saves = (w.saves ?? 0) + 1; }, GetRoundRemainingTime: () => 600 - (w.now - 100), SetRoundRemainingTime() {}, SpawnGrenadeProjectile: c => { const g = thing("nade"); g.config = c; g.Teleport({ position: c.position ?? c.thrower.GetEyePosition() }); g.GetGrenadeType = () => c.type; g.GetThrower = () => c.thrower; (w.nades ??= []).push(g); return g; } }, { get: (t, k) => t[k] ?? (k.startsWith("On") ? f => { w.cb[k] = f; } : (() => { throw Error("no function " + k); })) });
-    const ConsoleX = { Log: t => { w.logs.push(t); if (/problem/.test(t)) w.errors.push(t); }, ServerCommand: c => w.said.push(c.slice(4)), SetConvar: (n, v) => { w.convars[n] = v; } }, Entities = { FindByName: n => (IN_MAP.has(n) || /^(make_text\d|fx_[a-z]+\d|sign_\w+)$/.test(n) ? [entity(n)] : []) };
+    const ConsoleX = { Log: t => { w.logs.push(t); if (t.startsWith("undertale: ")) w.said.push(t.slice(11)); if (/problem/.test(t)) w.errors.push(t); }, ServerCommand: c => { w.chatted.push(c.slice(4)); }, SetConvar: (n, v) => { w.convars[n] = v; } }, Entities = { FindByName: n => (IN_MAP.has(n) || /^(make_text\d|fx_[a-z]+\d|sign_\w+)$/.test(n) ? [entity(n)] : []) };
     const D = { GENERIC: 0, FALL: 32 };
     teams.forEach((team, slot) => {
         const p = { p: team === 2 ? V(-2057 - 390 * (slot % 4), 563, 3) : V(-3824 + 64 * (slot % 3), 896, 3), v: V(0, 0, 0), a: { pitch: 0, yaw: 90, roll: 0 }, hp: 100, team, duck: false, ground: true, keys: new Set(), held: new Set(), items: [], armor: 0 };
