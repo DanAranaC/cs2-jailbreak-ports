@@ -91,3 +91,10 @@ A map script is **not** inside the map .vpk: it compiles to its own file `maps/s
 4. Upload as **Hidden**, subscribe, test that copy, then make it Public. Updates: open the same item again.
 
 Without the Workshop, friends need the compiled addon files on their own PC. This was planned but **not tried yet**.
+
+## Lessons of Arcade, play test 8
+- **Metal has the colour of its room:** guns in a pink armory are pink. One `env_cubemap_box` with a high level and its picture taken at a grey place makes them neutral.
+- **Rectangle on a door or sign:** the edge of a small light box cuts it. A part that takes light from a box must be whole inside one (`projects/arcade/box_edges.py`).
+- **Surf ramps that switch next to ramps that do not:** two kinds of light, so always steps. An unlit material with one painted light picture for all of them (`projects/arcade/fix_playtest9.py`).
+- **"GPU Hang" in the light step** (4096 on the RTX 4050 laptop, block 13 of 16): it starts again from block 1, up to 5 times. Stop it and use 2048.
+- **A new material is not compiled by the map build** when the Workshop Tools are closed: run `resourcecompiler` on the `.vmat` first.

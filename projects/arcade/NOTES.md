@@ -1,6 +1,6 @@
 # jb_arcade
 
-**Status 2026-12-25:** all games ported, last full build is `final1`. Installed now: `light10` for the play test (see "Play test 7"). Not published: Thorgot has to be asked first
+**Status 2026-12-25:** all games ported, last full build is `final1`. Installed now: `light12` (see "Play test 8"). Not published: Thorgot has to be asked first
 
 ## Original
 - Steam Workshop item 1484815067, version b6 (2020-05-02). The Workshop file is a **zip** with the real 114 MB .bsp inside. VBSP version 21.
@@ -285,7 +285,7 @@ João: the map and the radar work. Light is wrong in places (Colors, dropper, su
 - **Installed 2026-12-25: `C:/Joao/arcade_import/light10`** (2048, quality 1, vis, nav of `light8`), 41 minutes, 1845 compiled, 0 failed. Wall light: match 0.87, middle 0.92, half of all places 0.76 to 1.05; climb and CSG.ari.O 0.80. If João finds it too dark: `SCALE` in `fix_light9.py` from 1.08 to 1.17. 254 light files, 0 bad, no black light box. No bot tests on this build.
 - [ ] João looks at: his 9 spots, Dual Berettas and Revolver on the wall, tutorial on inspect.
 
-## Play test 8 (2026-12-25, reported on `light10`). In the map files, all bot tests pass on `quick9`. Full build: `light11`, then `install.sh light11`, `buildcubemaps`
+## Play test 8 (2026-12-25, reported on `light10`). In the map files, all bot tests pass on `quick9`. Full build, installed: `light12` (2048, 29 minutes, all bot tests pass, wall light match 0.86, middle 0.93; `light11` with 4096 hung on the graphics card at block 13 of 16). STILL TO DO: João runs `buildcubemaps` in the Workshop Tools (black metal without it), then looks at ramps, secret path, armory guns, CSG.ari.O
 - **Secret by the Rocket Tron sign:** signs and posters are displacements in the original, thin but solid. The importer made them walk-through. Way: top edge of the sign (z 92), down to the top edge of the Simpsons poster (z -176, the original has a "no fall damage" zone there), along it to the secret. All 74 are solid again (`fix_playtest9.py`, list: `tools/bsp_disp.py`).
 - **Surf ramps, light:** fixed pieces used the lightmap, pieces per difficulty the light points. Now all share the material `ramp_light` without light, with a soft picture calculated from the original. Pieces that meet differ by 1% (most 6%): `ramp_steps.py`.
 - **Surf ramps, bumpy:** the curves bend 5 degrees at every joint. `bends()` in `surf.py` lays 124 layers over 31 joints: 1 degree per step, about 1 unit higher. The last easy ramp also had a seam between two flat pieces (2246, 2245) that took 20% of the speed: one long invisible piece now, the old two are only visible. The losses that stay in the surf test (1014, 1018, 2224, 2228) are 90 degree corners, the bot does not turn.
@@ -295,3 +295,4 @@ João: the map and the radar work. Light is wrong in places (Colors, dropper, su
 - **CSG.ari.O is agar.io now:** players stand still, camera from above that goes further away with mass, W A S D, Space splits, E gives mass away, viruses, leaderboard, cells join again after 8 to 15 s, back after 3 s. A guard leaves with R.
 - **Tutorial of the Dodge Course** also counted the hall above the pit. Limited to the pit.
 - `tools/cs2_console.py` sends commands to a running CS2 (`-netconport 29000`). Not while VConsole is open, it takes the only connection.
+- The map with reflections that was installed before: `C:/Joao/arcade_import/installed_light10`.

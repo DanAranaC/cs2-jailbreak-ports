@@ -79,6 +79,10 @@ python tools/vpk.py ls FILE TEXT                        find sounds, check a com
 bash projects/arcade/build_all.sh FOLDER quick|full       Arcade: prefabs, build, all checks with bots (joao-victor only, CS2 closed). Then install.sh FOLDER
 python projects/arcade/shadow_owner.py "x y z;pitch yaw"  Arcade: which entity makes the baked shadow in this view (numbers of getpos)
 python projects/arcade/light_rooms.py                    Arcade: after a lit build, wall light against the original room by room. Lamps: fit_arcade.py
+python tools/cs2_console.py SECONDS "command" ...         commands to a running CS2 (-netconport 29000, VConsole closed)
+python tools/cubemaps.py MAP.vpk                         the baked reflection pictures of a map
+python tools/bsp_disp.py MAP.bsp                         solid signs (displacements) of the original: the importer makes them walk-through
+python projects/arcade/box_edges.py                      Arcade: parts cut by the edge of a light box (rectangles on doors)
 python projects/arcade/make_radar.py                     Arcade: the radar (joao-victor only)
 python tools/selftest.py PREFAB_FOLDER                  after changing vmap.py
 bash sim/all.sh                                         all script tests side by side (under a minute)
