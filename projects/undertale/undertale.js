@@ -484,7 +484,13 @@ function cameraOn(p, c) {
     const spot = [0, 40, -40, 80, -80, 120, -120].flatMap(x => [255, 300].map(y => [mid + x, PAPER + y, p.at[2]])).find(([x, y, z]) => !others.some(q => meets(q.box, [x - 17, y - 17, z, x + 17, y + 17, z + 72]))); if (!spot) return pop(p, "No room behind the camera");
     p.cam = { c, at }; c.pen = undefined; movePlayer(p, spot, [0, 270]); const cam = p.pawn.GetCustomCamera(); cam.Teleport({ position: xyz(at), angles: { pitch: 0, yaw: 270, roll: 0 } }); cam.SetMode(CustomCameraMode.CONTROLLED_POSITION); p.pawn.SetMoveType(CSMoveType.NONE);
 }
-function cameraOff(p) { if (!p.cam) return; p.cam = undefined; if (!p.pawn?.IsValid()) return; safely("camera off", () => p.pawn.GetCustomCamera().SetMode(CustomCameraMode.DISABLED)); if (p.pawn.IsAlive()) p.pawn.SetMoveType(CSMoveType.WALK); }
+function cameraOff(p) { if (!p.cam) return; p.cam = undefined; p.freeUntil = now + 3; freePawn(p.pawn); }
+// Ends the camera whatever the script remembers. A restarted script knows nothing of a camera that is still on, and one order right at a death may get lost: João was stuck in the paint room.
+function freePawn(pawn) {
+    if (!pawn?.IsValid()) return; safely("camera off", () => { const c = pawn.GetCustomCamera(); if (c.GetMode() !== CustomCameraMode.DISABLED) c.SetMode(CustomCameraMode.DISABLED); });
+    if (pawn.IsAlive() && pawn.GetMoveType() === CSMoveType.NONE) pawn.SetMoveType(CSMoveType.WALK);
+}
+function freeAll() { for (const c of Instance.GetAllPlayerControllers()) if (c?.IsValid()) freePawn(c.GetPlayerPawn()); }
 function shortClick(c, p) {      // true: this click on E was for the camera
     if (p.pawn.WasInputJustPressed(CSInputs.USE)) c.tap = now > (p.claimedAt ?? -1) + .1 ? { at: now, strokes: c.strokes.length } : undefined;
     const t = c.tap; if (!t || p.pawn.IsInputPressed(CSInputs.USE)) return; c.tap = undefined; if (now - t.at > TAP || (p.pressedAt ?? -1) >= t.at) return;     // held: a line. Or it was a button on the wall
@@ -493,6 +499,7 @@ function shortClick(c, p) {      // true: this click on E was for the camera
 }
 function paint() {
     for (const p of people.values()) if (p.cam && (!p.alive || p.cam.c.artist !== p)) cameraOff(p);
+    for (const p of people.values()) if (!p.cam && !p.kit && now < (p.freeUntil ?? 0)) freePawn(p.pawn);
     if (now >= (quiz.look ?? 0)) { quiz.look = now + .1; safely("quiz", runQuiz); safely("screens", screens); }
     for (const c of canvas) {
         const p = c.artist; if (!p) continue; const game = quiz.on && c === canvas[0], mid = (c.x[0] + c.x[1]) / 2;
@@ -862,7 +869,7 @@ function refresh() { sent.clear(); for (const e of ENTS) if (e) show(e); }
 function reset() {
     now = Instance.GetGameTime(); wake(); events = []; handles = new Map(); sent = new Map(); nades = []; rope.last = undefined; rope.touching.clear(); platform.passed = false; digits.value = 0;
     for (const [name, value] of Object.entries(SETTINGS)) safely(name, () => Console.SetConvar(name, value));
-    safely("paint reset", resetPaint);
+    safely("paint reset", resetPaint); safely("cameras", freeAll);
     for (const e of sliding) slideTo(e, 0); sliding.clear();
     for (const e of ENTS) if (e) resetEntity(e);
     for (const p of people.values()) { p.item = undefined; p.speed = 1; p.meter = 50; p.charge = 0; p.noFall = p.won = false; }
@@ -900,7 +907,7 @@ Instance.SetThink(think);
 Instance.OnActivate(() => safely("start", reset));
 Instance.OnRoundStart(() => safely("round start", reset));
 Instance.OnPlayerReset(({ player }) => { wake(); Instance.QueueAfterThinks(() => safely("spawn", () => {   // everybody starts with a knife only, like in the original
-    if (!player.IsValid()) return; const p = personOf(player); if (p) { p.speed = 1; p.noFall = p.won = false; p.noLegs = p.knifeGone = false; p.tint = undefined; p.hop = undefined; if (p.item) dropItem(p); }
+    if (!player.IsValid()) return; const p = personOf(player); p && (p.cam = undefined); freePawn(player); if (p) { p.freeUntil = now + 1; p.speed = 1; p.noFall = p.won = false; p.noLegs = p.knifeGone = false; p.tint = undefined; p.hop = undefined; if (p.item) dropItem(p); }
     player.DestroyWeapons(); player.GiveNamedItem("weapon_knife"); player.SetColor({ r: 255, g: 255, b: 255, a: 255 }); rules(); if (p) emit("spawn", p);
 })); });
 

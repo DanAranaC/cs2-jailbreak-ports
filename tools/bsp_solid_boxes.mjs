@@ -1,5 +1,5 @@
 // Boxes that lie completely inside solid space of the original map, for vis. The solid space comes from the BSP tree of the .bsp itself.
-// node tools/bsp_solid_boxes.mjs MAP.bsp OUT.json
+// node tools/bsp_solid_boxes.mjs MAP.bsp OUT.json [CELL]     CELL 32 or 16. The grid is the size of the map (Arcade had LO -5120 -7168 -16640, HI 6656 7680 16640)
 import { readFileSync, writeFileSync } from "node:fs";
 const b = readFileSync(process.argv[2]), lump = (i) => { const o = b.readInt32LE(8 + 16 * i), n = b.readInt32LE(12 + 16 * i), v = b.readInt32LE(16 + 16 * i); return { d: b.subarray(o, o + n), v }; };
 const pl = lump(1).d, nd = lump(5).d, lf = lump(10), mo = lump(14).d, LS = lf.v === 0 ? 56 : 32; console.log("version", b.readInt32LE(4), "planes", pl.length / 20, "nodes", nd.length / 32, "leafs", lf.d.length / LS);
@@ -16,9 +16,9 @@ function test(n, x0, y0, z0, x1, y1, z1) {
     }
     return solid[-n - 1] ? 1 : 2;
 }
-const S = 32, LO = [-5120, -7168, -16640], HI = [6656, 7680, 16640], N = LO.map((l, k) => (HI[k] - l) / S), g = new Uint8Array(N[0] * N[1] * N[2]), at = (x, y, z) => x + N[0] * (y + N[1] * z); console.log("grid", N.join("x"));
+const S = Number(process.argv[4]) || 32, box = [0, 1, 2, 3, 4, 5].map((i) => mo.readFloatLE(i * 4)), LO = box.slice(0, 3).map((v) => Math.floor(v / 128) * 128 - 256), HI = box.slice(3).map((v) => Math.ceil(v / 128) * 128 + 256), N = LO.map((l, k) => (HI[k] - l) / S), g = new Uint8Array(N[0] * N[1] * N[2]), at = (x, y, z) => x + N[0] * (y + N[1] * z); console.log("grid", N.join("x"));
 let tests = 0; const E = 0.6; // surfaces within 0.6 units do not count
-(function split(x, y, z, s) { // cells of 32 units, s = size in cells
+(function split(x, y, z, s) { // cells of S units, s = size in cells
     if (x >= N[0] || y >= N[1] || z >= N[2]) return; tests++;
     const w = (v, k) => LO[k] + v * S, r = test(head, w(x, 0) + E, w(y, 1) + E, w(z, 2) + E, w(x + s, 0) - E, w(y + s, 1) - E, w(z + s, 2) - E);
     if (r === 1) { for (let k = z; k < Math.min(z + s, N[2]); k++) for (let j = y; j < Math.min(y + s, N[1]); j++) g.fill(1, at(x, j, k), at(Math.min(x + s, N[0]), j, k)); }

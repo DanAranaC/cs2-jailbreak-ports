@@ -156,7 +156,11 @@ test("paint camera, inspect, R", () => {
     t.keys.add("reload"); w.tick(.2); ok("R opens", me().menu === "menu" && w.hud.mouse[1]); t.keys.add("reload"); w.tick(.2); ok("R closes", !me().menu && !w.hud.mouse[1] && !!me().cam);
     aim(1064, 376); click(); ok("click again: normal view, can walk", !me().cam && cam() === 0 && t.move !== 0 && c.strokes.length === 3); w.put(t, 1064, 4180, 236); w.tick(.1); aim(1064, 376); click(.6); ok("a long press is no camera click", !me().cam);
     w.put(o, 1064, 4345, 236); w.tick(.1); click(); ok("somebody stands there: another free place", !!me().cam && Math.abs(t.p.x - 1064) + Math.abs(t.p.y - 4345) > 32); w.put(t, 0, 0, 0); w.tick(.2); ok("away from the paper: camera off", !me().cam && cam() === 0);
-    w.press(t, "draw_start_left"); w.tick(.5); w.put(t, 1064, 4180, 236); w.tick(.1); aim(1064, 376); click(); ok("on again", !!me().cam); w.round(); w.tick(.5); ok("new round: camera off", !me().cam && cam() === 0); clean(w, "paint camera");
+    w.press(t, "draw_start_left"); w.tick(.5); w.put(t, 1064, 4180, 236); w.tick(.1); aim(1064, 376); click(); ok("on again", !!me().cam); w.round(); w.tick(.5); ok("new round: camera off", !me().cam && cam() === 0);
+    const again = () => { w.press(t, "draw_start_left"); w.tick(.5); w.put(t, 1064, 4180, 236); w.tick(.1); aim(1064, 376); click(); return !!me().cam && cam() === 2; }, walks = () => cam() === 0 && t.pawn.GetMoveType() === 2;
+    ok("on for the restart", again()); w.script.people.clear(); w.cb.OnScriptReload.after(); w.tick(.5); ok("script restarted during the camera: free again", walks());
+    ok("on for the death", again()); t.hp = 0; w.cb.OnPlayerKill?.({ player: t.pawn }); t.camera.mode = 2; w.tick(.3); t.hp = 100; w.put(t, -2057, 563, 3); w.cb.OnPlayerReset({ player: t.pawn }); w.tick(.5); ok("died during the camera, new life: free again", walks());
+    ok("on for noclip", again()); const nc = t.pawn.IsNoclipping; t.pawn.IsNoclipping = () => true; w.tick(.3); t.pawn.IsNoclipping = nc; w.tick(.3); ok("noclip during the camera: free again", walks()); clean(w, "paint camera");
 });
 test("draw and guess", () => {
     const w = world([3, 2, 2, 2]), [ct, a, b, far] = w.players, q = w.script.quiz; w.tick(4); const room = [ct, a, b]; room.forEach((p, i) => w.put(p, 900 + 60 * i, 4250, 236)); w.tick(.3); const plain = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
