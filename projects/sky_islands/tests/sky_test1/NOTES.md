@@ -2,7 +2,7 @@
 
 Only plain debug blocks: João wants no modelling yet (2026-12-26). It only answers the questions T1 to T8 of `../../PLAN.md`. Real distances of the plan.
 
-**State 2026-12-26:** second version is built with light: simulator 37 ok, no collision warnings, nothing missing. João tests it now. Results of the first round are below.
+**State 2026-12-26:** third version is written into the addon, simulator 55 ok. João builds it in Hammer himself (F9, light settings of `docs/5-lighting-and-builds.md`), so the game can stay open.
 
 | Do | Command |
 |---|---|
@@ -31,23 +31,22 @@ Do not save the map in Hammer: the program writes it again.
 | T8 | all weather works, better looks later. Wind does not push people who stand on the ground: OK for him | done. Fog color must be a text `"84 94 112"`. A tower icon shows on the radar |
 | letters | all readable | done |
 
-Still open: which island moves best (A B, C D or E F), T4 with a friend, T6 the ledges, T7 a base number of frames.
-Later, with the looks: the labels of the table hide behind the buttons when you stand in front of it, sharp sun shadows in the storm.
+Third round (João, 2026-12-26):
+- **A is the best way for sure: `func_tracktrain`.** The islands moved by the script (`Move` and `Teleport` on a `func_brush`) did not carry him. All six are trains now.
+- He could still jump, scroll wheel most of all. The hold ran before the game moved the player, one tick late. Now: `sv_jump_impulse` 0 for everybody while islands fly (not known yet if the game accepts it from a script), hold in `QueueAfterThinks`, `OnPlayerJump`. If CS2 leaves the map in the middle of a flight, `sv_jump_impulse 301.993377` in the console brings the jump back.
+- T6: landing on the ledge is pretty easy. Done.
 
-## Three ways to move an island, side by side
-| Islands | How |
-|---|---|
-| A, B | `func_tracktrain`, the engine moves it (the Dodge course platform) |
-| C, D | script, `Move({ position })` every tick |
-| E, F | script, `Teleport({ position })` every tick |
+Still open: T4 with a friend, T7 a base number of frames.
+Later, with the looks: sharp sun shadows in the storm.
 
-The big letter stands on every island (blocks, part of the island). The yellow button is a child.
+## How an island moves
+`func_tracktrain` from a far point in the clouds to its dock, the script only sets the speed. The big letter stands on every island (blocks, part of the island). The yellow button is a child.
 
 ## What João tests
 | Test | Do | Look at |
 |---|---|---|
 | T1 | `!go a`, `!go c`, `!go e` | walk, shoot, throw a grenade, press the yellow button, go into the hut. Compare the hut with `!go hut` on the island that stands still |
-| T2 | `!go cell` or `!go tower`, then `!shuffle` | which letters glide smoothly, which ones shake? Then `!ride a`, `!ride c`, `!ride e`: does the island carry you? |
+| T2 | `!go cell` or `!go tower`, then `!shuffle`. `!ride a` to `!ride f` | does every island carry you to the end? is jumping blocked? |
 | T3 | `!go east`, `!go west`, E on the green seed, run. `!speed calm`, `normal`, `fast` | is it fun? too fast, too slow, too narrow? |
 | T4 | the same with a friend | does somebody fall through? |
 | T5 | `!go mushroom`, `!go wind` | do you land where you expect? Crouch leaves the wind |

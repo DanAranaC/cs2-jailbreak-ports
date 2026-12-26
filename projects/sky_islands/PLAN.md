@@ -11,7 +11,7 @@ Marks: **[tested]** worked in our maps | **[files]** it is in the files of CS2, 
 A prison on islands in the sky. **Every round the islands fly to new places**, while the prisoners watch from their cells. The warden grows living roads to the islands he wants. Prisoners look for seeds, and grow their own roads when nobody looks.
 
 Three things that people should remember:
-1. **The shuffle:** the islands glide into place at the start of every round. Nobody can jump on an island while it moves (João, tested 2026-12-26).
+1. **The shuffle:** the islands glide into place at the start of every round. Every island is a `func_tracktrain` (the best of three ways, João 2026-12-26). Nobody can jump while the islands move.
 2. **The living road:** a vine grows in front of you, and you run on it while it grows.
 3. **The seed:** prisoners can grow a secret way, but it is loud, visible and can be cut.
 
