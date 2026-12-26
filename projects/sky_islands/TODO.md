@@ -12,7 +12,7 @@ Marks: `[ ]` open, `[x]` done, **(J)** João decides or tests.
 4. Riding a flying island is buggy (the game even reported a player stuck in the hall). New idea: **freeze the players while the islands move.**
 
 **João, 2026-12-26 (later): start the games now, one after the other**, each in its own small test map (`games/`), and use what is new in CS2: `CS2_FEATURES.md`. They count from their own middle, so they fit wherever step 3 puts them. Steps 1 to 4 stay open for the map itself.
-**Colors is done** (João, 2026-12-26, `games/colors/NOTES.md`). **NOW: Timer deathrace** (`games/deathrace/NOTES.md`): Race is built, **(J)** play it.
+**Colors is done** (João, 2026-12-26, `games/colors/NOTES.md`). **NOW: Timer deathrace** (`games/deathrace/NOTES.md`): version 2 (new course every race), **(J)** play it.
 
 ## Step 1: freeze while the islands move  <- NOW
 - [x] everybody stands still while islands fly, and can move again when they have landed
