@@ -2,7 +2,11 @@
 
 **Status 2026-12-25: the whole map with all games is built (build 14).** João played build 9 and said: almost everything worked the first time, only the light caused problems.
 **Not tested in the game yet:** the secrets, and everything that changed after build 9 (light, armory, paint fixes, surf shadow). General lessons: `docs/6-hand-conversion.md`, `7-surf-and-movement.md`, `8-minigames.md`, light in `5-lighting-and-builds.md`.
-Load: `map_workshop jail_undertale jb_undertale`. Only on PC felipe. Original map by thorgot, CC BY-NC-ND 4.0: **do not publish without permission**.
+Load: `map_workshop jail_undertale jb_undertale`. Only on PC felipe. Original map by thorgot, CC BY-NC-ND 4.0: thorgot gave permission for the port (João, 2026-12-26), goes on the Workshop as friends-only.
+
+**Status 2026-12-26: finished.** João: "all good and perfect". The published map is build 18 plus the script with `DEBUG = false` (test commands off, set it to `true` for testing). Backup: `backup_live/build18.*`. Text and steps: `WORKSHOP.md`.
+
+**No visibility in the published map, on purpose.** Tested vis alone: cells of 8 units need more than 9.6 GB of memory (stopped), 32 units 4 min, 16 units 12 min. Both finish, but `tools/vis_eyes.mjs` says 0.2 to 0.5% of the wide sight lines from places where a player stands are hidden, some only 260 units long (`2382 887 61`, `-2176 492 56`). Not looked at in the game, so the checker could be too strict. Next try, if FPS is a problem: a shell of `visblocker` boxes like Arcade.
 
 ## START HERE: state after the play test of build 9 (2026-12-25)
 Fixed in build 14, **not seen in the game yet**. João's screenshots of build 9: `C:\Joao\undertale_import\playtest_build9\32-41` (PC felipe). The map he played: `C:\Joao\undertale_import\jb_undertale_build9.vpk`.

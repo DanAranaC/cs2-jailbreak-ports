@@ -8,6 +8,7 @@ const SETTINGS = {
     sv_airaccelerate: 300, mp_startmoney: 10000, mp_roundtime: 10, mp_roundtime_defuse: 10, mp_freezetime: 3, mp_weapons_allow_map_placed: 1, mp_solid_teammates: 0, // values of the original cfg
     sv_enablebunnyhopping: true, sv_jump_precision_enable: false, mp_ct_default_secondary: "", mp_t_default_secondary: "", mp_give_player_c4: false, bot_quota: 0, mp_warmuptime: 0,
 };
+const DEBUG = false;             // true: test commands in the chat (!go, !open, !press, !fire, !where, !check) for a player alone. Off for the published map
 const PLACES = {                 // !go <name>: for testing alone
     cells: [-2057, 563, 4, 90], armory: [-3700, 1024, 4, 180], simon: [-2166, 3330, 4, 90], colors: [-640, 1900, 4, 90], dodge: [160, 2850, 240, 270], dodgetrain: [160, 3384, 240, 0], surf: [64, 2560, 240, 0], surfstart: [-608, 2840, 240, 90],
     strafe: [-3716, 2990, 240, 180], backwards: [-3073, 4329, 4, 92], spleef: [1440, 4400, 240, 0], arena: [864, 5528, 240, 90], square: [660, 2740, 240, 90], volley: [712, 2740, 240, 90], paint: [884, 4255, 240, 270], rope: [-20, 2500, 4, 180], piano: [2740, -1036, 4, 0],
@@ -940,7 +941,7 @@ Instance.OnPlayerChat(({ player, text: line }) => safely("chat", () => {
     if (within(p, [-1856, 4288, 107, -1792, 4352, 175]) && lower.includes("notice me senpai thorgot")) post(now, "rocketjump_relay", "trigger", "", p);
     if (within(p, [-4028, 536, -1, -3964, 600, 64]) && lower.includes("the blood is the life")) post(now, "vampire_relay", "trigger", "", p);
     guess(p, line); if (lower === "!drop") return dropItem(p); if (emit("chat", p, line) === true) return;
-    if (!solo || !lower.startsWith("!")) return; const [word, a, b, ...rest] = lower.split(/\s+/);   // the rest only works alone
+    if (!DEBUG || !solo || !lower.startsWith("!")) return; const [word, a, b, ...rest] = lower.split(/\s+/);   // the rest only works alone
     if (word === "!check") return check();
     if (word === "!go") { const to = PLACES[a] ?? SECRETS[a]; if (!to) { say(`!go ${Object.keys(PLACES).join(" ")}`); return say(`secrets: !go ${Object.keys(SECRETS).join(" ")}`); } if (PLACES[a]) p.name = "default"; else say(to[4]); return pawn.IsAlive() && movePlayer(p, to.slice(0, 3), [0, to[3]]); }
     if (word === "!open") return post(now, "celldoor", "break", "", p);     // many games only work after the cells are open

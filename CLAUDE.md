@@ -14,7 +14,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | How each minigame was made | `docs/8-minigames.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
 | Working on Arcade (port in progress) | `projects/arcade/NOTES.md` |
-| Working on Undertale (all games built, play test going on, PC felipe). New minigame modes for a future map: `projects/undertale/extras/README.md` | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |
+| Working on Undertale (finished 2026-12-26, friends-only on the Workshop, PC felipe). New minigame modes for a future map: `projects/undertale/extras/README.md` | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |
 
 ## Two PCs: check which one this is first
 Run `hostname`, or look for `CS2\content\csgo_addons\jail_electric_revamp`.
