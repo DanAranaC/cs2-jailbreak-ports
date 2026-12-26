@@ -27,7 +27,7 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 | Show / hide sent at the moment of the round start is sometimes lost | send all again after 1 and 3 s (`refreshSigns`) |
 | `trigger_hurt` of CS:GO: half of the number per hit, every 0.5 s | "damage 120" is 60 per hit |
 | Armor halves the damage of a script power | `OnModifyPlayerDamage`, or measure the health afterwards and correct it (`strike`) |
-| The script can not read letter keys | typing games use the chat (`OnPlayerChat`). Other players see it: tell João |
+| The script can not read letter keys | buttons on the screen (`custom_hud_layout` + `SetInputCaptureEnabled` + `OnCustomHudClicked`), see `clicking` in Colors. **Not the chat:** João found that it does not work on servers (2026-12-26, Arcade and Undertale) |
 | You do not see your own outline (`Glow`) | add the player color or a light under the feet |
 | No debug shapes, no sprites | small models spawned from a `point_template` with `ForceSpawn`, then `SetModelScale`, `Teleport` and the input `Skin` (`piece`) |
 | No beam (`env_beam` crashes) | pieces of 64 units laid from point to point (`updateBolts`), or one brush with all lasers |
@@ -43,7 +43,7 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 
 **Hide the own legs** with alpha 254: other players still see him normally (Undertale). Alpha 0 or 25 for everybody is for "players without guns".
 
-**No messages in the chat** (João, 2026-12-26): text for players goes on their own screen (`notice`). The chat is only for test commands and games that are played in the chat.
+**No messages in the chat** (João, 2026-12-26): text for players goes on their own screen (`notice`). The chat is only for test commands when alone: `OnPlayerChat` did not work on servers (João, 2026-12-26). Arcade and Undertale still have games that need it.
 
 **One `DEBUG` switch** turns all test commands and test messages off. The tests run with it on and once with it off (`NO_DEBUG=1`; a variable named `PUBLIC` already exists in Windows).
 

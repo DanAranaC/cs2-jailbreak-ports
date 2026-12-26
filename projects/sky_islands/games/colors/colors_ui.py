@@ -1,9 +1,9 @@
 """The screens of Colors (custom_hud_layout). Movement on the screen is done by css transitions: the script only switches classes.
 The menu knows no names: g0.. (commands), a0.. (advanced), m0.. (modifiers) get their text from the script. More of them = change the numbers here."""
 COLORS = [("RED", (255, 34, 34)), ("YELLOW", (255, 226, 24)), ("BLUE", (30, 84, 255)), ("GREEN", (30, 215, 60)), ("WHITE", (245, 245, 245)), ("PURPLE", (140, 30, 235)), ("ORANGE", (255, 124, 10)), ("CYAN", (20, 225, 240)), ("PINK", (255, 90, 190))]
-KINDS, ADVANCED, MODS = 30, 14, 6
+KINDS, ADVANCED, MODS, TILES = 30, 15, 6, 12
 BAR = 60        # steps of the time bar, the same number is in colors.js
-TABS = [("play", "PLAY"), ("games", "COMMANDS"), ("adv", "ADVANCED"), ("mods", "MODIFIERS")]
+TABS = [("play", "PLAY"), ("games", "COMMANDS"), ("adv", "ADVANCED"), ("mods", "MODIFIERS"), ("test", "TEST")]
 def layout():
     T = lambda i, c: f'<Label id="{i}" class="{c}" text="{{s:{i}}}" />'; W = lambda t, c="BtnText": f'<Label class="{c}" text="{t}" />'
     chip = lambda i: f'<Panel id="chip{i}" class="Chip Off">{T(f"word{i}", "Word")}</Panel>'
@@ -13,13 +13,16 @@ def layout():
     games = many(range(KINDS), 5, lambda i: f'<Button id="g{i}" class="Kind">{T(f"gt{i}", "KindText")}</Button>') + '<Panel class="Row">' + "".join(f'<Button id="{i}" class="Small">{W(t)}</Button>' for i, t in (("all", "ALL"), ("none", "NONE"), ("simple", "ONLY SIMPLE"), ("crazy", "ONLY CRAZY"))) + "</Panel>"
     adv = '<Panel class="Row"><Panel class="Col">' + "".join(row(f"a{i}", T(f"an{i}", "AdvName")) for i in range(ADVANCED // 2)) + '</Panel><Panel class="Col">' + "".join(row(f"a{i}", T(f"an{i}", "AdvName")) for i in range(ADVANCED // 2, ADVANCED)) + f'</Panel></Panel><Panel class="Row"><Button id="defaults" class="Small">{W("DEFAULTS")}</Button></Panel>'
     mods = W("PREVIEW: these may still change", "About Short") + many(range(MODS), 2, lambda i: f'<Button id="m{i}" class="Mod">{T(f"mt{i}", "ModText")}{T(f"mi{i}", "ModInfo")}</Button>')
-    pages = dict(play=play, games=games, adv=adv, mods=mods)
+    test = W("Only while the map is being made. To test one command: COMMANDS, NONE, then click it.", "About") + '<Panel class="Row">' + "".join(f'<Button id="t_{i}" class="Small">{W(t)}</Button>' for i, t in (("bots", "8 BOTS"), ("kick", "KICK BOTS"), ("floor", "GO TO FLOOR"), ("hole", "OPEN FLOOR"), ("win", "I WIN"))) + "</Panel>"
+    pages = dict(play=play, games=games, adv=adv, mods=mods, test=test)
+    keys = many(range(TILES), 6, lambda i: f'<Button id="k{i}" class="Key Off">{T(f"kt{i}", "KeyText")}</Button>')
     return f"""<root>
 	<styles><include src="file://{{resources}}/styles/custom_game/colors.css" /></styles>
 	<Panel class="Root">
 		<Panel id="timer" class="Timer Off" hittest="false"><Panel class="Badge">{T("secs", "Secs")}</Panel><Panel class="Track"><Panel id="bar" class="Bar" /></Panel></Panel>
 		<Panel id="order" class="Order Off" hittest="false"><Panel class="Chips">{chip(0)}{chip(1)}</Panel></Panel>
 		<Panel id="quiz" class="Quiz Off" hittest="false">{T("question", "Question")}{many(range(4), 2, lambda i: f'<Panel class="Answer q{i}"><Label class="Letter" text="{"ABCD"[i]}" />{T(f"ans{i}", "AnswerText")}</Panel>')}</Panel>
+		<Panel id="pad" class="Pad Off">{T("padtitle", "PadTitle")}{keys}</Panel>
 		<Panel id="mine" class="Mine Off" hittest="false">{T("minetext", "MineText")}</Panel>
 		<Panel id="big" class="Big Off" hittest="false">{T("bigtext", "BigText")}{T("bigsmall", "BigSmall")}</Panel>
 		<Panel id="result" class="Result Off" hittest="false">{T("resulttext", "ResultText")}{T("why", "Why")}</Panel>
@@ -67,6 +70,15 @@ Label {{ font-family: Stratum2, 'Arial Unicode MS'; color: white; }}
 .q3 {{ background-color: #17803a; }}
 .Letter {{ font-size: 30px; font-weight: bold; margin-right: 14px; vertical-align: center; }}
 .AnswerText {{ font-size: 27px; vertical-align: center; }}
+.Pad {{ horizontal-align: center; vertical-align: center; margin-top: 60px; padding: 16px 24px 22px 24px; flow-children: down; {box} }}
+.Pad.Off {{ visibility: collapse; }}
+.Pad .Row {{ horizontal-align: center; }}
+.PadTitle {{ horizontal-align: center; font-size: 34px; font-weight: bold; color: #ffd72e; }}
+.Key {{ width: 120px; height: 90px; margin: 4px 7px; border-radius: 12px; background-color: #2f48c8; border: 3px solid #8fa2ff; }}
+.Key:hover {{ background-color: #5a74ff; border: 3px solid white; }}
+.Key.Used {{ opacity: 0.15; }}
+.Key.Off {{ visibility: collapse; }}
+.KeyText {{ horizontal-align: center; vertical-align: center; font-size: 46px; font-weight: bold; }}
 .Mine {{ horizontal-align: center; margin-top: 256px; padding: 6px 22px; {box} opacity: 1; {soft} }}
 .Mine.Off {{ opacity: 0; }}
 .MineText {{ font-size: 32px; font-weight: bold; color: #ffd72e; }}
@@ -92,15 +104,16 @@ Label {{ font-family: Stratum2, 'Arial Unicode MS'; color: white; }}
 .Card.Off {{ opacity: 0; transform: translateX(-90px); }}
 .Title {{ font-size: 32px; font-weight: bold; color: #ffd72e; margin-right: 26px; vertical-align: center; }}
 .Help {{ font-size: 21px; width: 100%; margin-top: 6px; }}
-.Menu {{ horizontal-align: center; vertical-align: center; width: 1120px; height: 690px; padding: 24px 32px; {box} opacity: 1; }}
+.Menu {{ horizontal-align: center; vertical-align: center; width: 1120px; height: 730px; padding: 24px 32px; {box} opacity: 1; }}
 .Menu.Off {{ visibility: collapse; }}
 .Top {{ margin-top: 0px; }}
 .Bottom {{ vertical-align: bottom; }}
 .Page {{ margin-top: 66px; flow-children: down; width: 100%; }}
 .Page.Off {{ visibility: collapse; }}
 .BtnText {{ horizontal-align: center; vertical-align: center; font-size: 23px; font-weight: bold; }}
-.Tab {{ width: 200px; height: 50px; margin-right: 10px; border-radius: 8px; background-color: #1b2036; }}
+.Tab {{ width: 160px; height: 50px; margin-right: 10px; border-radius: 8px; background-color: #1b2036; }}
 .Tab:hover {{ background-color: #39436d; }}
+.Tab.Off {{ visibility: collapse; }}
 .Tab.On {{ background-color: #4a5bb5; }}
 .OptName {{ width: 280px; font-size: 27px; vertical-align: center; }}
 .AdvName {{ width: 210px; font-size: 21px; vertical-align: center; }}

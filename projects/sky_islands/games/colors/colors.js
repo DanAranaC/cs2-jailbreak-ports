@@ -45,7 +45,7 @@ function chips(list, parts) {
     }
 }
 const BAR = 60; function bar(list, part) { const n = clamp(Math.round(part * BAR), 0, BAR); for (const p of who(list)) if (p.bar !== n) { css(p, "bar", "w" + n); if (p.bar !== undefined) css(p, "bar", "w" + p.bar, false); p.bar = n; } }      // the script sets the length twice per second. One long css transition over the whole order was empty at once in the game (João, 2026-12-26)
-const HELP = ["Do what the screen says before the time is over.", "The floor shows lines and shapes: stand on WHITE.", "Two orders at once? Do both.", "STAR, HEART, MOON, BOLT are the signs on the towers.", "Some orders are games: Simon, math, boxes, lava.", "Guards: press E at the green desk."];
+const HELP = ["Do what the screen says before the time is over.", "The floor shows lines and shapes: stand on WHITE.", "Two orders at once? Do both.", "STAR, HEART, MOON, BOLT are the signs on the towers.", "Hold jump to hop. Math and words: click the buttons.", "Guards: press E at the green desk."];
 function card(p, on) { p.card = on; if (on) HELP.forEach((t, i) => word(p, `help${i}`, `help${i}`, t)); css(p, "card", "Off", !on); }
 // the towers: three lines, long words wrap, letters come one after the other
 const tower = { text: "", at: 0, sent: ["", "", ""], next: 0, page: 0, turn: 0, last: "" }, WIDE = 14;
@@ -65,8 +65,8 @@ function runTowers() {
 // ---------------------------------------------------------------- settings of the guards
 const LEVELS = ["easy", "medium", "hard", "extreme"], MODES = ["classic", "drops"], DAMAGES = [0, 25, 50, 100], TIME = [5, 4.5, 4.2, 5.5], SHORTEST = [5, 4.5, 3, 4], HIDE_FROM = 10, HIDE_AFTER = 2, MIX_EVERY = [3, 2, 1, 1], PAUSE = { short: .1, normal: .4, long: 1.6 };
 const ADV = [["speed", "Time", ["60%", "80%", "100%", "125%", "150%", "200%"], "100%"], ["rounds", "Orders per level", ["4", "6", "8", "10", "15", "20"], "8"], ["size", "Square size", ["auto", "1", "2", "3", "5"]], ["mix", "Shuffle floor", ["auto", "always", "sometimes", "never"]], ["two", "Two orders at once", ["auto", "always", "never"]], ["hide", "Hide the order", ["auto", "always", "never"]], ["touch", "How exact", ["auto", "feet", "body"]],
-    ["pause", "Break", ["short", "normal", "long"], "normal"], ["boxes", "Boxes", ["auto", "half", "one less", "everybody"]], ["tower", "Climb: blocks", ["auto", "4", "5", "6", "7"]], ["simon", "Simon: length", ["auto", "3", "4", "5", "6", "7", "8"]], ["heal", "Heal each level", ["no", "yes"], "no"], ["winner", "Winner camera", ["on", "off"], "on"], ["idle", "Floor show", ["auto", ...Object.keys(IDLE)]]];
-const MODS = [["dark", "DARK FLOOR", "The floor is dark between short flashes. Only the cells around players stay bright."], ["moon", "LOW GRAVITY", "Everybody jumps high and lands late."], ["third", "THIRD PERSON", "Players see themselves from behind."], ["swap", "SWITCH PLACES", "Two players change places in the middle of an order."], ["liar", "WRONG COLORS", "The word says RED, but the box around it is blue. Read the word."], ["blink", "SHORT LOOK", "The order is only on the screen for one second."]];
+    ["pause", "Break", ["short", "normal", "long"], "normal"], ["boxes", "Boxes", ["auto", "half", "one less", "everybody"]], ["tower", "Climb: blocks", ["auto", "4", "5", "6", "7"]], ["simon", "Simon: length", ["auto", "3", "4", "5", "6", "7", "8"]], ["heal", "Heal each level", ["no", "yes"], "no"], ["winner", "Winner camera", ["on", "off"], "on"], ["idle", "Floor show", ["auto", ...Object.keys(IDLE)]], ["bhop", "Bhop (hold jump)", ["on", "off"], "on"]];
+const MODS = [["dark", "DARK FLOOR", "The floor gets dim and bright again. Around players it stays bright."], ["moon", "LOW GRAVITY", "Everybody jumps high and lands late."], ["third", "THIRD PERSON", "Players see themselves from behind."], ["swap", "SWITCH PLACES", "Two players change places in the middle of an order."], ["liar", "WRONG COLORS", "The word says RED, but the box around it is blue. Read the word."], ["blink", "SHORT LOOK", "The order is only on the screen for one second."]];
 const defaults = () => Object.fromEntries(ADV.map(([id, , list, first]) => [id, first ?? list[0]]));
 const options = { level: 0, mode: 0, damage: 2, stop: 1, auto: true, adv: defaults(), mods: new Set(), off: new Set() }, sizeOf = L => options.adv.size === "auto" ? SQUARE[L] : Number(options.adv.size);
 
@@ -92,13 +92,13 @@ function giveOrder(kind = nextKind()) {
         if (options.mods.has("swap")) later(o.time * .45, () => { const [a, b] = mixed(players_in()); if (!still() || !b) return; const at = a.at; move(a, b.at); move(b, at); for (const p of [a, b]) { hint(p, "YOU SWITCHED PLACES", 1.5); ring(p.at, CYAN, 500, .5); } sound("shuffle"); }); }
     later(o.time, () => judge(o));
 }
-function done(o, p, why) { if (o.judged || o.done.has(p.slot) || o.failed.has(p.slot) || !game.inside.has(p.slot)) return; o.done.add(p.slot); result(p, true, why); mine(p, ""); sound("good", p.at); ring(p.at, LIME, 420, .7); }
-function fail(o, p, why) { if (o.judged || o.lucky?.has(p.slot) || o.done.has(p.slot) || o.failed.has(p.slot) || !game.inside.has(p.slot)) return; o.failed.add(p.slot); mine(p, ""); sound("bad", p.at); mistake(p, why, false, MODES[options.mode] === "drops"); }
+function done(o, p, why) { if (o.judged || o.done.has(p.slot) || o.failed.has(p.slot) || !game.inside.has(p.slot)) return; o.done.add(p.slot); result(p, true, why); mine(p, ""); if (p.pad) pad(p); sound("good", p.at); ring(p.at, LIME, 420, .7); }
+function fail(o, p, why) { if (o.judged || o.lucky?.has(p.slot) || o.done.has(p.slot) || o.failed.has(p.slot) || !game.inside.has(p.slot)) return; o.failed.add(p.slot); mine(p, ""); if (p.pad) pad(p); sound("bad", p.at); mistake(p, why, false, MODES[options.mode] === "drops"); }
 function runOrder(dt) {
     const o = game.order; if (!o) return;
     for (const m of o.movers) if (!m.there) { const t = clamp((now - m.at) / .3, 0, 1), z = m.to[2] - 42 * (1 - t) ** 2, box = m.name.startsWith("box"), top = z + (box ? 23 : 20); for (const e of named(m.name)) e.Move({ position: V(...add(O, [m.to[0], m.to[1], z])) }); for (const p of players) if (alive(p) && Math.abs(p.at[0] - m.to[0]) < 46 && Math.abs(p.at[1] - m.to[1]) < 46 && p.at[2] > -10 && p.at[2] < top) move(p, [p.at[0], p.at[1], top + 1]); m.there = t >= 1; }      // who walks onto it while it comes up is lifted
-    if (o.judged) return; o.tick?.(dt); if (now < o.at + .6 || o.judged) return; const all = players_in();
-    if (all.every(p => o.failed.has(p.slot) || o.early && o.done.has(p.slot)) || o.finished?.()) judge(o);
+    if (o.judged) return; o.tick?.(dt); if (o.bot && o.lucky && now > (o.botAt ?? o.at + .7)) { o.botAt = now + .25; [...o.lucky].forEach((slot, k) => { const p = people.get(slot); if (p && alive(p) && game.inside.has(slot)) o.bot(p, k); }); } if (now < o.at + .6 || o.judged) return; const all = players_in();
+    if (all.every(p => o.failed.has(p.slot) && !o.untilEnd || o.early && o.done.has(p.slot)) || o.finished?.()) judge(o);
 }
 function judge(o) {
     if (game.order !== o || o.judged) return; const drops = MODES[options.mode] === "drops", holes = drops && o.safe && !o.keep; let wrong = o.failed.size;
@@ -106,7 +106,7 @@ function judge(o) {
         if (!alive(p) || o.failed.has(p.slot) || o.done.has(p.slot)) continue; const bad = o.lucky?.has(p.slot) ? undefined : o.early ? [0, o.late] : o.tests.find(([test]) => !safely("order " + o.kind, () => test(p)));
         if (!bad) result(p, true); else { wrong++; mistake(p, bad[1], holes && !under(o, p), drops && !holes); }
     }
-    o.judged = true; o.judgedAt = now; css([...people.values()], "timer", "Off"); later(.3, () => { if (game.order === o) bar([...people.values()], 1); }, "screen"); sound(wrong ? "bad" : "good"); lights(wrong ? [255, 30, 40] : LIME, 2); if (!wrong) ring([0, 0], LIME, 1200, .7, 90);
+    o.judged = true; o.judgedAt = now; for (const p of people.values()) if (p.pad) pad(p); css([...people.values()], "timer", "Off"); later(.3, () => { if (game.order === o) bar([...people.values()], 1); }, "screen"); sound(wrong ? "bad" : "good"); lights(wrong ? [255, 30, 40] : LIME, 2); if (!wrong) ring([0, 0], LIME, 1200, .7, 90);
     if (holes) { sound("drop"); for (const i of ALL) if (!o.safe.has(i)) later(.1 + Math.random() * .2, () => { if (game.on) solid(i, false); }); }
     later(holes ? 1.7 : KIND[o.kind].rest ?? .7, () => { finishOrder(); later((holes ? .4 : 0) + PAUSE[options.adv.pause], next); });
 }
@@ -115,7 +115,7 @@ function mistake(p, why, falls, out) {       // falls = the pit does the rest. o
     if (falls) return; effect("spark", 8, add(p.at, [0, 0, 40]), .6); ring(p.at, [255, 0, 30], 380, .7); if (out) later(.6, () => { if (alive(p) && game.inside.has(p.slot)) bringOut(p); }); else hurt(p);
 }
 function hurt(p) { const d = DAMAGES[options.damage]; if (d && alive(p)) p.pawn.TakeDamage({ damage: d === 100 ? 1000 : d, damageTypes: CSDamageTypes.SHOCK, damageFlags: CSDamageFlags.IGNORE_ARMOR }); }
-function finishOrder() { const o = game.order; if (o) for (const c of o.clean) safely("clean " + o.kind, c); game.order = undefined; for (const p of people.values()) if (p.sent?.["mine.Off"] === false) mine(p, ""); closeFloor(); chips(undefined, []); css([...people.values()], "timer", "Off"); lights([150, 170, 255], 1); }
+function finishOrder() { const o = game.order; if (o) for (const c of o.clean) safely("clean " + o.kind, c); game.order = undefined; for (const p of people.values()) if (p.pad) pad(p); for (const p of people.values()) if (p.sent?.["mine.Off"] === false) mine(p, ""); closeFloor(); chips(undefined, []); css([...people.values()], "timer", "Off"); lights([150, 170, 255], 1); }
 function closeFloor() { for (const p of players) if (alive(p) && p.at[2] < -4 && p.at[2] > -76 && inside(p, 20)) bringOut(p); for (const i of ALL) solid(i, true); }      // nobody may be in a cell when it comes back
 function next() {
     if (!game.on || enough()) return;
@@ -152,11 +152,16 @@ function endParty() { if (!game.party) return; game.party = undefined; forget("p
 function camera(p, kind) {        // 0 = normal, 1 = from behind (modifier), 2 = the winner sees himself
     if ((p.camera ?? 0) === kind) return; safely("camera", () => { p.camera = kind; if (!p.pawn?.IsValid()) return; const c = p.pawn.GetCustomCamera(); if (kind) { c.SetFollowConfig({ followEntity: p.pawn, followEyes: true, followOffset: V(0, 0, 6), cameraOffset: kind === 2 ? V(-150, 0, 30) : V(-120, 0, 34), clipCameraOffset: true, cameraOffsetReturnStrength: .2 }); c.SetMode(CustomCameraMode.FOLLOW_POSITION); } else c.SetMode(CustomCameraMode.DISABLED); });
 }
+const jumped = p => { p.jumps = (p.jumps ?? 0) + 1; p.jumpedAt = now; p.since = undefined; };
+function hop(p, onGround) {       // like in Arcade and Undertale: hold jump, the speed of the last moment in the air is kept
+    const v = p.pawn.GetAbsVelocity(); if (!onGround) { p.fly = { x: v.x, y: v.y, ticks: 0 }; return; } const f = p.fly; if (!f) return; if (++f.ticks > 4) { p.fly = undefined; return; }
+    if (options.adv.bhop !== "on" || !game.on || !game.inside.has(p.slot) || p.menu || p.pad || now < (p.hopAt ?? 0) || !p.pawn.IsInputPressed(CSInputs.JUMP)) return; const k = Math.hypot(f.x, f.y) > Math.hypot(v.x, v.y) ? f : v; p.hopAt = now + .05; p.pawn.Teleport({ velocity: V(k.x, k.y, 301.99) }); jumped(p);
+}
 function bringOut(p) { move(p, pick(MAP.out), 90); if (game.inside.delete(p.slot)) hurt(p); }
 function runPlayers(dt) {
     for (const p of players) {
         if (!p.alive) { camera(p, 0); continue; }
-        const floorBelow = grounded(p); if (!floorBelow) p.since = undefined; else p.since ??= now; const plays = game.on && game.inside.has(p.slot); if (p.camera !== 2) camera(p, plays && !p.bot && options.mods.has("third") ? 1 : 0);
+        const floorBelow = grounded(p); if (!floorBelow) p.since = undefined; else if (p.since === undefined) p.since = p.landed = now; hop(p, floorBelow); const plays = game.on && game.inside.has(p.slot); if (p.camera !== 2) camera(p, plays && !p.bot && options.mods.has("third") ? 1 : 0);
         if (inside(p, 40) && p.at[2] < -150 && p.at[2] > MAP.pit - 100) { const played = game.inside.has(p.slot); if (played) result(p, false, "you fell, you are out"); bringOut(p); continue; }       // the hole is never a trap for anybody
         if (!plays) continue; if (!floorBelow && options.mods.has("moon")) { const v = p.pawn.GetAbsVelocity(); p.pawn.Teleport({ velocity: V(v.x, v.y, v.z + 480 * dt) }); }
         const m = H - 18; if (p.at[2] > -10 && (Math.abs(p.at[0]) > m + 4 || Math.abs(p.at[1]) > m + 4)) { const v = p.pawn.GetAbsVelocity(), at = [clamp(p.at[0], -m, m), clamp(p.at[1], -m, m), p.at[2]]; p.pawn.Teleport({ position: V(...add(O, at)), velocity: V(at[0] === p.at[0] ? v.x : -.3 * v.x, at[1] === p.at[1] ? v.y : -.3 * v.y, v.z) }); p.at = at; }       // the wall of light
@@ -173,24 +178,27 @@ function runState() {       // small box on the right and the seconds
 // ---------------------------------------------------------------- the desk of the guards
 const ABOUT = ["Classic: a mistake costs health.", "Floor drops: wrong cells fall. Who falls is out."];
 const allowed = p => p.team === 3 || !players.some(q => q.team === 3 && !q.bot);
-const TABS = ["play", "games", "adv", "mods"];
+const TABS = ["play", "games", "adv", "mods", "test"];
 function menuText(p) {
     const t = { level: LEVELS[options.level], mode: ["classic", "floor drops"][options.mode], damage: ["none", "25", "50", "deadly"][options.damage], stop: options.stop ? String(options.stop) : "never", auto: options.auto ? "yes" : "no", about: ABOUT[options.mode] }; for (const [k, v] of Object.entries(t)) word(p, k, k, v);
-    const tab = p.tab ??= "play"; for (const k of TABS) { css(p, "page_" + k, "Off", k !== tab); css(p, "tab_" + k, "On", k === tab); }
+    const tab = p.tab ??= "play"; css(p, "tab_test", "Off", !DEBUG); for (const k of TABS) { css(p, "page_" + k, "Off", k !== tab); css(p, "tab_" + k, "On", k === tab); }
     if (tab === "games") KINDS.forEach((k, i) => { word(p, "gt" + i, "gt" + i, k.name); css(p, "g" + i, "On", !options.off.has(k.id)); });
     if (tab === "adv") ADV.forEach(([id, name], i) => { word(p, "an" + i, "an" + i, name); word(p, "a" + i, "a" + i, options.adv[id]); });
     if (tab === "mods") MODS.forEach(([id, name, info], i) => { word(p, "mt" + i, "mt" + i, name); word(p, "mi" + i, "mi" + i, info); css(p, "m" + i, "On", options.mods.has(id)); });
 }
-function menu(p, on) { if (!on && !p.menu) return; p.menu = on; if (on) { card(p, false); menuText(p); } css(p, "menu", "Off", !on); hud()?.SetInputCaptureEnabled(p.slot, on); }
+function menu(p, on) { if (!on && !p.menu) return; p.menu = on; if (on) { card(p, false); menuText(p); } css(p, "menu", "Off", !on); cursor(p); }
+const cursor = p => hud()?.SetInputCaptureEnabled(p.slot, !!(p.menu || p.pad));
 function refreshMenus() { for (const p of people.values()) if (p.menu) menuText(p); }
 const turnOff = test => options.off = new Set(KINDS.filter(test).map(k => k.id));
 const STEP = { level: d => game.startLevel = options.level = clamp(options.level + d, 0, 3), mode: d => options.mode = (options.mode + d + MODES.length) % MODES.length, damage: d => options.damage = clamp(options.damage + d, 0, 3), stop: d => options.stop = clamp(options.stop + d, 0, 10), auto: () => options.auto = !options.auto };
 const toggle = (set, id) => { if (!set.delete(id)) set.add(id); };
 function setAdv(i, d) { const [id, , list] = ADV[i], k = (list.indexOf(options.adv[id]) + d + list.length) % list.length; options.adv[id] = list[k]; if (id === "idle") { floor.idle = undefined; if (list[k] !== "auto") nextIdle(list[k]); } }
 function click(p, id) {
+    if (/^k\d+$/.test(id)) return game.order?.tap?.(p, Number(id.slice(1)));
     if (DEBUG) { Console.Log("colors: clicked " + id); hint(p, "clicked: " + id, 1.5); }      // João's cursor is too high (2026-12-26): this shows what the game thinks
     if (!p.menu || !allowed(p)) return menu(p, false); const [what, way] = id.split("_"), d = way === "more" ? 1 : -1, q = what.match(/^([gam])(\d+)$/); sound("click", p.at);
     if (id === "close") return menu(p, false); if (id === "start") { menu(p, false); return start(p); } if (id === "end") { menu(p, false); return stop(); }
+    if (what === "t") { if (!DEBUG) return; menu(p, false); return { bots: () => COMMANDS.bots(p, 8), kick: COMMANDS.kick, win: () => COMMANDS.win(p), hole: COMMANDS.floor, floor: () => COMMANDS.go(p, "floor") }[way]?.(); }
     if (what === "tab") p.tab = way; else if (id === "all") turnOff(() => false); else if (id === "none") turnOff(() => true); else if (id === "simple") turnOff(k => k.group === "crazy"); else if (id === "crazy") turnOff(k => k.group !== "crazy");
     else if (id === "defaults") { options.adv = defaults(); floor.idle = undefined; } else if (q) { const i = Number(q[2]); if (q[1] === "g" && KINDS[i]) toggle(options.off, KINDS[i].id); else if (q[1] === "m" && MODS[i]) toggle(options.mods, MODS[i][0]); else if (q[1] === "a" && ADV[i]) setAdv(i, d); }
     else if (what === "mode" && game.on) return hint(p, "Stop the game first"); else STEP[what]?.(d); refreshMenus();
@@ -202,7 +210,7 @@ function runKeys() {
         if (p.pawn.WasInputJustPressed(CSInputs.USE)) { if (p.card) card(p, false); if (MAP.desks.some(d => aimOff(p, d, 110) < 34)) allowed(p) ? menu(p, !p.menu) : hint(p, "Only guards can use the desk"); else { const o = game.order; if (o?.press && !o.judged && game.inside.has(p.slot)) o.press(p); } }
         if (p.pawn.WasInputJustPressed(CSInputs.LOOK_AT_WEAPON) && !p.menu) card(p, !p.card);
     }
-    for (const p of people.values()) if (p.menu && (!p.alive || !allowed(p))) menu(p, false);
+    for (const p of people.values()) { if (p.menu && (!p.alive || !allowed(p))) menu(p, false); if (p.pad && (!p.alive || !game.inside.has(p.slot))) pad(p); }
 }
 
 // ---------------------------------------------------------------- bots for a test alone: they stand on the floor and follow most orders
@@ -239,8 +247,9 @@ Instance.OnRoundStart(() => { wake(); now = Instance.GetGameTime(); safely("roun
 Instance.OnPlayerReset(({ player }) => { wake(); Instance.QueueAfterThinks(() => safely("spawn", () => { if (!player.IsValid()) return; const p = personOf(player); game.inside.delete(p.slot); camera(p, 0); player.Unglow(); })); });
 Instance.OnPlayerDisconnect(({ playerSlot }) => { people.delete(playerSlot); game.inside.delete(playerSlot); });
 Instance.OnPlayerKill(({ player }) => { wake(); if (DEBUG) later(3, () => { if (player.IsValid() && !player.IsAlive()) player.Reset(); }, "respawn"); });
-Instance.OnPlayerJump(({ player }) => { const p = people.get(player.GetPlayerController()?.GetPlayerSlot()); if (p) { p.jumps = (p.jumps ?? 0) + 1; p.since = undefined; } });
+Instance.OnPlayerJump(({ player }) => { const p = people.get(player.GetPlayerController()?.GetPlayerSlot()); if (p) jumped(p); });
 Instance.OnGrenadeThrow(({ weapon, projectile }) => safely("grenade", () => { const o = game.order, p = people.get(weapon?.GetOwner()?.GetPlayerController()?.GetPlayerSlot()); if (p && o?.grenade && !o.judged && /decoy/.test(projectile.GetClassName())) o.grenade(p, projectile); }));
 Instance.OnCustomHudClicked(({ player, layout, buttonId }) => { if (layout !== hud()) return; const p = people.get(player.GetPlayerSlot()); if (p) safely("click", () => click(p, buttonId)); });
-Instance.OnPlayerChat(({ player, text }) => { const pawn = player?.GetPlayerPawn(); if (!pawn) return; if (text[0] !== "!") { const p = people.get(player.GetPlayerSlot()), o = game.order; if (p && o?.chat && !o.judged && game.inside.has(p.slot)) safely("answer", () => o.chat(p, text)); return; } if (!DEBUG) return; const [name, ...rest] = text.slice(1).trim().toLowerCase().split(/\s+/); safely("command " + name, () => COMMANDS[name]?.(personOf(pawn), ...rest)); });
+// only a short way for tests alone: on servers the chat does not come here, everything is in the menu too
+Instance.OnPlayerChat(({ player, text }) => { const pawn = player?.GetPlayerPawn(); if (!pawn) return; if (!DEBUG || text[0] !== "!") return; const [name, ...rest] = text.slice(1).trim().toLowerCase().split(/\s+/); safely("command " + name, () => COMMANDS[name]?.(personOf(pawn), ...rest)); });
 Instance.OnScriptReload({ before: () => { for (const p of people.values()) { p.camera = 1; camera(p, 0); hud()?.SetInputCaptureEnabled(p.slot, false); } }, after: () => { now = Instance.GetGameTime(); settings(); clean(); } });

@@ -58,7 +58,9 @@ function wanted(i) {
     else if (!game.on) return idleColor(i);
     else if (o) c = paintOrder(o, i, x, y); else c = base(i);
     for (const f of floor.fx) { const a = now - f.t, d = Math.abs(Math.hypot(x - f.at[0], y - f.at[1]) - a * f.speed); if (a < f.life && d < f.wide) c = blend(c, f.color, .85 * (1 - a / f.life)); }
-    if (o && !o.judged && options.mods.has("dark") && frac((now - o.at) / 1.6) > .28) { let seen = false; for (const p of game.inside.values()) if (Math.hypot(p.at[0] - x, p.at[1] - y) < 105) { seen = true; break; } if (!seen) c = dim(c, .06); }
+    if (o && !o.judged && options.mods.has("dark")) {      // first the whole floor for 1.5 s, then 1.3 s dim and 0.9 s bright. Dim, never black
+        const L = game.level, t = (now - o.at - 1.5) % 2.2, k = now < o.at + 1.5 ? 0 : clamp(Math.min(t, 1.3 - t) / .2, 0, 1); if (k > 0) { const R = [230, 200, 170, 150][L]; let seen = false; for (const p of game.inside.values()) if (Math.hypot(p.at[0] - x, p.at[1] - y) < R) { seen = true; break; } if (!seen) c = dim(c, 1 - k * [.65, .7, .76, .82][L]); }
+    }
     return c;
 }
 function paintOrder(o, i, x, y) {
