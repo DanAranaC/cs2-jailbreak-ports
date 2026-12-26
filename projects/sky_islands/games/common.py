@@ -26,7 +26,7 @@ def glow(name, color=(1, 1, 1), alpha=None, picture=None):
 
 class Game:
     def __init__(self, name, sky="materials/skybox/sky_rain_night_01.vmat"):
-        self.name = name; self.sky = sky; self.b = Builder(os.path.join(TEMPLATE, "maps", "xxx_mapname_xxx.vmap")); self.E = self.b.E; self.sounds = {}
+        self.name = name; self.sky = sky; self.b = Builder(os.path.join(TEMPLATE, "maps", "xxx_mapname_xxx.vmap")); self.E = self.b.E; self.sounds = {}; self.say = "Games" if name == "colors" else name.capitalize()       # first part of the sound names: all games share one sound file
         self.b.keep({"info_map_parameters", "env_sky", "light_environment", "post_processing_volume", "info_player_start", "team_select", "end_of_match", "info_player_terrorist", "info_player_counterterrorist"})
     def cube(self, lo, hi, mat): return self.b.mesh(box(lo, hi), [mat], "convex_single")
     def cubes(self, many, mat): return self.b.mesh([f for lo, hi in many for f in box(lo, hi)], [mat], "none")        # only to look at
@@ -35,6 +35,11 @@ class Game:
         k = self.b.link(self.b.brush_entity(dict(classname="func_brush", targetname=name, Solidity=0 if solid else 1, spawnflags=2, StartDisabled=int(not on), rendercolor=color, renderamt=255, lightmapstatic=0, disableshadows=1), meshes))
         if at: set_origin(self.E[k], *at)
         return k
+    def train(self, name, meshes, at, ends, color="255 255 255", speed=400):
+        """a platform that carries people (a func_brush moved by the script does not). It drives between the path_tracks NAME_a and NAME_b, the script gives StartForward, StartBackward, SetSpeedReal, Stop"""
+        k = self.b.link(self.b.brush_entity(dict(classname="func_tracktrain", targetname=name, target=name + "_a", spawnflags=531, startspeed=speed, speed=0, velocitytype=0, orientationtype=0, wheels=50, height=0, bank=0, dmg=0, rendercolor=color, renderamt=255, lightmapstatic=0, disableshadows=1), meshes)); set_origin(self.E[k], *at)
+        for part, pos in zip("ab", ends): self.b.point(dict(classname="path_track", targetname=f"{name}_{part}", speed=0, spawnflags=0, orientationtype=0, **({"target": name + "_b"} if part == "a" else {})), pos)
+        return k
     def text(self, message, pos, face, px=.4, color="255 255 255 255", name="", size=60):
         """face = the direction the text looks to, in degrees"""
         k = self.b.text(message, pos, (0, (face + 90) % 360, 90), px, color); e = self.E[k]; setp(self.E, e, "targetname", name); setp(self.E, e, "font_size", size); return k
@@ -42,7 +47,7 @@ class Game:
         """live = the script can change color and brightness while playing. Otherwise baked"""
         return self.b.point({**OMNI, "targetname": name, "directlight": 2 if live else 1, "bouncelight": 0 if live else 1, "castshadows": 0 if live else 2, "color": color, "brightness_lumens": lumens, "range": reach}, pos)
     def fx(self, name, file, pos=(0, 0, 100)): return self.b.point(dict(classname="info_particle_system", targetname=name, effect_name=file, start_active=0), pos)
-    def sound(self, name, files, far=2600, volume=.7, pitch=1.0): self.sounds[name] = (files if isinstance(files, (list, tuple)) else [files], far, volume, pitch); self.b.point(dict(classname="point_soundevent", targetname="snd_" + name, soundName="Games." + name, startOnSpawn=0, toLocalPlayer=0, stopOnNew=1), (0, 0, 80))
+    def sound(self, name, files, far=2600, volume=.7, pitch=1.0): self.sounds[name] = (files if isinstance(files, (list, tuple)) else [files], far, volume, pitch); self.b.point(dict(classname="point_soundevent", targetname="snd_" + name, soundName=self.say + "." + name, startOnSpawn=0, toLocalPlayer=0, stopOnNew=1), (0, 0, 80))
     def hud(self, name, xml, css):
         put(f"panorama/layout/custom_game/{name}.xml", xml); put(f"panorama/styles/custom_game/{name}.css", css)
         self.b.point(dict(classname="custom_hud_layout", targetname=name + "_hud", layout=f"panorama/layout/custom_game/{name}.vxml", observable=1), (0, 0, 300))
@@ -64,7 +69,8 @@ class Game:
                 for a, v in {**dict(directlight="3", castshadows="1", clientSideEntity="0"), **moon}.items(): setp(E, e, a, v)
         if drop: b.kids[:] = [i for i in b.kids if i not in drop]
         curve = lambda far: f"\t\tdistance_volume_mapping_curve = \n\t\t[\n\t\t\t[0.0, 1.0, 0.0, 0.0, 2.0, 3.0],\n\t\t\t[{far}.0, 0.0, 0.0, 0.0, 2.0, 3.0],\n\t\t]\n"
-        put(f"soundevents/soundevents_addon.vsndevts", "<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->\n{\n" + "".join(f'\t"Games.{s}" = \n\t{{\n\t\ttype = "csgo_mega"\n\t\tvolume = {v}\n\t\tpitch = {p}\n{curve(far)}\t\tvsnd_files_track_01 = \n\t\t[\n' + "".join(f'\t\t\t"sounds/{f}.vsnd",\n' for f in files) + "\t\t]\n\t}\n" for s, (files, far, v, p) in self.sounds.items()) + "}\n")
+        old = os.path.join(OUT, "soundevents", "soundevents_addon.vsndevts"); old = open(old, encoding="utf8").read() if os.path.exists(old) else ""; keep = "".join(q[0] for q in re.finditer(r'^\t"(\w+)\.\w+" = *\n\t\{\n.*?^\t\}\n', old, re.M | re.S) if q[1] != self.say)       # the sounds of the other games stay
+        put(f"soundevents/soundevents_addon.vsndevts", "<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->\n{\n" + keep + "".join(f'\t"{self.say}.{s}" = \n\t{{\n\t\ttype = "csgo_mega"\n\t\tvolume = {v}\n\t\tpitch = {p}\n{curve(far)}\t\tvsnd_files_track_01 = \n\t\t[\n' + "".join(f'\t\t\t"sounds/{f}.vsnd",\n' for f in files) + "\t\t]\n\t}\n" for s, (files, far, v, p) in self.sounds.items()) + "}\n")
         shutil.copytree(os.path.join(TEMPLATE, "postprocess"), os.path.join(OUT, "postprocess"), dirs_exist_ok=True)
         if not os.environ.get("GAMES_OUT"):
             os.makedirs(GAME, exist_ok=True); info = os.path.join(GAME, "addoninfo.txt")

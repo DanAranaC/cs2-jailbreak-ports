@@ -1,0 +1,101 @@
+// ---------------------------------------------------------------- core.js: what every game after Colors shares. The game file sets GAME, MAP, DEBUG, O before, and gives `game_` (see run at the end)
+const SETTINGS = { sv_airaccelerate: 300, sv_enablebunnyhopping: true, sv_falldamage_scale: 0, sv_jump_precision_enable: false, mp_freezetime: 0, mp_buytime: 0, mp_roundtime: 60, mp_roundtime_defuse: 60, mp_ignore_round_win_conditions: true, mp_warmuptime: 0, mp_solid_teammates: 0, mp_autoteambalance: false, mp_limitteams: 0, mp_give_player_c4: false };
+const V = (x, y, z) => ({ x, y, z }), add = (a, b) => a.map((x, i) => x + b[i]), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), blend = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+const random = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = list => list[random(0, list.length - 1)], mixed = list => { const l = [...list]; for (let i = l.length - 1; i > 0; i--) { const j = random(0, i); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+const reported = new Set(), people = new Map(); let now = 0, players = [], waiting = [], found = new Map();
+function safely(what, action) { try { return action(); } catch (error) { if (!reported.has(what)) Console.Log(`${GAME}: ${what} problem: ${error}`); reported.add(what); } }
+function named(name) { let l = found.get(name); if (!l?.length || l.some(e => !e?.IsValid())) found.set(name, l = Entities.FindByName(name).filter(e => e?.IsValid())); return l; }
+function tell(name, input, value) { const o = { input }; if (value !== undefined) o.value = value; for (const e of named(name)) e.FireInput(o); }
+const show = (name, on = true) => tell(name, on ? "Enable" : "Disable"), put = (name, at) => { for (const e of named(name)) e.Teleport({ position: V(...add(O, at)) }); }, tint = (name, c) => { for (const e of named(name)) e.SetColor({ r: Math.round(c[0]), g: Math.round(c[1]), b: Math.round(c[2]) }); };
+function sound(name, at = [0, 0, 80]) { put("snd_" + name, at); tell("snd_" + name, "StartSound"); }
+function later(seconds, action, group = "game") { waiting.push({ time: now + seconds, action, group }); }
+const forget = group => { waiting = waiting.filter(w => w.group !== group); };
+function runWaiting() { for (;;) { let first; for (const w of waiting) if (w.time <= now + 1e-4 && (!first || w.time < first.time)) first = w; if (!first) return; waiting.splice(waiting.indexOf(first), 1); safely("later " + first.group, first.action); } }
+let turn = {}; function effect(kind, count, at, stop) { const n = `${kind}_${turn[kind] = ((turn[kind] ?? -1) + 1) % count}`; tell(n, "Stop"); put(n, at); later(.03, () => tell(n, "Start"), "effect"); later(stop, () => tell(n, "Stop"), "effect"); }
+function lights(c, bright = 1) { for (let k = 0; k < 4; k++) { tell("live_" + k, "SetColor", c.map(x => Math.round(clamp(x, 0, 255))).join(" ")); tell("live_" + k, "SetBrightnessScale", bright); } }
+function personOf(pawn) {
+    const c = pawn.GetPlayerController(), slot = c?.GetPlayerSlot() ?? -1; let p = people.get(slot); if (!p) people.set(slot, p = { slot });
+    const q = pawn.GetAbsOrigin(); p.pawn = pawn; p.name = c?.GetPlayerName() ?? "?"; p.bot = !!c?.IsBot(); p.team = pawn.GetTeamNumber(); p.alive = pawn.IsAlive(); p.at = [q.x - O[0], q.y - O[1], q.z - O[2]]; return p;
+}
+const alive = p => p.pawn.IsValid() && p.pawn.IsAlive() && people.get(p.slot) === p, grounded = p => !!p.pawn.GetGroundEntity();
+function move(p, at, yaw) { const o = { position: V(...add(O, at)), velocity: V(0, 0, 0) }; if (yaw !== undefined) o.angles = { pitch: 0, yaw, roll: 0 }; p.pawn.Teleport(o); p.at = [...at]; p.fly = undefined; }
+const near = p => Math.abs(p.at[0]) < 1000 && Math.abs(p.at[1]) < 1000 && Math.abs(p.at[2]) < 900;
+
+// screens
+const hud = () => named(GAME + "_hud")[0], who = list => list === undefined ? players.filter(near) : Array.isArray(list) ? list : [list];
+const changed = (p, key, value) => { const c = p.sent ??= {}; if (c[key] === value) return false; c[key] = value; return true; };      // only what is new goes over the network
+function word(list, panel, name, text) { const h = hud(); if (h) for (const p of who(list)) if (changed(p, `${panel} ${name}=`, text)) h.SetDialogVariableStringForPlayer(p.slot, panel, name, text); }
+const say = (list, name, text) => word(list, name, name, text);
+function css(list, panel, name, on = true) { const h = hud(); if (h) for (const p of who(list)) if (changed(p, `${panel}.${name}`, !!on)) h.SetHasClassForPlayer(p.slot, panel, name, !!on); }
+function message(p, panel, seconds) { const id = p["m_" + panel] = (p["m_" + panel] ?? 0) + 1; css(p, panel, "Off", false); later(seconds, () => { if (p["m_" + panel] === id) css(p, panel, "Off"); }, "screen"); }        // a newer message keeps its full time
+function big(list, text, small = "", seconds = 1) { for (const p of who(list)) { say(p, "bigtext", text); say(p, "bigsmall", small); message(p, "big", seconds); } }
+function result(p, good, text, why = "", seconds = 1.6) { say(p, "resulttext", text); say(p, "why", why); css(p, "result", "Bad", !good); message(p, "result", seconds); if (!good) message(p, "edge", .4); }
+function hint(p, text, seconds = 3) { say(p, "hinttext", text); message(p, "hint", seconds); }
+function card(p, on) { p.card = on; if (on) game_.help.forEach((t, i) => say(p, `help${i}`, t)); css(p, "card", "Off", !on); }
+
+// settings and the desk. A line = [id, name, values, value at the start]
+const DAMAGES = { none: 0, 25: 25, 50: 50, deadly: 1000 }, defaults = list => Object.fromEntries(list.map(([id, , values, first]) => [id, first ?? values[0]]));
+const options = { play: defaults(PLAY), adv: defaults(ADV), mods: new Set() };
+const allowed = p => p.team === 3 || !players.some(q => q.team === 3 && !q.bot), TABS = ["play", "adv", "mods", "test"];
+function menuText(p) {
+    const tab = p.tab ??= "play"; css(p, "tab_test", "Off", !DEBUG); for (const k of TABS) { css(p, "page_" + k, "Off", k !== tab); css(p, "tab_" + k, "On", k === tab); }
+    if (tab === "play") { PLAY.forEach(([id, name], i) => { say(p, "pn" + i, name); say(p, "p" + i, options.play[id]); }); say(p, "about", game_.about()); }
+    if (tab === "adv") ADV.forEach(([id, name], i) => { say(p, "an" + i, name); say(p, "a" + i, options.adv[id]); });
+    if (tab === "mods") MODS.forEach(([id, name, info], i) => { say(p, "mt" + i, name); say(p, "mi" + i, info); css(p, "m" + i, "On", options.mods.has(id)); });
+}
+const cursor = p => hud()?.SetInputCaptureEnabled(p.slot, !!p.menu);
+function menu(p, on) { if (!on && !p.menu) return; p.menu = on; if (on) { card(p, false); menuText(p); } css(p, "menu", "Off", !on); cursor(p); }
+function refreshMenus() { for (const p of people.values()) if (p.menu) menuText(p); }
+const toggle = (set, id) => { if (!set.delete(id)) set.add(id); };
+function click(p, id) {
+    if (!p.menu || !allowed(p)) return menu(p, false); const [what, way] = id.split("_"), q = what.match(/^([pam])(\d+)$/); sound("click", p.at);
+    if (id === "close") return menu(p, false); if (id === "start") { menu(p, false); return game_.start(p); } if (id === "end") { menu(p, false); return game_.stop(); }
+    if (what === "t") { if (!DEBUG) return; menu(p, false); return way === "bots" ? addBots(8) : way === "kick" ? Console.ServerCommand("bot_kick") : game_.tests[way]?.(p); }
+    if (what === "tab") p.tab = way; else if (id === "defaults") { options.adv = defaults(ADV); game_.changed(); }
+    else if (q?.[1] === "m") { const m = MODS[q[2]]; if (m) { toggle(options.mods, m[0]); game_.changed(m[0]); } }
+    else if (q) { const list = q[1] === "p" ? PLAY : ADV, set = q[1] === "p" ? options.play : options.adv, line = list[q[2]]; if (line) { const [key, , values] = line; if (game_.locked(key)) return hint(p, "Stop the game first"); set[key] = values[(values.indexOf(set[key]) + (way === "more" ? 1 : -1) + values.length) % values.length]; game_.changed(key); } }
+    refreshMenus();
+}
+function addBots(n) { Console.SetConvar("bot_stop", 1); for (let i = 0; i < n; i++) Console.ServerCommand("bot_add_t"); }
+function aimOff(p, at, far) { const a = p.pawn.GetEyeAngles(), x = a.pitch * Math.PI / 180, y = a.yaw * Math.PI / 180, e = p.pawn.GetEyePosition(), d = [Math.cos(x) * Math.cos(y), Math.cos(x) * Math.sin(y), -Math.sin(x)], v = [at[0] + O[0] - e.x, at[1] + O[1] - e.y, at[2] + O[2] - e.z], l = v.reduce((s, q, i) => s + q * d[i], 0); return l > 0 && l < far ? Math.hypot(...v.map((q, i) => q - d[i] * l)) : Infinity; }       // how far beside the point does he aim
+function runKeys() {
+    for (const p of players) if (p.alive && !p.bot && near(p)) {
+        if (!p.told) { p.told = true; hint(p, "F (inspect): how to play", 4); }
+        if (p.pawn.WasInputJustPressed(CSInputs.USE)) { if (p.card) card(p, false); if (MAP.desks.some(d => aimOff(p, d, 110) < 34)) allowed(p) ? menu(p, !p.menu) : hint(p, "Only guards can use the desk"); }
+        if (p.pawn.WasInputJustPressed(CSInputs.LOOK_AT_WEAPON) && !p.menu) card(p, !p.card);
+    }
+    for (const p of people.values()) if (p.menu && (!p.alive || !allowed(p))) menu(p, false);
+}
+
+// players
+function camera(p, kind) {        // 0 = normal, 1 = from behind (modifier), 2 = the winner sees himself
+    if ((p.camera ?? 0) === kind) return; safely("camera", () => { p.camera = kind; if (!p.pawn?.IsValid()) return; const c = p.pawn.GetCustomCamera(); if (kind) { c.SetFollowConfig({ followEntity: p.pawn, followEyes: true, followOffset: V(0, 0, 6), cameraOffset: kind === 2 ? V(-150, 0, 30) : V(-120, 0, 34), clipCameraOffset: true, cameraOffsetReturnStrength: .2 }); c.SetMode(CustomCameraMode.FOLLOW_POSITION); } else c.SetMode(CustomCameraMode.DISABLED); });
+}
+function hop(p, on) {       // hold jump: the speed of the last moment in the air is kept
+    const v = p.pawn.GetAbsVelocity(); if (!grounded(p)) { p.fly = { x: v.x, y: v.y, ticks: 0 }; return; } const f = p.fly; if (!f) return; if (++f.ticks > 4) { p.fly = undefined; return; }
+    if (!on || p.menu || now < (p.hopAt ?? 0) || !p.pawn.IsInputPressed(CSInputs.JUMP)) return; const k = Math.hypot(f.x, f.y) > Math.hypot(v.x, v.y) ? f : v; p.hopAt = now + .05; p.pawn.Teleport({ velocity: V(k.x, k.y, 301.99) });
+}
+function moon(p, dt) { if (grounded(p)) return; const v = p.pawn.GetAbsVelocity(); p.pawn.Teleport({ velocity: V(v.x, v.y, v.z + 480 * dt) }); }
+function hurt(p, d) { if (d && alive(p)) p.pawn.TakeDamage({ damage: d, damageTypes: CSDamageTypes.SHOCK, damageFlags: CSDamageFlags.IGNORE_ARMOR }); }
+function celebrate(winner, small) { sound("win"); sound("party"); big(undefined, winner.name, small, 4); lights([255, 215, 90], 2.2); if (alive(winner)) { effect("confetti", 6, add(winner.at, [0, 0, 90]), 4); if (!winner.bot) { camera(winner, 2); later(4.5, () => camera(winner, 0), "party"); } } }
+
+// events
+function clean() {
+    forget("game"); forget("party"); found.clear(); for (const p of people.values()) { menu(p, false); camera(p, 0); card(p, false); } hud()?.Reset(); for (const p of people.values()) { p.told = false; p.sent = {}; }
+    safely("abort", game_.abort); game_.reset(); later(1, game_.reset, "refresh"); later(3, game_.reset, "refresh");      // an input at the moment of the round start can get lost
+}
+function tick() {
+    Instance.SetNextThink(Instance.GetGameTime()); const dt = clamp(Instance.GetGameTime() - now, 0, .1); now = Instance.GetGameTime(); players = [];
+    for (const c of Instance.GetAllPlayerControllers()) { const pawn = c?.GetPlayerPawn(); if (pawn?.IsValid() && c.IsConnected()) players.push(personOf(pawn)); }
+    safely("waiting", runWaiting); for (const [name, f] of Object.entries(game_.tick)) safely(name, () => f(dt)); safely("keys", runKeys);
+}
+function settings() { for (const [k, v] of Object.entries(SETTINGS)) safely("setting " + k, () => Console.SetConvar(k, v)); }
+function run() {
+    const wake = () => Instance.SetNextThink(Instance.GetGameTime()); Instance.SetThink(tick); wake(); Instance.OnActivate(() => { wake(); safely("start", () => { settings(); clean(); }); });
+    Instance.OnRoundStart(() => { wake(); now = Instance.GetGameTime(); safely("round", () => { settings(); clean(); }); });
+    Instance.OnPlayerReset(({ player }) => { wake(); Instance.QueueAfterThinks(() => safely("spawn", () => { if (!player.IsValid()) return; const p = personOf(player); camera(p, 0); game_.spawned?.(p); })); });
+    Instance.OnPlayerDisconnect(({ playerSlot }) => { const p = people.get(playerSlot); if (p) safely("left", () => game_.left?.(p)); people.delete(playerSlot); });
+    Instance.OnPlayerKill(({ player }) => { wake(); if (DEBUG) later(3, () => { if (player.IsValid() && !player.IsAlive()) player.Reset(); }, "respawn"); });
+    Instance.OnCustomHudClicked(({ player, layout, buttonId }) => { if (layout !== hud()) return; const p = people.get(player.GetPlayerSlot()); if (p) safely("click", () => click(p, buttonId)); });
+    Instance.OnScriptReload({ before: () => { for (const p of people.values()) { p.camera = 1; camera(p, 0); hud()?.SetInputCaptureEnabled(p.slot, false); } }, after: () => { now = Instance.GetGameTime(); settings(); clean(); } });
+}

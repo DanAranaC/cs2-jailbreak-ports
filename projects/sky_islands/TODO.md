@@ -12,7 +12,7 @@ Marks: `[ ]` open, `[x]` done, **(J)** João decides or tests.
 4. Riding a flying island is buggy (the game even reported a player stuck in the hall). New idea: **freeze the players while the islands move.**
 
 **João, 2026-12-26 (later): start the games now, one after the other**, each in its own small test map (`games/`), and use what is new in CS2: `CS2_FEATURES.md`. They count from their own middle, so they fit wherever step 3 puts them. Steps 1 to 4 stay open for the map itself.
-**Colors is done** (João, 2026-12-26, `games/colors/NOTES.md`). **NOW: choose and talk through the next game.** Suggested: Timer deathrace.
+**Colors is done** (João, 2026-12-26, `games/colors/NOTES.md`). **NOW: Timer deathrace** (`games/deathrace/NOTES.md`): Race is written and simulated, next: build and play.
 
 ## Step 1: freeze while the islands move  <- NOW
 - [x] everybody stands still while islands fly, and can move again when they have landed
@@ -53,7 +53,7 @@ Order is a suggestion:
 - [x] Colors: 30 commands, 4 levels, menu, modifiers. Done, João 2026-12-26
 - [ ] Sky climb: real climbing with different obstacles, not one spiral. 4 difficulties, portals opened by the guard
 - [ ] Hide and run: wider, fewer covers, fair for both sides
-- [ ] Timer deathrace (green and blue blocks)
+- [ ] Timer deathrace (green and blue blocks): Race written, **(J)** play it. Then the modes Survival and One life
 - [ ] Arenas 1v1 and 2v2, up to 20 people
 - [ ] Wipeout, with the frog river
 - [ ] Sky race with the flying bomb and rings
