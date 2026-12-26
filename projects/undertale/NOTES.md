@@ -90,6 +90,13 @@ Tutorial, modes, options and records for every minigame. Guide for the code: `ex
 - Inspect: brush or eraser. R opens and closes the menu. **To check in the game:** does R reach the script while the menu shows the cursor?
 - Two signs over the wall: how guards start and stop Draw and guess, and the painting keys. They need a map build.
 
+## Last wishes before the final build (2026-12-25)
+- **Buttons that move:** a `func_button` without spawnflag 1 slides (movedir, size minus lip, speed), waits, comes back. The lamp cords (`armory_vent_climb`, `bhop_button`) go up 6 units, the jumprope buttons go in. `flat_sign()` must not make a world copy of them, or a second cord hangs still: needs the build.
+- **Button sounds:** `soundOf()` picks start, off, pick, click, gun, cord or refuse (locked). Piano, Simon and mouse hole only play their own sound, like in the original. New speakers `fx_*` need the build, before it everything plays `click`. The original used `button14.wav` for 86 buttons, CS2 does not have it.
+- **Spleef:** alpha 254 hides only the own legs, others see the player as always. The knife is taken after the gun is given. Both come back on the way out, at stop, at death and in a new round.
+- **Cell lasers:** round body, radius 14, 4 units less at feet and head (`BODY`). Smaller than 13.5 would fit between lines that are 27 apart and open a short cut.
+- **Cells open by themselves** 60 s after the freeze time, with a chat line 10 s before.
+
 ## Play test of the secrets (2026-12-25)
 - **Cheese could not be taken:** the grenade is inside the solid `cheese_brush`. In CS2 a solid brush hides an item. Now that brush is not solid, and touching the table brings the grenade to the player.
 - **One worn item per player:** hearts, knives, crowns are all a renamed C4 and appear at the same place. CS:GO dropped one with G. Here the new item replaces the old one, which stays on the floor.

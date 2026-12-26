@@ -76,7 +76,7 @@ def model_of(i): s = os.path.splitext(KV[i]["model"].replace("\\", "/").split("/
 EVENTS = {}
 def sound_event(i):
     k = KV[i]; key = (k["message"].replace("\\", "/").lstrip("*#)").lower(), min(6000, int(float(k.get("radius", 1250)))), int(float(k.get("health", 10)))); return EVENTS.setdefault(key, f"UT.{len(EVENTS)}_" + re.sub(r"\W", "_", os.path.splitext(key[0])[0].split("/")[-1]))
-FXS = dict(click=("buttons/blip1", 600, .5), breaks=("physics/wood/wood_plank_break1", 1500, .8), glass=("physics/glass/glass_sheet_break1", 1500, .8), door=("doors/door_wood_full_open_01", 900, .7), gate=("doors/metal_door_move_01", 1500, .7), smash=("doors/metal_door_full_close_01", 2000, 1.0), zap=("ambient/common/energy/spark5", 1200, .7), rock=("doors/door_metal_gate_move1", 2000, .8),
+FXS = dict(click=("buttons/button9", 700, .7), start=("items/rush_terminal_yes_01", 1000, .8), off=("ui/menu_back", 800, .8), pick=("ui/menu_focus", 700, .8), refuse=("items/rush_terminal_no_01", 500, .5), gun=("items/pickup_weapon_01", 800, .8), cord=("buttons/latchunlocked2", 600, .8), breaks=("physics/wood/wood_plank_break1", 1500, .8), glass=("physics/glass/glass_sheet_break1", 1500, .8), door=("doors/door_wood_full_open_01", 900, .7), gate=("doors/metal_door_move_01", 1500, .7), smash=("doors/metal_door_full_close_01", 2000, 1.0), zap=("ambient/common/energy/spark5", 1200, .7), rock=("doors/door_metal_gate_move1", 2000, .8),
     win=("ui/armsrace_level_up_e", 1200, .8), record=("ui/xp_levelup", 1500, .8), lose=("ui/armsrace_level_down", 900, .8), wrong=("ui/weapon_cant_buy", 900, .8), beep=("ui/counter_beep", 1200, .9), go=("ui/counter_beep_done", 1500, 1.0), tick=("ui/beep07", 900, .6), coin=("ui/item_store_add_to_cart", 900, .7), power=("ui/xp_star_spend", 1200, .7),
     boing=("player/footsteps/jump_launch_01", 1200, 1.0), party=("ui/chickens/photobooth_fx_confetti_01", 1500, .7), whoosh=("ui/armsrace_knife_reached_swish", 1200, .7), heal=("items/healthshot_success_01", 900, .7))
 EXTRAS = os.environ.get("EXTRAS") == "1"      # the map of João is the base map. EXTRAS=1 adds the new modes of extras/, kept for a future map
@@ -279,9 +279,10 @@ def with_extras(t):
 
 # ---------------------------------------------------------------- light
 WALLS = rooms.planes(OF[0]); BOX = (-4128, -2624, -12352), (4672, 8000, 2112)
+def moving_button(i): return cl(i) == "func_button" and not int(KV[i].get("spawnflags", 0) or 0) & 1
 def flat_sign(i):
     """signs: at most 2 units thick, always there, never changing. An entity gets its light from the probes, which is wrong right in front of a wall, so these get a copy that is part of the world"""
-    if cl(i) not in ("func_button", "func_brush") or frames(i) > 1 or KV[i].get("parentname") or name(i) in MADE or KV[i].get("StartDisabled", "0") == "1" or KV[i].get("renderamt", "255") != "255": return False
+    if moving_button(i) or cl(i) not in ("func_button", "func_brush") or frames(i) > 1 or KV[i].get("parentname") or name(i) in MADE or KV[i].get("StartDisabled", "0") == "1" or KV[i].get("renderamt", "255") != "255": return False
     if name(i) and any(fnmatch.fnmatch(name(i), v.split("\x1b")[0].lower()) and v.split("\x1b")[1].lower() in ("kill", "disable", "enable", "toggle", "alpha", "color", "addoutput", "break") for e in ENTS for _, v in e if "\x1b" in v): return False
     if any(A["mats"].get(f["m"], {}).get("mode") == "blend" for x in OF[i] for f in x["f"]): return False     # see-through things would be drawn twice
     return all(min(h - l for l, h in zip(*bounds([x]))) <= 2 and all(max(map(abs, f["n"])) > .999 for f in x["f"]) for x in OF[i])

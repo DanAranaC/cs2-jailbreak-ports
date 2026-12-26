@@ -14,6 +14,25 @@ test("quiet round", () => {
     ok("cells are closed at the start", all(w, /^celldoor$/).every(e => e.exists)); const b = w.ent("celldoors"); ok(`cell button is ${b.locked ? "locked" : "free"} after 8 s`, true);
     w.tick(60); console.log("   cell button after 68 s", b.locked ? "locked" : "free", "doors", all(w, /^celldoor$/).filter(e => e.exists).length); clean(w, "quiet round");
 });
+test("cells open by themselves", () => {
+    const w = world([2, 3]), [, ct] = w.players, closed = () => all(w, /^celldoor$/).every(e => e.exists); w.tick(55); ok("closed after 55 s, with a warning", closed() && w.said.some(q => /10 seconds/.test(q))); w.tick(10); ok("open after 63 s", all(w, /^celldoor$/).every(e => !e.exists)); w.tick(8); ok("the same things happen as with the button", all(w, /^celllasers_laser/).every(e => !e.on));
+    const n = w.said.length; w.round(); w.tick(40); w.press(ct, "celldoors"); w.tick(1); ok("opened by a guard", !closed()); w.tick(40); ok("then no message and no second opening", !w.said.slice(n).some(q => /by themselves|One minute/.test(q))); clean(w, "cells open by themselves");
+});
+test("cord, sounds of the buttons", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); const cord = w.ent("armory_vent_climb"), z = () => w.moves.get("e" + cord.id) ?? 30; w.moves = new Map(); const heard = () => { const l = w.inputs.filter(i => /^fx_/.test(i[1]) && i[2] === "StartSound").map(i => i[1].slice(3, -1)); w.inputs.length = 0; return l; }; heard();
+    w.press(ct, cord); w.tick(.6); const half = z(); w.tick(1); ok(`the cord goes up (${half.toFixed(1)}, ${z()})`, half > 31 && half < 35 && z() === 36); ok("with its own sound", heard().includes("cord")); w.tick(5); ok("stays up", z() === 36); w.tick(8); ok("and comes down again", z() === 30);
+    w.press(ct, cord); w.tick(2); w.round(); w.tick(.5); ok("new round: down", z() === 30); w.tick(4); heard();
+    w.press(ct, "piano_button5"); w.tick(.1); ok("piano: only its own note", !heard().length); w.press(ct, "spleef_start"); w.tick(.1); ok("start button", heard()[0] === "start"); w.tick(1); w.press(ct, "spleef_start"); w.tick(.1); ok("locked button: refused", heard()[0] === "refuse"); w.tick(4); w.press(ct, "spleef_stop"); w.tick(.1); ok("stop button", heard()[0] === "off"); w.press(ct, "gun_button_1"); w.tick(.1); ok("gun", heard()[0] === "gun"); clean(w, "sounds");
+});
+test("spleef: no legs, no knife", () => {
+    const w = world([3, 2, 2]), [ct, a, b] = w.players, legs = p => p.color?.a; w.tick(4); for (const p of [a, b]) { p.pawn.GiveNamedItem("weapon_knife"); into(w, p, w.script.ENTS[198]); w.tick(.1); } w.put(a, 800, 5400, 237); w.put(b, 1000, 5400, 237); w.tick(.5); ok("before the start: legs and knife", legs(a) !== 254 && a.items.includes("weapon_knife"));
+    w.press(ct, "spleef_start"); w.tick(2); ok(`game: no legs, a gun, no knife (${a.items})`, legs(a) === 254 && legs(b) === 254 && !a.items.includes("weapon_knife") && a.items.length > 0); w.put(a, 1440, 4400, 240); w.tick(.3); ok(`out: legs and knife are back (${a.items})`, legs(a) === 255 && a.items.includes("weapon_knife")); w.tick(1.5); ok("the last one wins: legs and knife too", legs(b) === 255 && b.items.includes("weapon_knife"));
+    w.press(ct, "spleef_stop"); w.tick(1); ok("stop: legs and one knife", legs(b) === 255 && b.items.filter(i => i === "weapon_knife").length === 1); clean(w, "spleef legs");
+});
+test("laser body", () => {
+    const w = world([2]), [t] = w.players; w.tick(4); const hit = (x, y, z = 1, duck = false) => { t.duck = duck; w.put(t, x, y, z); w.tick(.1); return Math.hypot(t.p.x - x, t.p.y - y) > 1; };
+    ok("standing in a line hits", hit(-2172, 298)); ok("13 away hits, 15 away is free", hit(-2172 - 13, 298) && !hit(-2200, 298)); ok("a corner 15 x 15 away is free", !hit(-2187, 313)); for (const x of [-2160, -2136, -2112, -2088]) ok(`nobody fits between two lines, x ${x}`, hit(x, 298)); clean(w, "laser body");
+});
 test("cells", () => {
     const w = world([2, 3]), [t, ct] = w.players; w.tick(1); let at; for (let s = 0; s < 40 && !at; s += .5) { w.tick(.5); if (!w.ent("celldoors").locked) at = s; } ok(`cell button opens by itself (${at} s)`, at !== undefined);
     w.press(ct, "celldoors"); w.tick(1); ok("button breaks all cell doors", all(w, /^celldoor$/).length > 0 && all(w, /^celldoor$/).every(e => !e.exists)); w.tick(8); ok("lasers of the vents are off", all(w, /^celllasers_laser/).every(e => !e.on));
