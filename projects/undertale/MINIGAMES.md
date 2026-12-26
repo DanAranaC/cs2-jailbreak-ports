@@ -4,7 +4,7 @@ Read from the entities and packed scripts of `jb_undertale_v1c.bsp`. This is the
 
 ## Source
 - Author: thorgot. Extra textures and brushes: Prussia. https://gamebanana.com/mods/79520
-- License: CC BY-NC-ND 4.0. **Do not publish a port without thorgot's permission.** Music and models are by other people.
+- License: CC BY-NC-ND 4.0. thorgot gave permission for this port (João, 2026-12-26). Music and models are by other people.
 - Map: `C:\Users\joaoc\Downloads\jb_undertale\bsp\jb_undertale_v1c.bsp` (BSP 21 = CS:GO, 102 MB, dated 28 Dec 2017)
 - Entities, packed files and original scripts: `C:\Users\joaoc\Downloads\jb_undertale\info`
 - The Workshop had a newer v1e (June 2019). Its direct file link is dead. The differences are unknown.
