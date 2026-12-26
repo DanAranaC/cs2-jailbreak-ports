@@ -1,7 +1,7 @@
 # Colors (addon `jail_sky_games`, map `colors`, PC joao-victor)
 
 First game of our own map, in its own test map. Made around its own middle, fits the box of 1600 x 1600. Only plain blocks, no looks yet.
-**State 2026-12-26:** version 1 played by João ("really good, design really good"). Version 2 has all his ideas: written, simulator 85 ok (3 seeds). **Version 2 is NOT built yet** (CS2 was open) and not seen in the game.
+**State 2026-12-26:** version 1 played by João ("really good, design really good"). Version 2 has all his ideas: built with light, simulator 85 ok (3 seeds). **Version 2 is not seen in the game yet.**
 
 Load: `map_workshop jail_sky_games colors`
 
