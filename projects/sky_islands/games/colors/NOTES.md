@@ -1,7 +1,7 @@
 # Colors (addon `jail_sky_games`, map `colors`, both PCs)
 
 First game of our own map, in its own test map. Made around its own middle, fits the box of 1600 x 1600. Only plain blocks, no looks yet.
-**State 2026-12-26:** version 1 played by João ("really good, design really good"). Version 2 has all his ideas: built with light, simulator 85 ok (3 seeds). **Version 2 is not seen in the game yet.**
+**State 2026-12-26:** version 1 played by João ("really good, design really good"). Version 2 has all his ideas: built with light, simulator 86 ok (3 seeds). **Version 2 is not seen in the game yet.**
 
 Load: `map_workshop jail_sky_games colors`
 
@@ -39,6 +39,7 @@ Before changing PC: commit and push here, then pull there. Ask João first what 
 - Math, typing: everybody has an own question, so nobody copies from the chat. Simon: the wall is the same for all, progress is per player.
 - Waves from different sides come one after the other: two at once can not always be jumped (found by the simulator).
 - Blocks, boxes and targets wait under the pit and come up where nobody stands.
+- A `func_brush` made without `at=` has its pivot in **its own middle**, not at 0 0 0. `Move` and `Teleport` need the full place (`MAP.signAt`). The tower symbols once lay in a pile in the middle of the floor (João, 2026-12-26).
 - Mode **Floor drops**: wrong cells vanish, who falls is out. Commands without cells: a mistake puts you out.
 - Guard desk (green), four tabs: PLAY, COMMANDS (each one on or off), ADVANCED (14 settings), MODIFIERS (6, a preview, all off).
 - `O` in the script = middle of the island in the final map.

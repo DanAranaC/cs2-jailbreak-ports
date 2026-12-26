@@ -33,12 +33,12 @@ for lo, hi in (((-A, A - 8), (A, A)), ((-A, -A), (A, -A + 8)), ((-A, -A + 8), (-
 SIGNS = dict(STAR=("...##...", "...##...", "########", ".######.", "..####..", ".######.", ".##..##.", "##....##"), HEART=(".##..##.", "########", "########", "########", ".######.", "..####..", "...##...", "........"),
              MOON=("..####..", ".###....", "###.....", "###.....", "###.....", "####...#", ".######.", "..####.."), BOLT=("...####.", "..####..", ".####...", "#######.", "...###..", "..###...", ".##.....", "#......."))
 SIDES = [("STAR", 0, 1, "255 226 24"), ("HEART", 1, 0, "255 60 90"), ("MOON", 0, -1, "120 200 255"), ("BOLT", -1, 0, "190 90 255")]       # north, east, south, west
-PADS = []
+PADS = []; SIGN_AT = []       # SIGN_AT = the pivot of each sign: a brush without at= turns and moves around its own middle, not around 0 0 0
 for k, (n, sx, sy, color) in enumerate(SIDES):
     D, px = 700, 26; face = {(0, 1): 270, (1, 0): 180, (0, -1): 90, (-1, 0): 0}[sx, sy]; right = (sy, -sx)        # right hand of a player in the middle who looks at the sign
     def slab(u0, u1, z0, z1, d0, d1): p = [(sx * d + right[0] * u, sy * d + right[1] * u) for u in (u0, u1) for d in (d0, d1)]; return (min(q[0] for q in p), min(q[1] for q in p), z0), (max(q[0] for q in p), max(q[1] for q in p), z1)
     g.block(*slab(-190, 190, 0, 420, D, D + 24), DARK)
-    g.brush(f"sign_{k}", [g.cubes([slab((c - 4) * px + .5, (c - 3) * px - .5, 390 - (r + 1) * px + .5, 390 - r * px - .5, D - 6, D - .5) for r, row in enumerate(SIGNS[n]) for c, q in enumerate(row) if q == "#"], WHITE)], solid=False, color=color)
+    q = g.brush(f"sign_{k}", [g.cubes([slab((c - 4) * px + .5, (c - 3) * px - .5, 390 - (r + 1) * px + .5, 390 - r * px - .5, D - 6, D - .5) for r, row in enumerate(SIGNS[n]) for c, q in enumerate(row) if q == "#"], WHITE)], solid=False, color=color); SIGN_AT.append([round(float(v), 3) for v in vec(g.E[q]["a"]["origin"][1])])
     p = lambda z: (sx * (D - 2), sy * (D - 2), z)
     for j in range(3): g.text(("", "COLORS", "")[j], p(152 - 42 * j), face, .6, name=f"screen_{j}", size=64)        # three lines, the script wraps long words
     g.text("press E at the desk", p(26), face, .32, "190 200 230 255", name="screen_info", size=64)
@@ -74,4 +74,4 @@ def materials():
 if __name__ == "__main__":
     if "--script" not in sys.argv: materials()
     T = [(-280 + 80 * (i % 8), -560 - 80 * (i // 8), 4, 90) for i in range(16)]; CT = [(-740 + 60 * (i % 4), 560 + 60 * (i // 4), 100, 315) for i in range(12)]
-    g.finish(dict(n=N, size=S, pit=PIT, rim=RIM, colors=[[n, *c] for n, c in COLORS], signs=[n for n, *_ in SIDES], signColors=[[int(q) for q in c.split()] for *_, c in SIDES], pads=PADS, park=PARK, desks=[[x, y, z + 42] for x, y, z in DESKS], out=[[-500 + 100 * i, -640, 4] for i in range(11)]), T, CT)
+    g.finish(dict(n=N, size=S, pit=PIT, rim=RIM, colors=[[n, *c] for n, c in COLORS], signs=[n for n, *_ in SIDES], signAt=SIGN_AT, signColors=[[int(q) for q in c.split()] for *_, c in SIDES], pads=PADS, park=PARK, desks=[[x, y, z + 42] for x, y, z in DESKS], out=[[-500 + 100 * i, -640, 4] for i in range(11)]), T, CT)

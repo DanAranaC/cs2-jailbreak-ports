@@ -57,7 +57,7 @@ function runTowers() {
     let left = Math.floor((now - tower.at) * 34); (tower.lines ?? []).forEach((l, i) => { const t = l.slice(0, Math.max(0, left)); left -= l.length; if (t !== tower.sent[i]) tell("screen_" + i, "SetMessage", tower.sent[i] = t); });
     tower.step = (tower.step ?? 0) + 1; const o = game.order, hurry = o && !o.judged && o.end - now < 2;
     if (tower.step % 3 === 0) for (let i = 0; i < 3; i++) tell("screen_" + i, "SetTextColor", (idle || game.party ? blend(rainbow(now * .12 + i * .12), WHITE, .35) : hurry ? (tower.step % 6 ? [255, 60, 70] : WHITE) : o?.tint ? blend(o.tint, WHITE, .3) : WHITE).map(Math.round).join(" "));
-    MAP.signColors.forEach((c, k) => { const beat = .5 + .5 * Math.sin(now * (hurry ? 14 : 2.4) - k * 1.57), q = (idle || game.party ? blend(rainbow(now * .1 + k / 4), c, .5) : c).map((x, i) => Math.round(clamp(blend([x, x, x], [255, 255, 255], beat * .45)[0], 0, 255))); for (const e of named("sign_" + k)) { e.SetColor({ r: q[0], g: q[1], b: q[2] }); e.Move({ position: V(O[0], O[1], O[2] + 7 * Math.sin(now * 1.8 + k * 1.57)) }); } });
+    MAP.signColors.forEach((c, k) => { const beat = .5 + .5 * Math.sin(now * (hurry ? 14 : 2.4) - k * 1.57), q = (idle || game.party ? blend(rainbow(now * .1 + k / 4), c, .5) : c).map((x, i) => Math.round(clamp(blend([x, x, x], [255, 255, 255], beat * .45)[0], 0, 255))); for (const e of named("sign_" + k)) { e.SetColor({ r: q[0], g: q[1], b: q[2] }); e.Move({ position: V(...add(O, add(MAP.signAt[k], [0, 0, 7 * Math.sin(now * 1.8 + k * 1.57)]))) }); } });
 }
 
 /*INCLUDE floor.js*/

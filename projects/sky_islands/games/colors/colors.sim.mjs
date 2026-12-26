@@ -1,6 +1,6 @@
 // node projects/sky_islands/games/colors/colors.sim.mjs   The Colors script with a fake engine: floor with holes, gravity, players that follow or ignore orders. SEED=5 repeats a run.
 // It knows rules, places and times. Not looks, sounds or feel.
-import fs from "node:fs"; import { spawn } from "node:child_process"; import { fileURLToPath } from "node:url";
+import fs from "node:fs"; import { spawn, execFileSync } from "node:child_process"; import { fileURLToPath } from "node:url";
 const PART = process.argv[2], PARTS = ["desk", ...[0, 1].flatMap(m => [0, 1, 2, 3].map(l => `rules${m}${l}`)), "winner", "drops", "rounds", "many", "mods", "shows"];
 if (!PART) {        // all parts side by side, 5 at a time
     const todo = [...PARTS]; let good = 0, bad = 0; const worker = async () => { for (let p; p = todo.shift();) await new Promise(done => { const c = spawn(process.execPath, [fileURLToPath(import.meta.url), p]); let out = ""; c.stdout.on("data", d => out += d); c.stderr.on("data", d => out += d); c.on("close", code => { good += (out.match(/^ok/gm) ?? []).length; if (code) bad++; console.log(`== ${p}${code ? "  FAILED" : ""}\n${out.trimEnd()}`); done(); }); }); };
@@ -112,5 +112,6 @@ if (PART === "mods") {   // modifiers alone and together, words on the towers, e
 }
 if (PART === "shows") {   // every picture of the empty floor: works, moves, how much network
     const w = world(3), all = Object.keys(w.IDLE), rate = {}; for (const n of all) { w.chat(w.players[0], "!show " + n); w.tick(2); w.colors = 0; w.tick(6); rate[n] = Math.round(w.colors / 6); } console.log("     cell colors per second", JSON.stringify(rate)); ok(`${all.length} pictures, all move`, Object.values(rate).every(x => x > 8)); ok("not too much", Object.values(rate).every(x => x < 1300)); const seen = new Set(); w.floor.idle = undefined; for (let i = 0; i < 340; i++) { w.tick(1); seen.add(w.floor.idle.name); } ok("they change by themselves " + seen.size, seen.size === all.length);
+    const real = execFileSync("python", [fileURLToPath(new URL("../../../../tools/vmap.py", import.meta.url)), "ents", DIR + "maps/colors.vmap"], { encoding: "utf8", maxBuffer: 1e8 }), home = [0, 1, 2, 3].map(k => real.match(new RegExp(`func_brush sign_${k} \\[([^\\]]+)\\]`))[1].split(",").map(Number)); ok("the signs float at their towers (place from the map file)", home.every((h, k) => Math.hypot(...h.map((x, i) => x - w.ent("sign_" + k).at[i])) < 9));
     const text = new Set(); for (let i = 0; i < 30; i++) { w.tick(1); text.add(w.tower.text); } ok("words on the towers change", text.size >= 3); ok("no errors " + w.errors, !w.errors.length);
 }
