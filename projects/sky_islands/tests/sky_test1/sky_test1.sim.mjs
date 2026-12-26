@@ -7,11 +7,11 @@ const ok = (name, c) => { console.log(c ? "ok  " : "FAIL", name); if (!c) proces
 const run = new Function("Instance", "Console", "Entities", "CSInputs", "CSMoveType", "CSDamageTypes", "CSDamageFlags", src);
 function world(count = 1) {
     const w = { now: 10, ents: new Map(), said: [], cb: {}, players: [], convars: {}, heard: [], text: "" }; let think;
-    const home = name => { let m; if (m = name.match(/^island_(\w)$/)) return MAP.docks[MAP.islands.findIndex(i => i[0] === m[1])].slice(1); return [0, 0, 0]; };
+    const home = name => { let m; if (m = name.match(/^island_(\w)$/)) return MAP.docks[MAP.islands.indexOf(m[1])].slice(1); return [0, 0, 0]; };
     const node = n => { const [, i, part] = n.match(/^way_(\d)_(far|dock)$/); return { i: +i, part, at: part === "far" ? MAP.far[i] : MAP.docks[i].slice(1) }; };
     function entity(name) {
         let e = w.ents.get(name); if (e) return e; if (!inMap.has(name)) return undefined;
-        e = { name, at: home(name), on: !/^(road|east|west|bud|v_|rain|gust|sky_(clouds|storm|moon)|look_(?!clear))/.test(name), v: 0, dir: 1, train: MAP.islands.some(([n, how]) => how === "train" && name === "island_" + n), IsValid: () => true, GetAbsAngles: () => ({}),
+        e = { name, at: home(name), on: !/^(road|east|west|bud|v_|rain|gust|sky_(clouds|storm|moon)|look_(?!clear))/.test(name), v: 0, dir: 1, train: /^island_/.test(name), IsValid: () => true, GetAbsAngles: () => ({}),
             GetAbsOrigin() { const m = name.match(/^panel_(\w)$/), p = m ? entity("island_" + m[1]).at.map((x, i) => x + [0, -11, 80][i]) : e.at; return { x: p[0], y: p[1], z: p[2] }; },
             Teleport: o => { if (o.position) { e.at = [o.position.x, o.position.y, o.position.z]; if (e.at.some(x => !Number.isFinite(x))) throw Error("bad position " + name); } if (o.angles) { e.ang = [o.angles.pitch, o.angles.yaw, o.angles.roll]; if (e.ang.some(x => !Number.isFinite(x))) throw Error("bad angles " + name); } }, Move: o => e.Teleport(o), SetColor: c => { if (!Number.isFinite(c.r)) throw Error("color"); e.color = c; }, Glow: () => e.glow = true, Unglow: () => e.glow = false,
             FireInput: ({ input, value }) => { if (input === "Enable") e.on = true; else if (input === "Disable") e.on = false; else if (input === "StartSound") w.heard.push(name);
@@ -35,7 +35,7 @@ function world(count = 1) {
     w.chat = (p, text) => w.cb.OnPlayerChat({ player: p.ctl, text });
     w.look = (p, at) => { const d = at.map((x, i) => x - p.p[i] - (i === 2 ? 64 : 0)); p.a = { yaw: Math.atan2(d[1], d[0]) * 180 / Math.PI, pitch: -Math.atan2(d[2], Math.hypot(d[0], d[1])) * 180 / Math.PI }; };
     w.press = (p, at) => { w.look(p, at); p.keys.add("use"); w.tick(dt); };
-    w.home = () => MAP.islands.map(([n]) => { const at = entity("island_" + n).at; return MAP.docks.findIndex(d => dist(d.slice(1), at) < .01); });
+    w.home = () => MAP.islands.map(n => { const at = entity("island_" + n).at; return MAP.docks.findIndex(d => dist(d.slice(1), at) < .01); });
     w.cb.OnRoundStart(); return w;
 }
 
@@ -45,9 +45,9 @@ function world(count = 1) {
     const off = w.said.filter(t => /wrong by/.test(t)).map(t => Number(t.match(/wrong by ([\d.]+)/)[1])); ok("islands are where the script thinks, also while they fly: " + off, off.length === 6 && off.every(x => x < 12));
     let t = 1; while (!w.said.some(s => /islands are here/.test(s)) && t < 60) { w.tick(.25); t += .25; } ok(`first flight takes ${t} s`, t > 7 && t < 15);
     let h = w.home(), same = 0, bad = 0, close = 1e9; const seen = new Set(); ok("all 6 docks have an island: " + h, new Set(h).size === 6 && !h.includes(-1));
-    for (let n = 0; n < 60; n++) { w.chat(p, "!shuffle"); w.tick(30, () => { if (n < 6) for (let i = 0; i < 6; i++) for (let j = 0; j < i; j++) { const a = w.entity("island_" + MAP.islands[i][0]).at, b = w.entity("island_" + MAP.islands[j][0]).at; close = Math.min(close, Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))); } }); const now = w.home(); if (new Set(now).size !== 6 || now.includes(-1)) bad++; now.forEach((d, i) => { if (d === h[i]) same++; seen.add(i + "" + d); }); h = now; }
+    for (let n = 0; n < 60; n++) { w.chat(p, "!shuffle"); w.tick(30, () => { if (n < 6) for (let i = 0; i < 6; i++) for (let j = 0; j < i; j++) { const a = w.entity("island_" + MAP.islands[i]).at, b = w.entity("island_" + MAP.islands[j]).at; close = Math.min(close, Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))); } }); const now = w.home(); if (new Set(now).size !== 6 || now.includes(-1)) bad++; now.forEach((d, i) => { if (d === h[i]) same++; seen.add(i + "" + d); }); h = now; }
     ok(`60 shuffles: ${bad} wrong, ${same} islands on the same dock as before, ${seen.size} of 36 places seen`, !bad && !same && seen.size === 36); ok(`islands never touch on the way (smallest distance ${close.toFixed(0)}, an island is 1600 wide)`, close > 1600);
-    for (const [n, how] of MAP.islands.filter((_, i) => i % 2 === 0)) { const at = w.entity("island_" + n).at; p.p = [at[0], at[1] - 70, at[2] + 2]; w.press(p, [at[0], at[1] - 11, at[2] + 80]); ok(`button on island ${n} (${how})`, w.said.at(-1).includes(`island ${n} works`)); }
+    for (const n of MAP.islands) { const at = w.entity("island_" + n).at; p.p = [at[0], at[1] - 70, at[2] + 2]; w.press(p, [at[0], at[1] - 11, at[2] + 80]); ok(`button on island ${n}`, w.said.at(-1).includes(`island ${n} works`)); }
 }
 // ---- roads: a runner stays a little behind the head, a slow one falls
 {
@@ -78,7 +78,7 @@ function world(count = 1) {
     ok("afterwards every piece is hidden and back at its place", r.pieces.every((_, i) => { const v = w.entity(`v_east_${i}`); return !v.on && dist(v.at, home[i]) < .01 && v.ang.every(x => !x); }));
 }
 // ---- riding: a player walks on a flying island and tries to jump, the script holds the player down. The fake game adds the speed of the island to every jump, like the real one
-for (const [n, how] of MAP.islands.filter((_, i) => i % 2 === 0)) {
+for (const n of MAP.islands) {
     const w = world(1), [p] = w.players; w.tick(14); w.chat(p, "!ride " + n.toLowerCase()); const isl = w.entity("island_" + n); let began = false, still = 0, before = [...isl.at], off = p.p.map((x, i) => x - isl.at[i]), top = 0, lost = 0, jumps = 0; off[2] = 0; const walk = 100; let dir = 1;
     w.tick(30, () => {
         const u = isl.at.map((x, i) => (x - before[i]) / dt), jumpNow = dist(isl.at, before) > 400; before = [...isl.at]; if (jumpNow) return;
@@ -86,8 +86,8 @@ for (const [n, how] of MAP.islands.filter((_, i) => i % 2 === 0)) {
         else { p.v[2] -= 800 * dt; p.p = p.p.map((x, i) => x + p.v[i] * dt); const h = p.p[2] - isl.at[2]; if (Math.hypot(...u) > 15) { if (p.v[2] > 200) began = true; if (began) top = Math.max(top, h); } else { began = false; still = Math.max(still, h); } if (h <= 0 && p.v[2] < u[2] + 50) { p.air = false; p.p[2] = isl.at[2]; } }
         if (Math.abs(p.p[0] - isl.at[0]) > 800 || Math.abs(p.p[1] - isl.at[1]) > 800 || p.p[2] < isl.at[2] - 30) lost++;
     });
-    ok(`ride ${n} (${how}): ${jumps} tries to jump, at most ${top.toFixed(0)} off the ground while it moves (${still.toFixed(0)} when it stands still), ${lost} ticks off the island`, jumps > 15 && top < 15 && !lost && p.hp > 0);
-    w.tick(6); p.p = [-200, 0, 30]; p.v = [0, 0, 200]; p.air = true; w.chat(p, "!shuffle"); w.tick(5); ok("on the main island jumping stays free during a shuffle", p.v[2] === 200 && p.p[2] === 30); p.air = false;
+    ok(`ride ${n}: ${jumps} tries to jump, at most ${top.toFixed(0)} off the ground while it moves (${still.toFixed(0)} when it stands still), ${lost} ticks off the island`, jumps > 15 && top < 15 && !lost && p.hp > 0);
+    ok("jump strength is normal after the flight", w.convars.sv_jump_impulse > 300); w.tick(6); p.p = [-200, 0, 30]; p.v = [0, 0, 200]; p.air = true; w.chat(p, "!shuffle"); w.tick(5); ok("people on the main island are not held, but nobody has jump strength", p.v[2] === 200 && p.p[2] === 30 && w.convars.sv_jump_impulse === 0); p.air = false;
 }
 // ---- table
 {

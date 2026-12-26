@@ -36,40 +36,38 @@ const pose = (name, at, angles = [0, 0, 0], jump = false) => { for (const e of n
 const paint = (name, r, g, b) => { for (const e of named(name)) e.SetColor({ r, g, b }); };
 
 // ---------------------------------------------------------------- the shuffle: islands glide between a far place in the clouds and a dock
-const DOCK = MAP.docks.map(d => d.slice(1)), islands = MAP.islands.map(([name, how], i) => ({ name, how, i, dock: i, at: DOCK[i], state: "home" }));
+const DOCK = MAP.docks.map(d => d.slice(1)), islands = MAP.islands.map((name, i) => ({ name, i, dock: i, at: DOCK[i], state: "home" }));
 let shuffling = false, coming = false;      // coming = the second half, on the way to the docks
 function newOrder(old) { for (;;) { const o = [0, 1, 2, 3, 4, 5]; for (let i = 5; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } if (o.every((d, i) => d !== old[i])) return o; } }
 const entityOf = s => named("island_" + s.name)[0];
-function place(s, at, smooth) {
-    s.at = at; const e = entityOf(s); if (!e) return;
-    if (s.how === "move" && smooth) e.Move({ position: V(...at) }); else e.Teleport({ position: V(...at) });
-}
 function start(s, from, to, state) {
     Object.assign(s, { from, to, state, d: 0, v: 0, length: size(sub(to, from)), way: unit(sub(to, from)) });
-    if (s.how !== "train") { place(s, from); return; }
     const name = "island_" + s.name; s.at = from; tell(name, "TeleportToPathNode", `way_${s.dock}_${state === "in" ? "far" : "dock"}`); tell(name, state === "in" ? "StartForward" : "StartBackward"); tell(name, "SetSpeedReal", 5);
 }
 function arrive(s) {
     if (s.state === "out") { s.state = "away"; return; }
-    s.state = "home"; if (s.how === "train") { tell("island_" + s.name, "Stop"); tell("island_" + s.name, "TeleportToPathNode", `way_${s.dock}_dock`); s.at = s.to; } else place(s, s.to);
+    s.state = "home"; tell("island_" + s.name, "Stop"); tell("island_" + s.name, "TeleportToPathNode", `way_${s.dock}_dock`); s.at = s.to;
     safely("radar", () => put("radar_" + s.i, add(s.to, [0, 0, 100])));
 }
 function updateIslands(dt) {
     for (const s of islands) if (s.state === "in" || s.state === "out") {
         let left = s.length - s.d; s.v = Math.min(s.v + GLIDE.up * dt, GLIDE.top, Math.sqrt(2 * GLIDE.down * Math.max(0, left)) + 6);
-        if (s.how === "train") {        // the engine moves it, the script only sets the speed
-            const e = entityOf(s); if (e) s.at = arr(e.GetAbsOrigin()); const real = dot(sub(s.at, s.from), s.way); s.still = real > s.d + .01 ? 0 : (s.still ?? 0) + dt; s.d = Math.max(s.d, real);
-            if (Math.abs((s.told ?? 0) - s.v) > 4 || s.v < 12) tell("island_" + s.name, "SetSpeedReal", s.told = s.v);
-            if (s.still > 3) { say(`island ${s.name} (train) stopped on its way, put in place`); s.d = s.length; }
-        } else { s.d = Math.min(s.length, s.d + s.v * dt); place(s, add(s.from, mul(s.way, s.d)), true); }
+        // func_tracktrain: the engine moves it and carries people, the script only sets the speed
+        const e = entityOf(s); if (e) s.at = arr(e.GetAbsOrigin()); const real = dot(sub(s.at, s.from), s.way); s.still = real > s.d + .01 ? 0 : (s.still ?? 0) + dt; s.d = Math.max(s.d, real);
+        if (Math.abs((s.told ?? 0) - s.v) > 4 || s.v < 12) tell("island_" + s.name, "SetSpeedReal", s.told = s.v);
+        if (s.still > 3) { say(`island ${s.name} stopped on its way, put in place`); s.d = s.length; }
         if (s.length - s.d < 1.5) { s.still = 0; arrive(s); }
     }
     if (!shuffling) return;
     if (islands.every(s => s.state === "away")) return flyIn();
-    if (coming && islands.every(s => s.state === "home")) { shuffling = coming = false; tablePlaces(); sound("horn", [1000, 330, 500]); say("The islands are here: " + islands.map(s => `${MAP.docks[s.dock][0]} ${s.name}`).sort().join("   ")); }
+    if (coming && islands.every(s => s.state === "home")) { shuffling = coming = false; allowJump(true); tablePlaces(); sound("horn", [1000, 330, 500]); say("The islands are here: " + islands.map(s => `${MAP.docks[s.dock][0]} ${s.name}`).sort().join("   ")); }
 }
 const over = (s, at, up = 250) => Math.abs(at[0] - s.at[0]) < 800 && Math.abs(at[1] - s.at[1]) < 800 && at[2] > s.at[2] - 60 && at[2] < s.at[2] + up;
 // People on a moving island can walk but not jump (João, 2026-12-26: correcting the speed of a jump never felt right). Who leaves the ground is put back on the same spot of the island
+// Three locks: no jump strength for everybody while islands fly, a hold right after the game moved the players (same tick), and the event of the jump itself
+const JUMP = 301.993377; function allowJump(on) { safely("jump strength", () => Console.SetConvar("sv_jump_impulse", on ? JUMP : 0)); }
+Instance.OnPlayerJump(({ player }) => { if (shuffling) Instance.QueueAfterThinks(() => safely("jump", () => { if (player?.IsValid() && player.IsAlive()) updateRider(person(player)); })); });
+function holdRiders() { for (const s of islands) if (s.state === "in" || s.state === "out") { const e = entityOf(s); if (e) s.at = arr(e.GetAbsOrigin()); } for (const p of players) if (p.pawn.IsValid() && p.pawn.IsAlive()) { p.at = arr(p.pawn.GetAbsOrigin()); updateRider(p); } }
 function updateRider(p) {
     const s = islands.find(q => (q.state === "in" || q.state === "out") && over(q, p.at)); if (!s || p.ride) { p.rider = undefined; return; }
     const h = p.rider ??= {}, here = sub(p.at, s.at), ground = p.pawn.GetGroundEntity(); if (ground && here[2] > -8) { h.off = here; return; }
@@ -80,10 +78,10 @@ function flyIn() {      // the islands jump to another far place in the clouds: 
     const guests = players.map(p => { const s = islands.find(q => over(q, p.at, 400)); return s && { p, s, off: sub(p.at, s.at) }; }).filter(Boolean); sendIn();
     for (const { p, s, off } of guests) { p.rider = undefined; p.pawn.Teleport({ position: V(...add(add(s.from, off), [0, 0, 4])), velocity: V(0, 0, 0) }); }
 }
-function sendIn() { const order = newOrder(islands.map(s => s.dock)); islands.forEach((s, i) => { s.dock = order[i]; start(s, MAP.far[s.dock], DOCK[s.dock], "in"); }); shuffling = coming = true; }
+function sendIn() { const order = newOrder(islands.map(s => s.dock)); islands.forEach((s, i) => { s.dock = order[i]; start(s, MAP.far[s.dock], DOCK[s.dock], "in"); }); shuffling = coming = true; allowJump(false); }
 function shuffle() {
     if (shuffling) return say("The islands are still moving"); shuffling = true; for (const r of roads) if (r.kind === "warden") closeRoad(r, true);
-    say("The islands leave in 3 seconds. Stay on one to ride it"); sound("horn", [1000, 330, 500]); later(3, () => { for (const s of islands) start(s, DOCK[s.dock], MAP.far[s.dock], "out"); }, "shuffle");
+    say("The islands leave in 3 seconds. Stay on one to ride it"); sound("horn", [1000, 330, 500]); later(3, () => { allowJump(false); for (const s of islands) start(s, DOCK[s.dock], MAP.far[s.dock], "out"); }, "shuffle");
 }
 function tablePlaces() { for (const [i, d] of MAP.docks.entries()) { const s = islands.find(q => q.dock === i); tell("padtext_" + i, "SetMessage", shuffling ? d[0] : `${d[0]}: ${s.name}`); } }
 
@@ -199,7 +197,7 @@ const wanted = () => [...islands.flatMap(s => ["island_" + s.name, "panel_" + s.
     ...Object.keys(MAP.pads).flatMap(i => ["pad_" + i, "padtext_" + i]), ...MAP.docks.flatMap((_, i) => [`way_${i}_far`, `way_${i}_dock`, `radar_${i}`]), "sky_fog", "rain", "gust", "look_flash", ...Object.keys(WEATHER).flatMap(n => ["look_" + n, ...(WEATHER[n].sky ? ["sky_" + n] : [])]), ...["wind", "crack", "thunder", "horn", "click", "boing", "note0", "note7"].map(n => "snd_" + n)];
 function check() {
     const missing = wanted().filter(n => !named(n).length); say(missing.length ? `MISSING ${missing.length}: ${missing.slice(0, 12).join(" ")}` : `All ${wanted().length} parts are there`, 15); if (missing.length) Console.Log("sky: missing " + missing.join(" "));
-    for (const s of islands) { const e = entityOf(s), c = named("panel_" + s.name)[0]; if (!e || !c) continue; const at = arr(e.GetAbsOrigin()), off = size(sub(at, s.at)), child = size(sub(sub(arr(c.GetAbsOrigin()), at), [0, -11, 80])); say(`island ${s.name} ${s.how}: ${s.state}, wrong by ${off.toFixed(1)}, its button by ${child.toFixed(1)}`, 15); }
+    for (const s of islands) { const e = entityOf(s), c = named("panel_" + s.name)[0]; if (!e || !c) continue; const at = arr(e.GetAbsOrigin()), off = size(sub(at, s.at)), child = size(sub(sub(arr(c.GetAbsOrigin()), at), [0, -11, 80])); say(`island ${s.name}: ${s.state}, wrong by ${off.toFixed(1)}, its button by ${child.toFixed(1)}`, 15); }
 }
 const ORDERS = {
     go: (p, v) => go(p, v), shuffle, check, weather: (p, v) => { if (!WEATHER[v]) return nextWeather(); setWeather(v); say("Weather: " + v); }, speed: (p, v) => { if (!SPEEDS[v]) return nextSpeed(); speed = v; say("Speed of the wild roads: " + v); },
@@ -216,12 +214,13 @@ Instance.SetThink(() => {
     safely("players", () => { players = Instance.GetAllPlayerControllers().map(c => c?.GetPlayerPawn()).filter(p => p?.IsValid() && p.IsAlive() && !p.IsNoclipping()).map(person); });
     runWaiting(); safely("islands", () => updateIslands(dt)); for (const r of roads) safely("road", () => updateRoad(r)); safely("rocks", updateRocks); safely("leaves", updateLeaves); safely("animation", updateAnims); safely("air", () => updateAir(dt));
     for (const p of players) {
-        safely("rider", () => updateRider(p)); safely("weather push", () => updateWeatherPush(p, dt)); safely("wind", () => updateWind(p, dt)); safely("mushroom", () => updateMushroom(p)); safely("use", () => { if (p.pawn.WasInputJustPressed(CSInputs.USE)) use(p); });
+        safely("weather push", () => updateWeatherPush(p, dt)); safely("wind", () => updateWind(p, dt)); safely("mushroom", () => updateMushroom(p)); safely("use", () => { if (p.pawn.WasInputJustPressed(CSInputs.USE)) use(p); });
         if (p.at[2] < MAP.death) safely("fall", () => { p.fell++; p.ride = undefined; p.pawn.TakeDamage({ damage: 9999, damageTypes: CSDamageTypes.GENERIC, damageFlags: CSDamageFlags.IGNORE_ARMOR }); });
     }
+    if (shuffling) Instance.QueueAfterThinks(() => safely("riders", holdRiders)); else for (const p of players) p.rider = undefined;
     safely("text", () => {
         news = news.filter(n => n.end > now); const p = players[0]; if (!p) return; const v = arr(p.pawn.GetAbsVelocity()), lines = [`weather ${weather}   road speed ${speed}   your speed ${Math.round(Math.hypot(v[0], v[1]))}`, ...news.map(n => n.text)];
-        if (shuffling) lines.splice(1, 0, "THE ISLANDS ARE MOVING" + (p.rider ? "   no jumping" : "")); Instance.DebugScreenText({ text: lines.join("\n"), x: 560, y: 110, duration: .05 });
+        if (shuffling) lines.splice(1, 0, "THE ISLANDS ARE MOVING" + "   no jumping"); Instance.DebugScreenText({ text: lines.join("\n"), x: 560, y: 110, duration: .05 });
     });
 });
 function reset() {

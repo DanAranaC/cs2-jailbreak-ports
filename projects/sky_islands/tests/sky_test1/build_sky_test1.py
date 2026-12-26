@@ -13,7 +13,7 @@ M = lambda n: f"materials/sky_test/{n}.vmat"
 GRASS, ROCK, PATH, WALL, VINE, VINE2, RIM = (M(n) for n in ("grass", "rock", "path", "wall", "vine", "vine2", "rim"))
 RED, YELLOW, GREEN, BLUE, WHITE, CLOUD, BLACK, STORM, MOON = (M(n) for n in ("red", "yellow", "green", "blue", "white", "cloud", "black", "storm", "moon")); INVIS = "materials/tools/toolsinvisible.vmat"
 DOCKS = [("NW", -2400, 2700, 400), ("N", 0, 2700, 0), ("NE", 2400, 2700, -300), ("SW", -2400, -2700, -300), ("S", 0, -2700, 0), ("SE", 2400, -2700, 400)]
-ISLANDS = [("A", "train", "255 210 200"), ("B", "train", "255 235 190"), ("C", "move", "210 255 200"), ("D", "move", "200 255 245"), ("E", "teleport", "205 215 255"), ("F", "teleport", "240 205 255")]
+ISLANDS = [("A", "255 210 200"), ("B", "255 235 190"), ("C", "210 255 200"), ("D", "200 255 245"), ("E", "205 215 255"), ("F", "240 205 255")]       # all func_tracktrain: script-moved func_brush islands did not carry people (test of 2026-12-26)
 PIECE, WIDE, DEATH = 48, 96, -2100
 
 b = Builder(os.path.join(TEMPLATE, "maps", "xxx_mapname_xxx.vmap")); E = b.E
@@ -76,16 +76,15 @@ for i in range(6 * 5): x = CX[0] + 15 + 30 * i; b.link(cube((x - 3, -647, 24), (
 b.link(cube((920, 250, 0), (1080, 410, 600), WHITE)); b.link(cube((904, 234, 600), (1096, 426, 616), WALL))
 TABLE = (260, 0, 40); b.link(cube((TABLE[0] - 100, -56, 0), (TABLE[0] + 100, 56, 40), WALL)); PADS = {}
 def pad(name, x, y, label, color):
-    c = (TABLE[0] + x, y, 43); PADS[name] = c; brush("pad_" + name, [cube((c[0] - 9, c[1] - 9, 40), (c[0] + 9, c[1] + 9, 46), WHITE)], solid=False, color=color); text(label, (c[0], c[1] - 14, 40.3), (0, 0, 0), .11, "10 10 10 255", "padtext_" + name)
+    c = (TABLE[0] + x, y, 43); PADS[name] = c; brush("pad_" + name, [cube((c[0] - 9, c[1] - 9, 40), (c[0] + 9, c[1] + 9, 46), WHITE)], solid=False, color=color); text(label, (c[0], c[1], 46.4), (0, 0, 0), .06, "10 10 10 255", "padtext_" + name)
 for i, (n, x, y, z) in enumerate(DOCKS): pad(str(i), x * .011, y * .012, n, "120 120 120")
 pad("shuffle", 74, 32, "SHUFFLE", "255 90 60"); pad("weather", 74, 0, "WEATHER", "70 150 255"); pad("speed", 74, -32, "SPEED", "255 220 60")
 text("SKY TABLE   press E", (TABLE[0], 47, 40.3), (0, 0, 0), .11, "10 10 10 255")
 
 # ---------------------------------------------------------------- islands that move. Every position counts from the middle of the island
-for i, (n, how, color) in enumerate(ISLANDS):
+for i, (n, color) in enumerate(ISLANDS):
     o = DOCKS[i][1:]; name = "island_" + n; meshes = rock(o, 1600, 1600) + [landing(o, 1), landing(o, -1)] + hut(o) + [cube(shift((-60, -8, 0), o), shift((60, 8, 290), o), WALL), letter(n, o)]
-    if how == "train": k = b.link(b.brush_entity({**dict(classname="func_tracktrain", targetname=name, target=f"way_{i}_dock", spawnflags=531, startspeed=900, speed=0, velocitytype=0, orientationtype=0, wheels=50, height=0, bank=0, dmg=0), **LOOK, "rendercolor": color}, meshes)); set_origin(E[k], *o)
-    else: brush(name, meshes, at=o, color=color)
+    k = b.link(b.brush_entity({**dict(classname="func_tracktrain", targetname=name, target=f"way_{i}_dock", spawnflags=531, startspeed=900, speed=0, velocitytype=0, orientationtype=0, wheels=50, height=0, bank=0, dmg=0), **LOOK, "rendercolor": color}, meshes)); set_origin(E[k], *o)
     brush("panel_" + n, [cube(shift((-24, -14, 60), o), shift((24, -8, 100), o), YELLOW)], solid=True, parent=name)
 FAR = []
 for i, (n, x, y, z) in enumerate(DOCKS):
@@ -174,7 +173,7 @@ for i in list(b.kids):
         for a, v in dict(directlight="3", castshadows="1", color="255 244 220", clientSideEntity="0").items(): setp(E, e, a, v)      # 3 = baked for what stands still, live shadows for what moves
 SOUNDS = dict(wind="ambient/cbble/cbble_ext_wind_gusty", crack="ambient/cbble/tree_branch_01", thunder="ambient/common/thunder/thunder_01", horn="ambient/common/vehicles/train_horn_1", click="buttons/blip1", boing="sky_test/boing", **{f"note{i}": f"sky_test/note{i}" for i in range(8)})
 for s in SOUNDS: b.point(dict(classname="point_soundevent", targetname="snd_" + s, soundName="Sky." + s, startOnSpawn=0, toLocalPlayer=0, stopOnNew=1), (0, 0, 60))
-DATA = dict(docks=[[n, x, y, z] for n, x, y, z in DOCKS], far=FAR, islands=[[n, how] for n, how, _ in ISLANDS], roads=ROADS, pads=PADS, rides=RIDES, rocks=ROCKS, mushroom=[*MUSHROOM, 46], death=DEATH, leaves=LEAVES)
+DATA = dict(docks=[[n, x, y, z] for n, x, y, z in DOCKS], far=FAR, islands=[n for n, _ in ISLANDS], roads=ROADS, pads=PADS, rides=RIDES, rocks=ROCKS, mushroom=[*MUSHROOM, 46], death=DEATH, leaves=LEAVES)
 
 # ---------------------------------------------------------------- files
 def put(path, data):
