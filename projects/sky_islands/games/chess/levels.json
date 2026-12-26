@@ -1,0 +1,1 @@
+[{"name": "beginner", "nodes": 400, "depth": 1, "slip": 260}, {"name": "easy", "nodes": 2500, "depth": 2, "slip": 90}, {"name": "medium", "nodes": 14000, "depth": 4, "slip": 24}, {"name": "hard", "nodes": 90000, "depth": 30, "slip": 0}]
