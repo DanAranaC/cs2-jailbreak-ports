@@ -1,0 +1,72 @@
+"""Shared parts for the test map of ONE game (joao-victor or felipe). Each game is made around its own middle (0, 0, 0) and fits the island box of 1600 x 1600.
+    from common import *;  g = Game("colors"); g.block(lo, hi, MAT); g.brush(name, [mesh]); ... g.finish(DATA)"""
+import json, math, os, shutil, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..")); sys.path.insert(0, os.path.join(ROOT, "tools"))
+from meshgen import *
+CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; ADDON = "jail_sky_games"
+OUT = os.environ.get("GAMES_OUT") or os.path.join(CS2, "content", "csgo_addons", ADDON); GAME = os.path.join(CS2, "game", "csgo_addons", ADDON); TEMPLATE = os.path.join(CS2, "content", "csgo_addons", "addon_template")
+M = lambda n: f"materials/sky_games/{n}.vmat"
+OMNI = dict(classname="light_omni2", brightness_units=1, brightness_legacy=1, enabled=1, colormode=0, bouncelight=1, bouncescale="1.0", shape=0, size_params="8.0 24.0 0.15", outer_angle="180.0", inner_angle="180.0", rendertocubemaps=1, brightnessscale="1.0", showlight=0, fog=0, fogshadows=-1, fogstrength=-5)
+
+def put(path, data):
+    p = os.path.join(OUT, path); os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf8", newline="\n") as f: f.write(data)
+def lit(name, base, line=.75, every=256, surface="concrete"):
+    """plain wall with a line every 64 units"""
+    import numpy as np; from PIL import Image
+    d = os.path.join(OUT, "materials", "sky_games"); os.makedirs(d, exist_ok=True); y, x = np.mgrid[:512, :512]; k = np.where((x % every < 4) | (y % every < 4), line, 1.)
+    Image.fromarray(np.clip(k[..., None] * np.array(base), 0, 255).astype("u1")).save(os.path.join(d, name + "_color.png"))
+    put(M(name), f'"Layer0"\n{{\n\t"Shader"\t\t"csgo_lightmappedgeneric.vfx"\n\t"TextureLayer1Roughness"\t\t"[0.600000 0.600000 0.600000 0.000000]"\n\t"TextureLayer1AmbientOcclusion"\t\t"materials/default/default_ao.tga"\n\t"F_LAYERS"\t\t"0"\n\t"g_vLayer1Tint"\t\t"[1.000000 1.000000 1.000000]"\n\t"F_TEXTURETRANSFORMS"\t\t"0"\n\t"TextureLayer1Color"\t\t"materials/sky_games/{name}_color.png"\n\t"SystemAttributes"\n\t{{\n\t\t"PhysicsSurfaceProperties"\t\t"{surface}"\n\t}}\n}}\n')
+def glow(name, color=(1, 1, 1), alpha=None, picture=None):
+    """shines by itself, the script colors it with SetColor. picture = PIL image instead of one color"""
+    if picture is not None: d = os.path.join(OUT, "materials", "sky_games"); os.makedirs(d, exist_ok=True); picture.save(os.path.join(d, name + "_color.png")); c = f"materials/sky_games/{name}_color.png"
+    else: c = "[%.6f %.6f %.6f 1.000000]" % tuple(color)
+    a = f'\t"F_BLEND_MODE"\t\t"1"\n\t"F_RENDER_BACKFACES"\t\t"1"\n\t"TextureTranslucency"\t\t"[{alpha:.6f} {alpha:.6f} {alpha:.6f} 0.000000]"\n' if alpha else '\t"F_BLEND_MODE"\t\t"0"\n'
+    put(M(name), f'"Layer0"\n{{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n\t"TextureColor"\t\t"{c}"\n{a}}}\n')
+
+class Game:
+    def __init__(self, name, sky="materials/skybox/sky_rain_night_01.vmat"):
+        self.name = name; self.sky = sky; self.b = Builder(os.path.join(TEMPLATE, "maps", "xxx_mapname_xxx.vmap")); self.E = self.b.E; self.sounds = {}
+        self.b.keep({"info_map_parameters", "env_sky", "light_environment", "post_processing_volume", "info_player_start", "team_select", "end_of_match", "info_player_terrorist", "info_player_counterterrorist"})
+    def cube(self, lo, hi, mat): return self.b.mesh(box(lo, hi), [mat], "convex_single")
+    def cubes(self, many, mat): return self.b.mesh([f for lo, hi in many for f in box(lo, hi)], [mat], "none")        # only to look at
+    def block(self, lo, hi, mat): return self.b.link(self.cube(lo, hi, mat))
+    def brush(self, name, meshes, on=True, solid=True, color="255 255 255", at=None):
+        k = self.b.link(self.b.brush_entity(dict(classname="func_brush", targetname=name, Solidity=0 if solid else 1, spawnflags=2, StartDisabled=int(not on), rendercolor=color, renderamt=255, lightmapstatic=0, disableshadows=1), meshes))
+        if at: set_origin(self.E[k], *at)
+        return k
+    def text(self, message, pos, face, px=.4, color="255 255 255 255", name="", size=60):
+        """face = the direction the text looks to, in degrees"""
+        k = self.b.text(message, pos, (0, (face + 90) % 360, 90), px, color); e = self.E[k]; setp(self.E, e, "targetname", name); setp(self.E, e, "font_size", size); return k
+    def lamp(self, pos, lumens, reach=900, color="255 255 255", name="", live=False):
+        """live = the script can change color and brightness while playing. Otherwise baked"""
+        return self.b.point({**OMNI, "targetname": name, "directlight": 2 if live else 1, "bouncelight": 0 if live else 1, "castshadows": 0 if live else 2, "color": color, "brightness_lumens": lumens, "range": reach}, pos)
+    def fx(self, name, file, pos=(0, 0, 100)): return self.b.point(dict(classname="info_particle_system", targetname=name, effect_name=file, start_active=0), pos)
+    def sound(self, name, files, far=2600, volume=.7, pitch=1.0): self.sounds[name] = (files if isinstance(files, (list, tuple)) else [files], far, volume, pitch); self.b.point(dict(classname="point_soundevent", targetname="snd_" + name, soundName="Games." + name, startOnSpawn=0, toLocalPlayer=0, stopOnNew=1), (0, 0, 80))
+    def hud(self, name, xml, css):
+        put(f"panorama/layout/custom_game/{name}.xml", xml); put(f"panorama/styles/custom_game/{name}.css", css)
+        self.b.point(dict(classname="custom_hud_layout", targetname=name + "_hud", layout=f"panorama/layout/custom_game/{name}.vxml", observable=1), (0, 0, 300))
+    def finish(self, data, t, ct, moon=dict(brightness=".35", color="150 175 255", skyintensity=".35"), sun=(48, 215)):
+        """t, ct = lists of (x, y, z, yaw)"""
+        js = open(os.path.join(HERE, self.name, self.name + ".js"), encoding="utf8").read(); assert js.count("/*MAPDATA*/{}") == 1; put(f"maps/scripts/{self.name}.js", js.replace("/*MAPDATA*/{}", json.dumps(data, separators=(",", ":"))))
+        if "--script" in sys.argv: print("only the script written, no build needed"); return
+        E, b = self.E, self.b; n = dict(info_player_terrorist=list(t), info_player_counterterrorist=list(ct))
+        b.point(dict(classname="point_script", targetname="game_script", cs_script=f"maps/scripts/{self.name}.vjs"), (0, 0, 200)); drop = set()
+        for i in list(b.kids):
+            e = E[i]; c = cls(E, e) if e["t"] == "CMapEntity" else ""
+            if c in n:
+                if n[c]: x, y, z, yaw = n[c].pop(0); set_origin(e, x, y, z); set_angles(e, 0, yaw, 0)
+                else: drop.add(i)
+            elif c in ("info_player_start", "team_select", "end_of_match"): set_origin(e, *(t[0][:3] if c == "info_player_start" else (-700, -700, 320))); set_angles(e, 0 if c == "info_player_start" else 15, 45, 0)
+            elif c == "env_sky": setp(E, e, "skyname", self.sky); setp(E, e, "brightnessscale", ".6")
+            elif c == "light_environment":
+                set_angles(e, sun[0], sun[1], 0)
+                for a, v in {**dict(directlight="3", castshadows="1", clientSideEntity="0"), **moon}.items(): setp(E, e, a, v)
+        if drop: b.kids[:] = [i for i in b.kids if i not in drop]
+        curve = lambda far: f"\t\tdistance_volume_mapping_curve = \n\t\t[\n\t\t\t[0.0, 1.0, 0.0, 0.0, 2.0, 3.0],\n\t\t\t[{far}.0, 0.0, 0.0, 0.0, 2.0, 3.0],\n\t\t]\n"
+        put(f"soundevents/soundevents_addon.vsndevts", "<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->\n{\n" + "".join(f'\t"Games.{s}" = \n\t{{\n\t\ttype = "csgo_mega"\n\t\tvolume = {v}\n\t\tpitch = {p}\n{curve(far)}\t\tvsnd_files_track_01 = \n\t\t[\n' + "".join(f'\t\t\t"sounds/{f}.vsnd",\n' for f in files) + "\t\t]\n\t}\n" for s, (files, far, v, p) in self.sounds.items()) + "}\n")
+        shutil.copytree(os.path.join(TEMPLATE, "postprocess"), os.path.join(OUT, "postprocess"), dirs_exist_ok=True)
+        if not os.environ.get("GAMES_OUT"):
+            os.makedirs(GAME, exist_ok=True); info = os.path.join(GAME, "addoninfo.txt")
+            if not os.path.exists(info): open(info, "w", newline="\r\n").write('"AddonInfo"\n{\n}')
+        print("entities", sum(E[i]["t"] == "CMapEntity" for i in b.kids)); print("bytes", b.finish(os.path.join(OUT, "maps", self.name + ".vmap")))
