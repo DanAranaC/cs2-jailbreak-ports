@@ -1,7 +1,7 @@
-// Are the signs of extras/*.signs.json flat on a wall, free in front, and not over a button?   node extras/signs.sim.mjs [NAME]
+// Are the signs of base.signs.json and extras/*.signs.json flat on a wall, free in front, and not over a button?   node extras/signs.sim.mjs [NAME]
 import fs from "node:fs"; import { world, ok, E } from "../sim_world.mjs";
 const w = world([3]), here = new URL(".", import.meta.url), WAY = { 0: [1, 0], 90: [0, 1], 180: [-1, 0], 270: [0, -1] }, V = (x, y, z) => ({ x, y, z }), seen = new Set(); w.tick(3.2); let n = 0;
-for (const f of fs.readdirSync(here).filter(f => f.endsWith(".signs.json") && (!process.argv[2] || f === process.argv[2] + ".signs.json"))) for (const s of JSON.parse(fs.readFileSync(new URL(f, here), "utf8"))) {
+for (const f of ["../base.signs.json", ...fs.readdirSync(here)].filter(f => f.endsWith(".signs.json") && (!process.argv[2] || f.endsWith(process.argv[2] + ".signs.json")))) for (const s of JSON.parse(fs.readFileSync(new URL(f, here), "utf8"))) {
     n++; const say = [], u = WAY[s.face], px = s.px ?? .1, W = Math.max(...s.lines.map(l => l.length)) * 38 * px + 90 * px + 4, H = (s.lines.length * 72 + 60) * px + 4; if (!u) { ok(`${s.id}: face must be 0, 90, 180 or 270`, false); continue; } if (seen.has(s.id)) say.push("id used twice"); seen.add(s.id); if (s.lines.some(l => l.length > 44)) say.push("line too long");
     const at = (d, side, up) => V(s.at[0] + u[0] * d - u[1] * side, s.at[1] + u[1] * d + u[0] * side, s.at[2] + up);
     for (const [name, a, b] of [["middle", 0, 0], ["left top", -.5, .5], ["right top", .5, .5], ["left bottom", -.5, -.5], ["right bottom", .5, -.5]]) {

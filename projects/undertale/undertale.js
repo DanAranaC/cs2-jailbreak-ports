@@ -452,14 +452,32 @@ function penTo(c, at) {
 function release(c) { const p = c.artist; c.artist = c.pen = undefined; if (p?.menu === "menu") openMenu(p); }
 function claim(c, p) {
     if (!p || quiz.on && c === canvas[0]) return; if (c.artist && c.artist !== p && people.has(c.artist.slot)) return pop(p, `${playerName(c.artist)} is painting here`);
-    for (const o of canvas) if (o !== c && o.artist === p && !quiz.on) release(o); c.artist = p; paper(c);
+    for (const o of canvas) if (o !== c && o.artist === p && !quiz.on) release(o); if (c.artist !== p) p.claimedAt = now; c.artist = p; paper(c);
+}
+// A short click on E: the camera stands still in the middle in front of the paper, the player aims with the mouse as always. Another short click ends it.
+const CAMERA = 190, TAP = .25;
+function cameraOn(p, c) {
+    const mid = (c.x[0] + c.x[1]) / 2, at = [mid, PAPER + CAMERA, (SHEET[0] + SHEET[1]) / 2], others = [...people.values()].filter(q => q !== p && q.alive);
+    // the player stands behind the camera, or the own body would hide the picture
+    const spot = [0, 40, -40, 80, -80, 120, -120].flatMap(x => [255, 300].map(y => [mid + x, PAPER + y, p.at[2]])).find(([x, y, z]) => !others.some(q => meets(q.box, [x - 17, y - 17, z, x + 17, y + 17, z + 72]))); if (!spot) return pop(p, "No room behind the camera");
+    p.cam = { c, at }; c.pen = undefined; movePlayer(p, spot, [0, 270]); const cam = p.pawn.GetCustomCamera(); cam.Teleport({ position: xyz(at), angles: { pitch: 0, yaw: 270, roll: 0 } }); cam.SetMode(CustomCameraMode.CONTROLLED_POSITION); p.pawn.SetMoveType(CSMoveType.NONE);
+}
+function cameraOff(p) { if (!p.cam) return; p.cam = undefined; if (!p.pawn?.IsValid()) return; safely("camera off", () => p.pawn.GetCustomCamera().SetMode(CustomCameraMode.DISABLED)); if (p.pawn.IsAlive()) p.pawn.SetMoveType(CSMoveType.WALK); }
+function shortClick(c, p) {      // true: this click on E was for the camera
+    if (p.pawn.WasInputJustPressed(CSInputs.USE)) c.tap = now > (p.claimedAt ?? -1) + .1 ? { at: now, strokes: c.strokes.length } : undefined;
+    const t = c.tap; if (!t || p.pawn.IsInputPressed(CSInputs.USE)) return; c.tap = undefined; if (now - t.at > TAP || (p.pressedAt ?? -1) >= t.at) return;     // held: a line. Or it was a button on the wall
+    const s = c.strokes.length === t.strokes + 1 ? c.strokes.at(-1) : undefined; if (s) { if (s.length > 1 || Math.hypot(s[0].b[0] - s[0].a[0], s[0].b[1] - s[0].a[1]) > 5) return; undo(c); }     // a quick line stays, the dot of the click goes away
+    if (p.cam) cameraOff(p); else cameraOn(p, c); return true;
 }
 function paint() {
+    for (const p of people.values()) if (p.cam && (!p.alive || p.cam.c.artist !== p)) cameraOff(p);
     if (now >= (quiz.look ?? 0)) { quiz.look = now + .1; safely("quiz", runQuiz); safely("screens", screens); }
     for (const c of canvas) {
         const p = c.artist; if (!p) continue; const game = quiz.on && c === canvas[0], mid = (c.x[0] + c.x[1]) / 2;
         if (!people.has(p.slot) || !p.alive || !game && (Math.abs(p.at[0] - mid) > 330 || p.at[1] > PAPER + 330 || p.at[1] < PAPER - 5)) { release(c); continue; }
-        if (p.pawn.WasInputJustPressed(CSInputs.RELOAD) && !p.menu) openMenu(p, "menu");
+        if (p.pawn.WasInputJustPressed(CSInputs.RELOAD)) { if (!p.menu) openMenu(p, "menu"); else if (p.menu === "menu") openMenu(p); }
+        if (p.pawn.WasInputJustPressed(CSInputs.LOOK_AT_WEAPON) && !p.menu) { c.rubber = !c.rubber; c.pen = undefined; onWall(c); pop(p, c.rubber ? "Eraser" : "Brush"); }
+        if (p.menu) c.tap = undefined; else if (shortClick(c, p)) continue;
         if (p.menu || game && quiz.state !== "draw" || !p.pawn.IsInputPressed(CSInputs.USE) && !p.pawn.IsInputPressed(CSInputs.ATTACK)) { c.pen = undefined; continue; }
         const { e, d } = look(p); if (d[1] > -.02) { c.pen = undefined; continue; } const k = (4090 - e[1]) / d[1], x = e[0] + d[0] * k, z = e[2] + d[2] * k, r = BRUSH[c.size] * (c.rubber ? 2 : 1);
         if (k < 0 || x < c.x[0] || x > c.x[1] || z < SHEET[0] || z > SHEET[1]) { c.pen = undefined; continue; }
@@ -479,7 +497,7 @@ function screens() {
     for (const p of people.values()) {
         const c = canvas.find(q => q.artist === p), inside = quiz.on && p.alive && within(p, PAINT_ROOM); if (p.menu && (!p.alive || !c)) openMenu(p);
         panel(p, "bar", inside); panel(p, "scores", inside); panel(p, "help", !!c && !p.menu); panel(p, "pop", now < (p.popEnd ?? 0)); if (now < (p.popEnd ?? 0)) write(p, "poptext", "pop", p.pop);
-        if (c) { DATA.paint.forEach((_, j) => panel(p, "now", j === (c.rubber ? c.paper : c.color), "c" + j)); write(p, "helptext", "help", `Hold E: ${c.rubber ? "erase" : "draw"}     R: colors, brush${quiz.on ? "" : " and game"}`); }
+        if (c) { DATA.paint.forEach((_, j) => panel(p, "now", j === (c.rubber ? c.paper : c.color), "c" + j)); write(p, "helptext", "help", `Hold E: ${c.rubber ? "erase" : "draw"}     Click E: ${p.cam ? "leave the camera" : "camera"}     Inspect: ${c.rubber ? "brush" : "eraser"}     R: menu`); }
         if (c && p.menu === "menu") { DATA.paint.forEach((_, j) => panel(p, "col" + j, !c.rubber && j === c.color, "Chosen")); for (let j = 0; j < 4; j++) panel(p, "size" + j, j === c.size, "Chosen"); panel(p, "eraser", c.rubber, "Chosen"); }
         if (!inside) continue; const mine = quiz.artist === p;
         write(p, "time", "time", quiz.state === "show" ? " " : String(Math.max(0, Math.ceil(quiz.end - now)))); write(p, "clue", "clue", quiz.state === "choose" ? "..." : mine || quiz.state === "show" ? answers().join(" / ") : clue());
@@ -538,7 +556,7 @@ function guess(p, line) {
 }
 function resetPaint() {
     if (quiz.on) stopQuiz(); quiz.used.clear(); shownBefore = new Map(); for (const c of canvas) { fresh(c); c.artist = undefined; }
-    for (const p of people.values()) { p.menu = undefined; p.popEnd = 0; safely("cursor", () => hud()?.SetInputCaptureEnabled(p.slot, false)); } safely("screens", () => hud()?.Reset());
+    for (const p of people.values()) { cameraOff(p); p.menu = undefined; p.popEnd = 0; safely("cursor", () => hud()?.SetInputCaptureEnabled(p.slot, false)); } safely("screens", () => hud()?.Reset());
 }
 
 // ---------------------------------------------------------------- where moving pieces are: parents, spinning things, weapons with a model on top
@@ -664,10 +682,9 @@ function crosses(s, t, b, grow = 0) {        // part of the line at which it ent
 }
 
 // ---------------------------------------------------------------- E, shots, knives and grenades
-function look(p) { const e = arr(p.pawn.GetEyePosition()), a = p.pawn.GetEyeAngles(), m = matrix([a.pitch, a.yaw, 0]); return { e, d: [m[0], m[3], m[6]] }; }
-const REACH = 100;
+function look(p) { const e = p.cam ? [...p.cam.at] : arr(p.pawn.GetEyePosition()), a = p.pawn.GetEyeAngles(), m = matrix([a.pitch, a.yaw, 0]); return { e, d: [m[0], m[3], m[6]] }; }
 function use(p) {
-    const { e, d } = look(p), to = add(e, d.map(v => v * REACH)); let best, first = 2;
+    const REACH = p.cam ? 330 : 100, { e, d } = look(p), to = add(e, d.map(v => v * REACH)); let best, first = 2;
     for (const room of [0, 1.5]) if (!best) for (const b of [...BUTTONS, ...VENT_DOORS]) {   // exactly on it first, so that neighbours of small buttons do not win
         if (!b.exists || b.c === "func_button" && !(b.flags & 1024) || b.open) continue; const box = boxOf(b); if (Math.abs(box[0] - e[0]) > 260 || Math.abs(box[1] - e[1]) > 260) continue;
         const f = crosses(e, to, box, room); if (f !== undefined && f < first) { first = f; best = b; }
@@ -677,7 +694,7 @@ function use(p) {
     }
     if (!best) return; const wall = Instance.TraceLine({ start: xyz(e), end: xyz(add(e, d.map(v => v * REACH * first))), ignorePlayers: true }); if (wall.didHit && len(sub(arr(wall.end), e)) < first * REACH - 6) return;
     if (/^draw_start/.test(best.name) && canvas[best.name === "draw_start_left" ? 0 : 1].artist === p) return;     // holding E draws, no click for every line
-    if (best.c !== "func_button") return ventDoor(best, "open"); if (press(best, p)) noise("click", middle(best));
+    p.pressedAt = now; if (best.c !== "func_button") return ventDoor(best, "open"); if (press(best, p)) noise("click", middle(best));
 }
 const numberOf = entity => { const m = entity?.IsValid?.() && entity.GetEntityName().match(/^e(\d+)(?:_f\d+|_b1)?$/); return m ? ENTS[Number(m[1])] : undefined; };
 function near(point, list, room = 3) { const box = [...point.map(v => v - room), ...point.map(v => v + room)]; return list.filter(e => e.exists && e.on && meets(box, boxOf(e))); }

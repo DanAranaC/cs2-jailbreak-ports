@@ -14,7 +14,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | How each minigame was made | `docs/8-minigames.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
 | Working on Arcade (port in progress) | `projects/arcade/NOTES.md` |
-| Working on Undertale (all games built, waiting for a play test, PC felipe) | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |
+| Working on Undertale (all games built, play test going on, PC felipe). New minigame modes for a future map: `projects/undertale/extras/README.md` | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |
 
 ## Two PCs: check which one this is first
 Run `hostname`, or look for `CS2\content\csgo_addons\jail_electric_revamp`.
@@ -87,7 +87,7 @@ templates\BUILD_MAP.bat ADDON MAP [good|nolight]        build a small test map w
 node projects/undertale/tests/surf_course/surf_course.sim.mjs   Undertale surf (felipe only: reads the test addon)
 node projects/undertale/tests/three_games/three_games.sim.mjs   Undertale Simon, 9 Colors, Dodge course (felipe only)
 bash projects/undertale/build_all.sh N fine              Undertale: generate, compile and check the whole map (felipe only, CS2 closed)
-bash projects/undertale/all_sims.sh                      Undertale, all games of the whole map (felipe only)
+bash projects/undertale/all_sims.sh [extras]             Undertale, all games of the whole map (felipe only). extras: the new modes that are kept for a future map
 node sim/run.mjs [SCRIPT.js]                            simulated match for jail_electric.js
 node sim/arcade.test.mjs                                simulated match for jail_arcade.js
 node sim/arcade2.test.mjs                               second match: panels, dodge course, Tapper, disco

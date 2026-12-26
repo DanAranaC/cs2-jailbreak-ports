@@ -1,0 +1,33 @@
+[
+ {
+  "id": "paint_guards",
+  "at": [
+   884,
+   4089,
+   562
+  ],
+  "face": 90,
+  "px": 0.13,
+  "lines": [
+   "GUARDS: DRAW AND GUESS",
+   "Start: E on a canvas, R, Draw and guess",
+   "Stop: E on the right canvas, R, Stop game",
+   "All in this room play. Guess in the chat"
+  ]
+ },
+ {
+  "id": "paint_help",
+  "at": [
+   1136,
+   4088,
+   556
+  ],
+  "face": 90,
+  "px": 0.13,
+  "lines": [
+   "PAINT",
+   "Hold E: draw      Click E: camera",
+   "Inspect: brush or eraser      R: menu"
+  ]
+ }
+]

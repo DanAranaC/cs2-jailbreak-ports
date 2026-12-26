@@ -79,7 +79,8 @@ def sound_event(i):
 FXS = dict(click=("buttons/blip1", 600, .5), breaks=("physics/wood/wood_plank_break1", 1500, .8), glass=("physics/glass/glass_sheet_break1", 1500, .8), door=("doors/door_wood_full_open_01", 900, .7), gate=("doors/metal_door_move_01", 1500, .7), smash=("doors/metal_door_full_close_01", 2000, 1.0), zap=("ambient/common/energy/spark5", 1200, .7), rock=("doors/door_metal_gate_move1", 2000, .8),
     win=("ui/armsrace_level_up_e", 1200, .8), record=("ui/xp_levelup", 1500, .8), lose=("ui/armsrace_level_down", 900, .8), wrong=("ui/weapon_cant_buy", 900, .8), beep=("ui/counter_beep", 1200, .9), go=("ui/counter_beep_done", 1500, 1.0), tick=("ui/beep07", 900, .6), coin=("ui/item_store_add_to_cart", 900, .7), power=("ui/xp_star_spend", 1200, .7),
     boing=("player/footsteps/jump_launch_01", 1200, 1.0), party=("ui/chickens/photobooth_fx_confetti_01", 1500, .7), whoosh=("ui/armsrace_knife_reached_swish", 1200, .7), heal=("items/healthshot_success_01", 900, .7))
-SIGNS = [s for f in sorted(glob.glob(os.path.join(HERE, "extras", "*.signs.json"))) for s in json.load(open(f, encoding="utf8"))]     # dict(id, at: middle on the wall, face: 0 90 180 270, lines, px, name)
+EXTRAS = os.environ.get("EXTRAS") == "1"      # the map of João is the base map. EXTRAS=1 adds the new modes of extras/, kept for a future map
+SIGNS = [s for f in [os.path.join(HERE, "base.signs.json")] + (sorted(glob.glob(os.path.join(HERE, "extras", "*.signs.json"))) if EXTRAS else []) for s in json.load(open(f, encoding="utf8"))]     # dict(id, at: middle on the wall, face: 0 90 180 270, lines, px, name)
 def write_sounds():
     ev = lambda n, f, far, vol: f'\t"{n}" = \n\t{{\n\t\ttype = "csgo_mega"\n\t\tvolume = {vol}\n\t\tpitch = 1.0\n\t\tdistance_volume_mapping_curve = \n\t\t[\n\t\t\t[0.0, 1.0, 0.0, 0.0, 2.0, 3.0],\n\t\t\t[{far}.0, 0.0, 0.0, 0.0, 2.0, 3.0],\n\t\t]\n\t\tvsnd_files_track_01 = "sounds/{f}.vsnd"\n\t}}\n'
     t = "".join(ev(n, os.path.splitext(f)[0], max(300, far), round(.08 * max(4, vol), 2)) for (f, far, vol), n in EVENTS.items()) + "".join(ev("UTfx." + n, *v) for n, v in FXS.items())
@@ -273,6 +274,7 @@ def display(i):
 def with_extras(t):
     """puts extras/*.js into the script: kit.js first, every other file in a block of its own. sim_world.mjs does the same"""
     d = os.path.join(HERE, "extras"); fs = sorted(f for f in os.listdir(d) if f.endswith(".js") and f != "kit.js"); read = lambda f: open(os.path.join(d, f), encoding="utf8").read(); assert t.count("/*EXTRAS*/") == 1
+    if not EXTRAS: return t.replace("/*EXTRAS*/", "const K = { games: [] }, kitClick = () => { };")
     return t.replace("/*EXTRAS*/", "\n".join([read("kit.js")] + [f"{{ // ---- extras/{f}\n{read(f)}\n}}" for f in fs]))
 
 # ---------------------------------------------------------------- light

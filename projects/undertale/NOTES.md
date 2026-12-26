@@ -64,7 +64,11 @@ Look of textures and light, balls of volleyball (hitting them), Roulette sparks,
 3. Draw and guess (alone, the painter may guess) and the revolver at spleef.
 4. With more players: volleyball, roulette, shootout, jumprope, winner places.
 
-## Extras (finished 2026-12-25, build 15 still to do, never seen in the game)
+## Extras: NOT in the map, kept for a future one (decision of João, 2026-12-25)
+João keeps Undertale as it was. The new modes below are finished in the simulator but were never seen in the game. He may use them in a map of his own.
+- `build_full.py` and `build_all.sh` leave `extras/` out. With `EXTRAS=1` before the command they go in (also the signs and screens).
+- Signs of the base map: `base.signs.json`.
+
 Tutorial, modes, options and records for every minigame. Guide for the code: `extras/README.md`. The first mode of a game is always the original.
 | File in `extras/` | Games | New modes |
 |---|---|---|
@@ -77,9 +81,14 @@ Tutorial, modes, options and records for every minigame. Guide for the code: `ex
 | `art.js` | paint, piano | teams, one line, vanishing ink, copy, contest, falling notes, learn, repeat, duel |
 | `party.js` | disco, armory, shop, marathon, guard tools | freeze dance, dance orders, musical chairs, pistol day |
 - Players: hold F in a game, `!help`, `!games`, `!shop`, `!gold`, `!marathon`. Guards: `!tools`. Alone: `!mode GAME MODE`.
-- Signs need a map build, everything else only the script. Tests: `bash all_sims.sh` (all, about 2 minutes) or `bash all_sims.sh old`.
+- Signs need a map build, everything else only the script. Tests: `bash all_sims.sh extras` (about 2 minutes). Without the word it tests the base map (10 seconds).
 - Check first in the game: the volleyball ball in the new modes (the script steers a `func_physbox`), blue and orange walls on the moving platform, falling notes on the piano, checkpoints of hard surf.
 - Known and left: Simon stopped at the exact end of a row plays one more row of lights, then ends by itself.
+
+## Paint controls (2026-12-25)
+- Hold E or left click: draw. **Short click on E** (under 0.25 s, pen not moved): camera on or off. It stands still in front of the middle of the paper, `CustomCameraMode.CONTROLLED_POSITION` leaves the aim to the mouse. The player is moved behind it, or the own body would be in the picture. The dot of the click is taken away again, dots are made with left click.
+- Inspect: brush or eraser. R opens and closes the menu. **To check in the game:** does R reach the script while the menu shows the cursor?
+- Two signs over the wall: how guards start and stop Draw and guess, and the painting keys. They need a map build.
 
 ## Play test of the secrets (2026-12-25)
 - **Cheese could not be taken:** the grenade is inside the solid `cheese_brush`. In CS2 a solid brush hides an item. Now that brush is not solid, and touching the table brings the grenade to the player.
