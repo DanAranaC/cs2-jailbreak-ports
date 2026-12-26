@@ -2,7 +2,7 @@
 
 Only plain debug blocks: João wants no modelling yet (2026-12-26). It only answers the questions T1 to T8 of `../../PLAN.md`. Real distances of the plan.
 
-**State 2026-12-26:** João played the first block version (results below). The fixes are written and pass the simulator, **the build with them is still to do** (his Hammer was open).
+**State 2026-12-26:** second version is built with light: simulator 37 ok, no collision warnings, nothing missing. João tests it now. Results of the first round are below.
 
 | Do | Command |
 |---|---|
