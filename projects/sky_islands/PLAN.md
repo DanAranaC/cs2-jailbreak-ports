@@ -1,7 +1,7 @@
 # Sky islands: THE PLAN
 
 Our first own map. Started 2026-12-26. Working name `jail_sky_islands`, the real name comes later.
-Test map 1 is played, the base works (`tests/sky_test1/NOTES.md`). The top view still shows the old names (surf, mystery). Numbers here are starting values, the gray map decides.
+Test map 1 is played, the base works (`tests/sky_test1/NOTES.md`). **Now: the full block map, `map/NOTES.md` and `map/map.png`.** The top view still shows the old names (surf, mystery). Numbers here are starting values, the gray map decides.
 
 Marks: **[tested]** worked in our maps | **[files]** it is in the files of CS2, we never used it | **[open]** must be tested first (part 9).
 
@@ -77,7 +77,7 @@ Moving islands is only decoration when all places are the same. So the places ha
 - Islands **slide, they never turn**. That keeps shadows, buttons and games simple.
 
 ## 5. The games
-**The list is from João (2026-12-26, "for now just these").** Places, sizes and the way to build them are my suggestion, he has not said yes to them yet.
+**The list is from João (2026-12-26, "for now just these").** Places, sizes and the way to build them are my suggestion, the full block map (`map/`) uses them, his play test decides.
 
 | # | Game | Where | How | What we have |
 |---|---|---|---|---|
