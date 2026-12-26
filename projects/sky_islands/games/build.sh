@@ -4,6 +4,7 @@
 set -o pipefail; cd "$(dirname "$0")/../../.."; G=$1; [ -f "projects/sky_islands/games/$G/build_$G.py" ] || { echo "which game?"; exit 1; }
 U="C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive"; A=jail_sky_games; L=$(mktemp -d); C="$U/content/csgo_addons/$A"
 tasklist | grep -qi "^cs2.exe" && { echo "CS2 IS OPEN, not built"; exit 1; }
+if grep -q "import.* art\b" projects/sky_islands/games/$G/build_$G.py; then python projects/sky_islands/games/art.py borrow || { echo "borrowed models missing: subscribe to jb_san_palmora (Workshop 3411227703)"; exit 1; }; fi       # not in git
 python projects/sky_islands/games/$G/build_$G.py || exit 1
 node projects/sky_islands/games/$G/$G.sim.mjs > $L/sim 2>&1 & SIM=$!
 n=0; P=(); for f in "materials/sky_games/*.vmat" "panorama/styles/custom_game/$G.css" "panorama/layout/custom_game/$G.xml" "soundevents/*.vsndevts" "postprocess/*.vpost" "sounds/$G/*.wav"; do ls "$C/"${f%/*}/*.${f##*.} > /dev/null 2>&1 || continue; "$U/game/bin/win64/resourcecompiler.exe" -nop4 -i "$C/$f" > $L/a$n 2>&1 < /dev/null & P+=($!); n=$((n+1)); done

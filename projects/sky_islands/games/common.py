@@ -11,22 +11,26 @@ OMNI = dict(classname="light_omni2", brightness_units=1, brightness_legacy=1, en
 def put(path, data):
     p = os.path.join(OUT, path); os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, "w", encoding="utf8", newline="\n") as f: f.write(data)
-def lit(name, base, line=.75, every=256, surface="concrete"):
+def lit(name, base, line=.75, every=256, surface="concrete", picture=None, normal=None, rough=.6):
     """plain wall with a line every 64 units"""
     import numpy as np; from PIL import Image
     d = os.path.join(OUT, "materials", "sky_games"); os.makedirs(d, exist_ok=True); y, x = np.mgrid[:512, :512]; k = np.where((x % every < 4) | (y % every < 4), line, 1.)
-    Image.fromarray(np.clip(k[..., None] * np.array(base), 0, 255).astype("u1")).save(os.path.join(d, name + "_color.png"))
-    put(M(name), f'"Layer0"\n{{\n\t"Shader"\t\t"csgo_lightmappedgeneric.vfx"\n\t"TextureLayer1Roughness"\t\t"[0.600000 0.600000 0.600000 0.000000]"\n\t"TextureLayer1AmbientOcclusion"\t\t"materials/default/default_ao.tga"\n\t"F_LAYERS"\t\t"0"\n\t"g_vLayer1Tint"\t\t"[1.000000 1.000000 1.000000]"\n\t"F_TEXTURETRANSFORMS"\t\t"0"\n\t"TextureLayer1Color"\t\t"materials/sky_games/{name}_color.png"\n\t"SystemAttributes"\n\t{{\n\t\t"PhysicsSurfaceProperties"\t\t"{surface}"\n\t}}\n}}\n')
-def glow(name, color=(1, 1, 1), alpha=None, picture=None):
+    (picture or Image.fromarray(np.clip(k[..., None] * np.array(base), 0, 255).astype("u1"))).save(os.path.join(d, name + "_color.png"))
+    if normal: normal.save(os.path.join(d, name + "_normal.png"))
+    nm = f'\t"TextureLayer1Normal"\t\t"materials/sky_games/{name}_normal.png"\n' if normal else ""
+    put(M(name), f'"Layer0"\n{{\n\t"Shader"\t\t"csgo_lightmappedgeneric.vfx"\n\t"TextureLayer1Roughness"\t\t"[{rough:.6f} {rough:.6f} {rough:.6f} 0.000000]"\n{nm}\t"TextureLayer1AmbientOcclusion"\t\t"materials/default/default_ao.tga"\n\t"F_LAYERS"\t\t"0"\n\t"g_vLayer1Tint"\t\t"[1.000000 1.000000 1.000000]"\n\t"F_TEXTURETRANSFORMS"\t\t"0"\n\t"TextureLayer1Color"\t\t"materials/sky_games/{name}_color.png"\n\t"SystemAttributes"\n\t{{\n\t\t"PhysicsSurfaceProperties"\t\t"{surface}"\n\t}}\n}}\n')
+def glow(name, color=(1, 1, 1), alpha=None, picture=None, mask=None):
     """shines by itself, the script colors it with SetColor. picture = PIL image instead of one color"""
     if picture is not None: d = os.path.join(OUT, "materials", "sky_games"); os.makedirs(d, exist_ok=True); picture.save(os.path.join(d, name + "_color.png")); c = f"materials/sky_games/{name}_color.png"
     else: c = "[%.6f %.6f %.6f 1.000000]" % tuple(color)
-    a = f'\t"F_BLEND_MODE"\t\t"1"\n\t"F_RENDER_BACKFACES"\t\t"1"\n\t"TextureTranslucency"\t\t"[{alpha:.6f} {alpha:.6f} {alpha:.6f} 0.000000]"\n' if alpha else '\t"F_BLEND_MODE"\t\t"0"\n'
+    if mask is not None: d = os.path.join(OUT, "materials", "sky_games"); os.makedirs(d, exist_ok=True); mask.save(os.path.join(d, name + "_trans.png"))        # mask = where it can be seen (white) and where not (black)
+    see = f"materials/sky_games/{name}_trans.png" if mask is not None else "[%.6f %.6f %.6f 0.000000]" % ((alpha or 1,) * 3)
+    a = f'\t"F_BLEND_MODE"\t\t"1"\n\t"F_RENDER_BACKFACES"\t\t"1"\n\t"TextureTranslucency"\t\t"{see}"\n' if alpha or mask else '\t"F_BLEND_MODE"\t\t"0"\n'
     put(M(name), f'"Layer0"\n{{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n\t"TextureColor"\t\t"{c}"\n{a}}}\n')
 
 class Game:
     def __init__(self, name, sky="materials/skybox/sky_rain_night_01.vmat"):
-        self.name = name; self.sky = sky; self.b = Builder(os.path.join(TEMPLATE, "maps", "xxx_mapname_xxx.vmap")); self.E = self.b.E; self.sounds = {}; self.say = "Games" if name == "colors" else name.capitalize()       # first part of the sound names: all games share one sound file
+        self.name = name; self.sky = sky; self.skylight = ".6"; self.b = Builder(os.path.join(TEMPLATE, "maps", "xxx_mapname_xxx.vmap")); self.E = self.b.E; self.sounds = {}; self.say = "Games" if name == "colors" else name.capitalize()       # first part of the sound names: all games share one sound file
         self.b.keep({"info_map_parameters", "env_sky", "light_environment", "post_processing_volume", "info_player_start", "team_select", "end_of_match", "info_player_terrorist", "info_player_counterterrorist"})
     def cube(self, lo, hi, mat): return self.b.mesh(box(lo, hi), [mat], "convex_single")
     def cubes(self, many, mat): return self.b.mesh([f for lo, hi in many for f in box(lo, hi)], [mat], "none")        # only to look at
@@ -43,6 +47,9 @@ class Game:
     def text(self, message, pos, face, px=.4, color="255 255 255 255", name="", size=60):
         """face = the direction the text looks to, in degrees"""
         k = self.b.text(message, pos, (0, (face + 90) % 360, 90), px, color); e = self.E[k]; setp(self.E, e, "targetname", name); setp(self.E, e, "font_size", size); return k
+    def prop(self, model, pos, yaw=0, size=1.0, tilt=(0, 0), color="255 255 255"):
+        """a model only to look at, baked light"""
+        import struct; k = self.b.point(dict(classname="prop_static", model=model, solid=0, rendercolor=color), pos, (tilt[0], yaw, tilt[1])); self.E[k]["a"]["scales"][1] = struct.pack("<3f", size, size, size); return k
     def lamp(self, pos, lumens, reach=900, color="255 255 255", name="", live=False):
         """live = the script can change color and brightness while playing. Otherwise baked"""
         return self.b.point({**OMNI, "targetname": name, "directlight": 2 if live else 1, "bouncelight": 0 if live else 1, "castshadows": 0 if live else 2, "color": color, "brightness_lumens": lumens, "range": reach}, pos)
@@ -63,7 +70,7 @@ class Game:
                 if n[c]: x, y, z, yaw = n[c].pop(0); set_origin(e, x, y, z); set_angles(e, 0, yaw, 0)
                 else: drop.add(i)
             elif c in ("info_player_start", "team_select", "end_of_match"): set_origin(e, *(t[0][:3] if c == "info_player_start" else (-700, -700, 320))); set_angles(e, 0 if c == "info_player_start" else 15, 45, 0)
-            elif c == "env_sky": setp(E, e, "skyname", self.sky); setp(E, e, "brightnessscale", ".6")
+            elif c == "env_sky": setp(E, e, "skyname", self.sky); setp(E, e, "brightnessscale", self.skylight)
             elif c == "light_environment":
                 set_angles(e, sun[0], sun[1], 0)
                 for a, v in {**dict(directlight="3", castshadows="1", clientSideEntity="0"), **moon}.items(): setp(E, e, a, v)
