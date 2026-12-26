@@ -47,3 +47,23 @@ T("cage", () => {
     w.press(t, "disco_button4"); w.put(t, 0, 0, 3000); w.tick(3); ok(`after button 4 it lies on the floor (z ${e.at3[2].toFixed(1)})`, e.at3[2] < 8); go(w, t, "mettaton"); move(w, t, [-2066, -1568, 2]); w.tick(.5); ok("and a prisoner wears it", e.owner?.slot === 0);
     w.round(); w.tick(3); ok("next round: back in the cage", w.ent("mettaton_weapon").at3[2] > 500 && !w.ent("mettaton_weapon").owner);
 });
+
+// ---- play test of 2026-12-25: these three did not work in the game
+T("cheese on the table can be taken", () => {
+    const [w, t] = start(); go(w, t, "cheese"); inspect(w, t); go(w, t, "mouse"); aim(w, t, "mousehole_button"); w.tick(1); const e = w.ent("cheese_weapon"), gap = () => { const g = e.weapon.GetAbsOrigin(); return Math.hypot(g.x - t.p.x, g.y - t.p.y, g.z - t.p.z); };
+    ok("the cheese waits on the table", gap() > 30); w.put(t, -544, 1440, 1); w.tick(.3); ok(`touching the table brings it to the player (${gap().toFixed(0)} away)`, gap() < 12);
+});
+T("route items can be swapped", () => {
+    const [w, t] = start(), me = () => w.script.people.get(t.ctl.GetPlayerSlot()), spawn = n => { w.script.tell(w.ent(n + "_template"), "forcespawn", "", me()); w.tick(.5); }, P = w.ent("pacifist_c4"), G = w.ent("genocide_c4");
+    spawn("pacifist_c4"); w.put(t, ...P.at3); w.tick(.3); ok("pacifist worn", P.owner === me()); const heart = w.ent("pacifist_c4_hearts3"); w.put(t, -1500, 1040, 3); w.tick(.3); const m = mid(w.script.boxOf(heart)); ok(`the hearts go with the player (${m.map(Math.round)})`, Math.hypot(m[0] + 1500, m[1] - 1040) < 200);
+    spawn("genocide_c4"); w.put(t, ...G.at3); w.tick(.3); ok("genocide replaces pacifist", G.owner === me() && !P.owner && !!P.at3); w.tick(4); ok("no swapping back and forth while standing there", G.owner === me());
+    const k = w.ent("knife_model"); ok("the knives are visible and turn around the player", k.alpha === 255 && k.on && k.exists && w.inputs.some(i => i[1] === "e" + k.id && i[2] === "Enable") && Math.hypot(w.script.place(k).p[0] - t.p.x, w.script.place(k).p[1] - t.p.y) < 80);
+    const a = w.script.place(k).p; w.tick(.3); const b = w.script.place(k).p; ok("they really move", Math.hypot(a[0] - b[0], a[1] - b[1]) > 10); w.put(t, -1500, 1040, 3); w.tick(.5); w.put(t, ...P.at3); w.tick(.3); ok("walking back takes pacifist again", P.owner === me());
+});
+T("vent panels break through the closed door", () => {
+    for (const [n, door, panel, stand] of [["disco", 1639, 1638, [-3035, -1088, 177]], ["strafe", 1644, 1637, [-3744, 2372, 236]]]) {
+        const [w, t] = start(), d = w.script.ENTS[door], p = w.script.ENTS[panel], [x, y, z] = mid(w.script.boxOf(d)); w.put(t, ...stand); t.pawn.GiveNamedItem("weapon_cz75a"); let shots = 0; while (p.exists && p.hp > 0 && shots < 20) { w.shoot(t, x, y, z, t.last); w.tick(.2); shots++; } ok(`${n}: CZ75 breaks the panel after ${shots} shots`, shots > 1 && shots < 20); w.tick(.3); ok(`${n}: the door is unlocked`, !d.locked);
+        const [v, s] = start(), q = v.script.ENTS[panel], o = v.script.ENTS[door]; v.put(s, ...stand); v.look(s, x, y, z); s.pawn.GiveNamedItem("weapon_knife"); let cuts = 0; while (q.exists && q.hp > 0 && cuts < 20) { v.cb.OnKnifeAttack({ weapon: s.last }); v.tick(.5); cuts++; } ok(`${n}: the knife too, after ${cuts} cuts`, cuts > 1 && cuts < 20);
+        const [u, r] = start(), wall = u.script.ENTS[panel]; u.put(r, ...stand); r.pawn.GiveNamedItem("weapon_cz75a"); u.shoot(r, x, y, z + 45, r.last); u.tick(.2); ok(`${n}: shots beside the panel do nothing`, wall.hp === 100);
+    }
+});

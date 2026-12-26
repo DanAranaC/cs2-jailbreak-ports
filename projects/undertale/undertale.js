@@ -114,7 +114,7 @@ function show(e) {
     else { visible(`e${e.id}`, on && !e.body); if (e.k.model !== undefined || e.name === "model_flowey") visible(`e${e.id}_b1`, on && !!e.body); }
 }
 const SPARE = {}; // small sounds of the script: three speakers of each kind take turns
-function noise(kind, at) { const n = SPARE[kind] = ((SPARE[kind] ?? -1) + 1) % 3, name = `fx_${kind}${n}`; engine(name)?.Teleport({ position: xyz(at) }); send(name, "StartSound"); }
+function noise(kind, at) { const n = SPARE[kind] = ((SPARE[kind] ?? -1) + 1) % 3, name = engine(`fx_${kind}${n}`) ? `fx_${kind}${n}` : `fx_click${n}`; engine(name)?.Teleport({ position: xyz(at) }); send(name, "StartSound"); }
 const middle = e => { const b = boxOf(e); return [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2]; };
 
 // ---------------------------------------------------------------- events: what the outputs of the map ask for, in order of time
@@ -171,13 +171,15 @@ function hurt(p, damage) {
     if (damage < 0) { const hp = p.pawn.GetHealth(); if (hp < 100) p.pawn.SetHealth(Math.min(100, hp - damage)); return; }
     if (damage > 0) p.pawn.TakeDamage({ damage, damageTypes: CSDamageTypes.GENERIC, damageFlags: CSDamageFlags.IGNORE_ARMOR });
 }
+// 254 instead of 255: the player does not see the own legs, everybody else sees the player as always
+function tintPlayer(p) { const [r, g, b, a] = p.tint ?? [255, 255, 255, 255]; if (p.pawn?.IsValid()) p.pawn.SetColor({ r, g, b, a: a === 255 && p.noLegs ? 254 : a }); }
 function tellPlayer(p, input, param) {
     const value = text(param);
     if (input === "addoutput") { const [key, ...rest] = value.split(" "); if (key === "targetname") p.name = rest.join(" ").toLowerCase(); return; } // gravity and rendermode: done where they are used
     if (input === "setdamagefilter") { p.noFall = value !== ""; return; }
     if (!p.pawn?.IsValid()) return;
-    if (input === "alpha") { p.pawn.SetColor({ r: 255, g: 255, b: 255, a: num(value, 255) }); return; }
-    if (input === "color") { const [r, g, b] = value.split(" ").map(Number); p.pawn.SetColor({ r, g, b, a: 255 }); return; }
+    if (input === "alpha") { p.tint = [255, 255, 255, num(value, 255)]; return tintPlayer(p); }
+    if (input === "color") { const [r, g, b] = value.split(" ").map(Number); p.tint = [r, g, b, 255]; return tintPlayer(p); }
     if (input === "sethealth") { if (num(value) <= 0) hurt(p, 9999); else p.pawn.SetHealth(num(value)); return; }
     if (input === "kill") return;
     unknown("player", input);
@@ -313,12 +315,26 @@ function prop(e, input, param) {
 function button(e, input, param, activator) {
     if (input === "lock") e.locked = true; else if (input === "unlock") e.locked = false; else if (input === "press") press(e, activator); else if (input === "pressout" || input === "pressin") { if (input === "pressout") e.ready = Math.min(e.ready, now); else press(e, activator); } else return false;
 }
+const CELL_DOORS = named("celldoor"), sliding = new Set();       // buttons that move when somebody presses them, like the cord of the lamps in the armory: up, wait, down again
+function runButtons() { for (const e of sliding) { const s = e.slide, t = now - s.from, k = t < s.travel ? t / s.travel : s.rest < 0 || t < s.travel + s.rest ? 1 : Math.max(0, 1 - (t - s.travel - s.rest) / s.travel); slideTo(e, k); if (!k && t > s.travel) sliding.delete(e); } }
+function slideTo(e, k) { if (e.slid === k) return; e.slid = k; engine("e" + e.id)?.Teleport({ position: xyz(add(e.o, e.slide.way.map(v => v * e.slide.far * k))) }); }
+// Which sound does a button make? Buttons with a sound of their own in the original (piano, Simon, mouse hole) and the canvases get none.
+function soundOf(e) {
+    if (e.click !== undefined) return e.click; const n = e.name, own = ["onin", "onpressed"].some(w => (e.outs.get(w) ?? []).some(o => o.input === "playsound" && o.delay < .3));
+    return e.click = own || /^(piano_button|simon_(red|green|blue|yellow)|mousehole|draw_start)/.test(n) ? "" : /^(gun_button|armor_button)/.test(n) ? "gun" : /^(bhop_button|armory_vent_climb|drawer)$/.test(n) ? "cord" : /stop|reset|recall|off$/.test(n) ? "off" : /start|celldoors|armorydoor|gate|ninecolorson|_course\d_button/.test(n) ? "start"
+        : /^draw_|damage|difficulty|weapon|color|supereasy|easy$|medium|hard$|heal|disco_button|music/.test(n) ? "pick" : "click";
+}
+function pressBy(p, e) {         // a player uses or hits a button
+    const done = press(e, p), b = middle(e), eye = arr(p.pawn.GetEyePosition()), v = sub(eye, b), far = len(v) || 1, at = add(b, v.map(q => q * Math.min(8, far) / far)), kind = soundOf(e); if (!kind) return done;     // a bit in front of the wall, not inside it
+    if (done) { p.heard = now; noise(kind, at); } else if (e.exists && now > (p.heard ?? -1) + .5) { p.heard = now; noise("refuse", at); } return done;
+}
 function press(e, activator) {
     if (!e.exists || e.locked || now < e.ready) return false;
     if (e.pressHooks && asked(e.pressHooks, "*", e, activator)) { e.ready = now + .3; return true; }
     const b = e.d.b[0], d = (e.k.movedir ?? "0 0 0").split(" ").map(Number), v = matrix([d[0], d[1], 0]), size = Math.abs(v[0]) * (b[3] - b[0]) + Math.abs(v[3]) * (b[4] - b[1]) + Math.abs(v[6]) * (b[5] - b[2]);
     const travel = e.flags & 1 ? 0 : Math.max(0, (size - num(e.k.lip)) / Math.max(1, num(e.k.speed, 5))), rest = num(e.k.wait);
     fire(e, "onpressed", activator); e.ready = rest < 0 ? Infinity : now + travel * 2 + rest;
+    if (travel) { e.slide = { from: now, travel, rest, way: [v[0], v[3], v[6]], far: size - num(e.k.lip) }; sliding.add(e); }
     if (travel) later(travel, () => fire(e, "onin", activator), "button"); else fire(e, "onin", activator);
     return true;
 }
@@ -452,14 +468,32 @@ function penTo(c, at) {
 function release(c) { const p = c.artist; c.artist = c.pen = undefined; if (p?.menu === "menu") openMenu(p); }
 function claim(c, p) {
     if (!p || quiz.on && c === canvas[0]) return; if (c.artist && c.artist !== p && people.has(c.artist.slot)) return pop(p, `${playerName(c.artist)} is painting here`);
-    for (const o of canvas) if (o !== c && o.artist === p && !quiz.on) release(o); c.artist = p; paper(c);
+    for (const o of canvas) if (o !== c && o.artist === p && !quiz.on) release(o); if (c.artist !== p) p.claimedAt = now; c.artist = p; paper(c);
+}
+// A short click on E: the camera stands still in the middle in front of the paper, the player aims with the mouse as always. Another short click ends it.
+const CAMERA = 190, TAP = .25;
+function cameraOn(p, c) {
+    const mid = (c.x[0] + c.x[1]) / 2, at = [mid, PAPER + CAMERA, (SHEET[0] + SHEET[1]) / 2], others = [...people.values()].filter(q => q !== p && q.alive);
+    // the player stands behind the camera, or the own body would hide the picture
+    const spot = [0, 40, -40, 80, -80, 120, -120].flatMap(x => [255, 300].map(y => [mid + x, PAPER + y, p.at[2]])).find(([x, y, z]) => !others.some(q => meets(q.box, [x - 17, y - 17, z, x + 17, y + 17, z + 72]))); if (!spot) return pop(p, "No room behind the camera");
+    p.cam = { c, at }; c.pen = undefined; movePlayer(p, spot, [0, 270]); const cam = p.pawn.GetCustomCamera(); cam.Teleport({ position: xyz(at), angles: { pitch: 0, yaw: 270, roll: 0 } }); cam.SetMode(CustomCameraMode.CONTROLLED_POSITION); p.pawn.SetMoveType(CSMoveType.NONE);
+}
+function cameraOff(p) { if (!p.cam) return; p.cam = undefined; if (!p.pawn?.IsValid()) return; safely("camera off", () => p.pawn.GetCustomCamera().SetMode(CustomCameraMode.DISABLED)); if (p.pawn.IsAlive()) p.pawn.SetMoveType(CSMoveType.WALK); }
+function shortClick(c, p) {      // true: this click on E was for the camera
+    if (p.pawn.WasInputJustPressed(CSInputs.USE)) c.tap = now > (p.claimedAt ?? -1) + .1 ? { at: now, strokes: c.strokes.length } : undefined;
+    const t = c.tap; if (!t || p.pawn.IsInputPressed(CSInputs.USE)) return; c.tap = undefined; if (now - t.at > TAP || (p.pressedAt ?? -1) >= t.at) return;     // held: a line. Or it was a button on the wall
+    const s = c.strokes.length === t.strokes + 1 ? c.strokes.at(-1) : undefined; if (s) { if (s.length > 1 || Math.hypot(s[0].b[0] - s[0].a[0], s[0].b[1] - s[0].a[1]) > 5) return; undo(c); }     // a quick line stays, the dot of the click goes away
+    if (p.cam) cameraOff(p); else cameraOn(p, c); return true;
 }
 function paint() {
+    for (const p of people.values()) if (p.cam && (!p.alive || p.cam.c.artist !== p)) cameraOff(p);
     if (now >= (quiz.look ?? 0)) { quiz.look = now + .1; safely("quiz", runQuiz); safely("screens", screens); }
     for (const c of canvas) {
         const p = c.artist; if (!p) continue; const game = quiz.on && c === canvas[0], mid = (c.x[0] + c.x[1]) / 2;
         if (!people.has(p.slot) || !p.alive || !game && (Math.abs(p.at[0] - mid) > 330 || p.at[1] > PAPER + 330 || p.at[1] < PAPER - 5)) { release(c); continue; }
-        if (p.pawn.WasInputJustPressed(CSInputs.RELOAD) && !p.menu) openMenu(p, "menu");
+        if (p.pawn.WasInputJustPressed(CSInputs.RELOAD)) { if (!p.menu) openMenu(p, "menu"); else if (p.menu === "menu") openMenu(p); }
+        if (p.pawn.WasInputJustPressed(CSInputs.LOOK_AT_WEAPON) && !p.menu) { c.rubber = !c.rubber; c.pen = undefined; onWall(c); pop(p, c.rubber ? "Eraser" : "Brush"); }
+        if (p.menu) c.tap = undefined; else if (shortClick(c, p)) continue;
         if (p.menu || game && quiz.state !== "draw" || !p.pawn.IsInputPressed(CSInputs.USE) && !p.pawn.IsInputPressed(CSInputs.ATTACK)) { c.pen = undefined; continue; }
         const { e, d } = look(p); if (d[1] > -.02) { c.pen = undefined; continue; } const k = (4090 - e[1]) / d[1], x = e[0] + d[0] * k, z = e[2] + d[2] * k, r = BRUSH[c.size] * (c.rubber ? 2 : 1);
         if (k < 0 || x < c.x[0] || x > c.x[1] || z < SHEET[0] || z > SHEET[1]) { c.pen = undefined; continue; }
@@ -479,7 +513,7 @@ function screens() {
     for (const p of people.values()) {
         const c = canvas.find(q => q.artist === p), inside = quiz.on && p.alive && within(p, PAINT_ROOM); if (p.menu && (!p.alive || !c)) openMenu(p);
         panel(p, "bar", inside); panel(p, "scores", inside); panel(p, "help", !!c && !p.menu); panel(p, "pop", now < (p.popEnd ?? 0)); if (now < (p.popEnd ?? 0)) write(p, "poptext", "pop", p.pop);
-        if (c) { DATA.paint.forEach((_, j) => panel(p, "now", j === (c.rubber ? c.paper : c.color), "c" + j)); write(p, "helptext", "help", `Hold E: ${c.rubber ? "erase" : "draw"}     R: colors, brush${quiz.on ? "" : " and game"}`); }
+        if (c) { DATA.paint.forEach((_, j) => panel(p, "now", j === (c.rubber ? c.paper : c.color), "c" + j)); write(p, "helptext", "help", `Hold E: ${c.rubber ? "erase" : "draw"}     Click E: ${p.cam ? "leave the camera" : "camera"}     Inspect: ${c.rubber ? "brush" : "eraser"}     R: menu`); }
         if (c && p.menu === "menu") { DATA.paint.forEach((_, j) => panel(p, "col" + j, !c.rubber && j === c.color, "Chosen")); for (let j = 0; j < 4; j++) panel(p, "size" + j, j === c.size, "Chosen"); panel(p, "eraser", c.rubber, "Chosen"); }
         if (!inside) continue; const mine = quiz.artist === p;
         write(p, "time", "time", quiz.state === "show" ? " " : String(Math.max(0, Math.ceil(quiz.end - now)))); write(p, "clue", "clue", quiz.state === "choose" ? "..." : mine || quiz.state === "show" ? answers().join(" / ") : clue());
@@ -538,7 +572,7 @@ function guess(p, line) {
 }
 function resetPaint() {
     if (quiz.on) stopQuiz(); quiz.used.clear(); shownBefore = new Map(); for (const c of canvas) { fresh(c); c.artist = undefined; }
-    for (const p of people.values()) { p.menu = undefined; p.popEnd = 0; safely("cursor", () => hud()?.SetInputCaptureEnabled(p.slot, false)); } safely("screens", () => hud()?.Reset());
+    for (const p of people.values()) { cameraOff(p); p.menu = undefined; p.popEnd = 0; safely("cursor", () => hud()?.SetInputCaptureEnabled(p.slot, false)); } safely("screens", () => hud()?.Reset());
 }
 
 // ---------------------------------------------------------------- where moving pieces are: parents, spinning things, weapons with a model on top
@@ -627,7 +661,7 @@ function push(e, a, d, speed) {
     if (more) a.pawn.Teleport({ velocity: xyz(add(v, d.map(q => q * more))) });
 }
 function touch(e, a) {
-    if (e.c === "trigger_hurt") { if (!a.person || !passes(e.k.filtername, a)) return; const next = e.hits.get(a) ?? 0; if (now < next) return; e.hits.set(a, now + .5); hurt(a, e.damage / 2 > 5000 ? 5000 : e.damage / 2); return; }
+    if (e.c === "trigger_hurt") { if (!a.person || !passes(e.k.filtername, a)) return; const next = e.hits.get(a) ?? 0; if (now < next) return; if (e.damage && COLORS.damage !== 999 && COLOR_HURTS.has(e)) return colorHurt(a); e.hits.set(a, now + .5); hurt(a, e.damage / 2 > 5000 ? 5000 : e.damage / 2); return; }
     if (e.c === "trigger_teleport") {
         if (!passes(e.k.filtername, a)) return; const to = named(e.target)[0]; if (!to) return;
         if (a.person) { if (a.pawn.IsAlive()) movePlayer(a, to.o, to.a); } else if (a.move) a.move(to.o); return;
@@ -651,10 +685,16 @@ function ropeHurt(e) {           // checks the whole way since the last tick: a 
         if (hit && !rope.touching.has(p.slot)) hurt(p, e.damage / 2); if (hit) rope.touching.add(p.slot); else rope.touching.delete(p.slot);
     }
 }
+// A round body for the lasers. The box of a player has corners 22 units away, that felt unfair. 14: the gaps of 24 and 27 units between the lines stay closed
+const BODY = { r: 14, low: 4, high: 4 };
+function inBody(s, t, p) {
+    let a = 0, b = 1; const dz = t[2] - s[2], lo = p.box[2] + BODY.low, hi = p.box[5] - BODY.high; if (Math.abs(dz) < 1e-6) { if (s[2] < lo || s[2] > hi) return false; } else { const q = [(lo - s[2]) / dz, (hi - s[2]) / dz].sort((x, y) => x - y); a = Math.max(a, q[0]); b = Math.min(b, q[1]); if (a > b) return false; }
+    const at = k => [s[0] + (t[0] - s[0]) * k, s[1] + (t[1] - s[1]) * k]; return offLine(p.at, at(a), at(b)) <= BODY.r;
+}
 function runBeams() {            // the red lasers of the cells: touching one brings the player back
     for (const p of people.values()) if (p.alive) for (const e of BEAMS) {
         if (!e.on || !e.exists || !e.d.s) continue; const s = e.d.s, t = e.d.e; if (Math.min(s[0], t[0]) > p.box[3] || Math.max(s[0], t[0]) < p.box[0] || Math.min(s[1], t[1]) > p.box[4] || Math.max(s[1], t[1]) < p.box[1]) continue;
-        if (crosses(s, t, p.box)) { fire(e, "ontouchedbyentity", p); break; }
+        if (inBody(s, t, p)) { fire(e, "ontouchedbyentity", p); break; }
     }
 }
 function crosses(s, t, b, grow = 0) {        // part of the line at which it enters the box, or undefined
@@ -664,10 +704,9 @@ function crosses(s, t, b, grow = 0) {        // part of the line at which it ent
 }
 
 // ---------------------------------------------------------------- E, shots, knives and grenades
-function look(p) { const e = arr(p.pawn.GetEyePosition()), a = p.pawn.GetEyeAngles(), m = matrix([a.pitch, a.yaw, 0]); return { e, d: [m[0], m[3], m[6]] }; }
-const REACH = 100;
+function look(p) { const e = p.cam ? [...p.cam.at] : arr(p.pawn.GetEyePosition()), a = p.pawn.GetEyeAngles(), m = matrix([a.pitch, a.yaw, 0]); return { e, d: [m[0], m[3], m[6]] }; }
 function use(p) {
-    const { e, d } = look(p), to = add(e, d.map(v => v * REACH)); let best, first = 2;
+    const REACH = p.cam ? 330 : 100, { e, d } = look(p), to = add(e, d.map(v => v * REACH)); let best, first = 2;
     for (const room of [0, 1.5]) if (!best) for (const b of [...BUTTONS, ...VENT_DOORS]) {   // exactly on it first, so that neighbours of small buttons do not win
         if (!b.exists || b.c === "func_button" && !(b.flags & 1024) || b.open) continue; const box = boxOf(b); if (Math.abs(box[0] - e[0]) > 260 || Math.abs(box[1] - e[1]) > 260) continue;
         const f = crosses(e, to, box, room); if (f !== undefined && f < first) { first = f; best = b; }
@@ -677,18 +716,19 @@ function use(p) {
     }
     if (!best) return; const wall = Instance.TraceLine({ start: xyz(e), end: xyz(add(e, d.map(v => v * REACH * first))), ignorePlayers: true }); if (wall.didHit && len(sub(arr(wall.end), e)) < first * REACH - 6) return;
     if (/^draw_start/.test(best.name) && canvas[best.name === "draw_start_left" ? 0 : 1].artist === p) return;     // holding E draws, no click for every line
-    if (best.c !== "func_button") return ventDoor(best, "open"); if (press(best, p)) noise("click", middle(best));
+    p.pressedAt = now; if (best.c !== "func_button") { if (best.locked && now > (p.heard ?? -1) + .5) { p.heard = now; noise("refuse", middle(best)); } return ventDoor(best, "open"); } pressBy(p, best);
 }
 const numberOf = entity => { const m = entity?.IsValid?.() && entity.GetEntityName().match(/^e(\d+)(?:_f\d+|_b1)?$/); return m ? ENTS[Number(m[1])] : undefined; };
 function near(point, list, room = 3) { const box = [...point.map(v => v - room), ...point.map(v => v + room)]; return list.filter(e => e.exists && e.on && meets(box, boxOf(e))); }
 function strike(entity, point, damage, p) {              // a bullet or a knife hits something of the map
     const hit = new Set(near(point, BREAKABLE)); const direct = numberOf(entity); if (direct) hit.add(direct);
+    if (near(point, VENT_DOORS, 5).some(d => !d.open)) { const end = add(point, look(p).d.map(v => v * 16)); for (const b of BREAKABLE) if (b.exists && b.on && b.hp > 0 && crosses(point, end, boxOf(b), 1) !== undefined) hit.add(b); }     // the panel is right behind the thin vent door: the old game shot through it
     for (const b of near(point, BUTTONS)) hit.add(b);
     for (const e of hit) damageThing(e, damage, p);
 }
 function damageThing(e, damage, p) {
     if (e.c === "func_breakable") { if (e.flags & 1 || e.hp <= 0) return; e.hp -= damage; if (e.hp <= 0) smash(e, p); }
-    else if (e.c === "func_button") { if (e.flags & 512) press(e, p); }
+    else if (e.c === "func_button") { if (e.flags & 512) { if (p) pressBy(p, e); else press(e, p); } }
     else if (e.c.startsWith("prop_dynamic") && e.outs.has("ontakedamage") && e.on) { if (e.hurtAt === now) return; e.hurtAt = now; fire(e, "ontakedamage", p); }
     else if (e.c === "func_physbox") { if (e.hurtAt === now) return; e.hurtAt = now; fire(e, "ondamaged", p); }
 }
@@ -718,17 +758,51 @@ function weaponPlace(e) {
     const a = gun.GetAbsAngles(); return { p: arr(gun.GetAbsOrigin()), m: matrix([e.taken ? 0 : a.pitch, a.yaw, e.taken ? 0 : a.roll]) };
 }
 const holder = name => { const gun = named(name)[0]?.weapon; return gun?.IsValid() ? personOf(gun.GetOwner?.()) : undefined; };
-function takeItem(p, e) { e.owner = p; p.item = e; const first = !e.taken; e.taken = true; fire(e, "onplayerpickup", p); if (first && e.name !== "") say(`${playerName(p)} found something`); }
-function dropItem(p) { const e = p?.item; if (!e) return; p.item = undefined; e.owner = undefined; e.at3 = add(p.at, [0, 0, 2]); e.fall = 0; e.free = now + 2; if (p.pawn?.IsValid()) { p.pawn.SetColor({ r: 255, g: 255, b: 255, a: 255 }); } p.speed = 1; }
+const HINTS = { pacifist_c4: "PACIFIST: low gravity, and you heal friends who stand a few steps away from you", genocide_c4: "GENOCIDE: you run faster, the knives around you hurt guards" };
+function takeItem(p, e) { if (p.item) dropItem(p); e.owner = p; e.leftBy = undefined; p.item = e; const first = !e.taken; e.taken = true; fire(e, "onplayerpickup", p); if (first && e.name !== "") say(`${playerName(p)} found something`); if (HINTS[e.name]) say(HINTS[e.name]); }
+function dropItem(p) { const e = p?.item; if (!e) return; p.item = undefined; e.owner = undefined; e.at3 = add(p.at, [0, 0, 2]); e.fall = 0; e.free = now + 2; e.leftBy = p; p.tint = undefined; tintPlayer(p); p.speed = 1; }
 const playerName = p => p.pawn?.GetPlayerController?.()?.GetPlayerName?.() ?? "Somebody";
+const CHEESE = named("cheese_brush")[0];      // the solid cheese on the table hides the grenade: it comes to the player who touches the cheese
 function runItems() {
     for (const e of WEAPONS) {
-        if (!e.exists) continue; if (!isItem(e)) { if (e.weapon && !e.weapon.IsValid()) { e.exists = false; for (const c of ENTS) if (c?.parent === e || c?.parent?.parent === e) { c.exists = false; show(c); } } continue; }
+        if (!e.exists) continue; if (!isItem(e)) { if (e.name === "cheese_weapon" && !e.taken && e.weapon?.IsValid() && now >= (e.free ?? 0)) { const b = boxOf(CHEESE), room = [b[0] - 26, b[1] - 26, b[2] - 40, b[3] + 26, b[4] + 26, b[5] + 40]; for (const p of people.values()) if (p.alive && meets(p.box, room)) { e.free = now + 1; e.weapon.Teleport({ position: xyz(add(p.at, [0, 0, 8])) }); break; } } if (e.weapon && !e.weapon.IsValid()) { e.exists = false; for (const c of ENTS) if (c?.parent === e || c?.parent?.parent === e) { c.exists = false; show(c); } } continue; }
         if (e.owner) continue; if (!e.at3) continue;
         if (CAGES.some(c => c.exists && meets(boxOf(c), [...e.at3.map((v, i) => v - (i === 2 ? 16 : 0)), ...e.at3]))) { e.fall = 0; continue; }     // an invisible cage under it: nobody can have it yet
         if (e.fall >= 0) { e.fall = Math.min(1000, e.fall + 800 * tickTime); const end = add(e.at3, [0, 0, -e.fall * tickTime - 1]), hit = Instance.TraceLine({ start: xyz(add(e.at3, [0, 0, 1])), end: xyz(end), ignorePlayers: true }); if (hit.didHit) { e.at3 = add(arr(hit.end), [0, 0, 1]); e.fall = 0; } else e.at3 = add(end, [0, 0, 1]); }
-        const box = [...e.at3.map(v => v - 6), ...e.at3.map(v => v + 6)]; if (now >= (e.free ?? 0)) for (const p of people.values()) if (p.alive && p.team === 2 && !p.item && meets(p.box, box)) { takeItem(p, e); break; }
+        const box = [...e.at3.map(v => v - 6), ...e.at3.map(v => v + 6)]; if (e.leftBy && !(e.leftBy.alive && meets(e.leftBy.box, box))) e.leftBy = undefined;      // one item at a time: a new one is swapped with the old one, which comes back only after a step away
+        if (now >= (e.free ?? 0)) for (const p of people.values()) if (p.alive && p.team === 2 && p !== e.leftBy && meets(p.box, box)) { takeItem(p, e); break; }
     }
+}
+
+// Spleef: who plays sees no legs and holds no knife, so the floor is easy to see. Both come back on the way out.
+// The dropper (strafe jump): the same during the fall, the knife goes without a gun too.
+const DROPPER = [-3776, 2336, -12300, -3264, 2848, 230];      // below the platform at 240
+const SPLEEF = { game: named("spleef_weapon_trigger")[0], room: named("spleef_strip_trigger")[0].d.b[0], out: named("spleef_stop_tp")[0].d.b[0] };
+function runSpleef() {
+    for (const p of people.values()) {
+        const drop = p.alive && meets(p.box, DROPPER), inside = drop || p.alive && SPLEEF.game.on && (meets(p.box, SPLEEF.room) || meets(p.box, SPLEEF.out)); if (inside !== !!p.noLegs) { p.noLegs = inside; tintPlayer(p); }
+        const pawn = p.pawn; if (!p.alive || !pawn?.IsValid()) { p.knifeGone = false; continue; } const knife = pawn.FindWeaponBySlot(CSGearSlot.KNIFE);
+        if (inside && knife && (drop || !K.games.some(g => g.id === "spleef" && g.mode !== g.modes[0].id) && (pawn.FindWeaponBySlot(CSGearSlot.RIFLE) || pawn.FindWeaponBySlot(CSGearSlot.PISTOL)))) { pawn.DestroyWeapon(knife); p.knifeGone = true; }
+        else if (!inside && p.knifeGone) { p.knifeGone = false; if (!knife) pawn.GiveNamedItem("weapon_knife"); }
+    }
+}
+
+// 9 Colors, two settings on the wall that the original did not have: damage of a wrong tile, and with how many living prisoners the game stops by itself. A new round sets both back to the original.
+const COLORS = { on: false, damage: 999, stop: 0, start: 0, in: new Set(), out: new Set(), room: [-960, 1568, -200, -192, 3040, 236] };
+const COLOR_HURTS = new Set(classes("trigger_hurt").filter(e => /^(hurt_|simonsays_laser_hurt)/.test(e.name) && meets(boxOf(e), COLORS.room)));
+function colorText() {           // the choice of now is yellow
+    for (const n of ["0", "25", "50", "ik"]) send("colors_on_dmg_" + n, n === (COLORS.damage === 999 ? "ik" : String(COLORS.damage)) ? "Enable" : "Disable");
+    for (let n = 0; n <= 10; n++) send("colors_on_stop_" + n, n === COLORS.stop ? "Enable" : "Disable");
+}
+for (const [name, damage] of [["0", 0], ["25", 25], ["50", 50], ["ik", 999]]) output("colors_damage_" + name, "onin", () => { COLORS.damage = damage; colorText(); });
+for (const [name, step] of [["less", -1], ["more", 1]]) output("colors_stop_" + name, "onin", () => { COLORS.stop = Math.min(10, Math.max(0, COLORS.stop + step)); colorText(); });
+output("ninecolorson", "onin", () => { COLORS.on = true; COLORS.start = 0; COLORS.in.clear(); COLORS.out.clear(); }); output("ninecolorsoff", "onin", () => { COLORS.on = false; });
+function colorHurt(p) { if (!COLORS.damage || now < (p.colorHurt ?? -9) + 1) return; p.colorHurt = now; hurt(p, COLORS.damage); }      // one order hurts once
+function runColors() {           // who was in the room during the game plays until death: leaving the room does not end the game for the others
+    if (!COLORS.on) return; for (const p of COLORS.in) if (!p.alive || people.get(p.slot) !== p) { COLORS.in.delete(p); COLORS.out.add(p); }
+    for (const p of people.values()) if (p.alive && p.team === 2 && !COLORS.out.has(p) && meets(p.box, COLORS.room)) COLORS.in.add(p);
+    COLORS.start = Math.max(COLORS.start, COLORS.in.size); if (!COLORS.stop || COLORS.start <= COLORS.stop || COLORS.in.size > COLORS.stop) return;
+    say(`9 Colors: ${COLORS.in.size ? `only ${COLORS.in.size} left` : "nobody is left"}, the game stops`); fire(named("ninecolorsoff")[0], "onin");
 }
 
 // ---------------------------------------------------------------- the balls of volleyball
@@ -762,19 +836,23 @@ function resetEntity(e, made = false) {
     if (e.c === "logic_timer") { e.every = num(k.refiretime, 1); e.next = now + wait(e); } if (e.c === "logic_branch") e.value = num(k.initialvalue) !== 0; if (e.c === "logic_compare") { e.value = num(k.initialvalue); e.against = num(k.comparevalue); }
     if (e.c === "logic_case") { e.bag = []; } if (e.c === "func_breakable") e.hp = num(k.health, 1) || Infinity; if (e.c === "func_rotating") e.spin = e.flags & 1 ? num(k.maxspeed, 100) : 0; if (e.c === "func_door") e.open = num(k.spawnpos) === 1; else e.open = false;
     if (TRAINS.includes(e)) { e.node = named(e.target)[0]; e.at = e.node ? [...e.node.o] : [...e.o]; e.speed = num(k.speed); e.dir = 1; e.fresh = true; e.face = undefined; }
-    if (e.c.startsWith("weapon_")) { e.weapon = undefined; e.owner = undefined; e.taken = false; e.at3 = undefined; e.free = 0; } if (e.c === "point_spotlight") e.on = !!(e.flags & 1); if (e.c === "env_beam") e.on = !!(e.flags & 1);
+    if (e.c.startsWith("weapon_")) { e.weapon = undefined; e.owner = undefined; e.leftBy = undefined; e.taken = false; e.at3 = undefined; e.free = 0; } if (e.c === "point_spotlight") e.on = !!(e.flags & 1); if (e.c === "env_beam") e.on = !!(e.flags & 1);
 }
 function refresh() { sent.clear(); for (const e of ENTS) if (e) show(e); }
 function reset() {
     now = Instance.GetGameTime(); wake(); events = []; handles = new Map(); sent = new Map(); nades = []; rope.last = undefined; rope.touching.clear(); platform.passed = false; digits.value = 0;
     for (const [name, value] of Object.entries(SETTINGS)) safely(name, () => Console.SetConvar(name, value));
     safely("paint reset", resetPaint);
+    for (const e of sliding) slideTo(e, 0); sliding.clear();
     for (const e of ENTS) if (e) resetEntity(e);
     for (const p of people.values()) { p.item = undefined; p.speed = 1; p.meter = 50; p.charge = 0; p.noFall = false; }
     safely("first look", refresh); for (const b of BALLS) safely("ball", () => parkBall(b));
     later(.2, () => { for (const e of WEAPONS) if (e.exists) safely("weapons of the map", () => makeWeapon(e)); }, "weapons");
     later(1, refresh, "pictures"); later(3, refresh, "pictures"); // the engine draws some changes of the first moment not at all
-    later(.5, rules, "rules");
+    COLORS.on = false; COLORS.damage = 999; COLORS.stop = 0; later(.5, colorText, "9 Colors"); later(.5, rules, "rules");
+    const closed = () => CELL_DOORS.some(e => e.exists);     // nobody opened the cells: they open one minute after the freeze time
+    later(SETTINGS.mp_freezetime + 50, () => { if (closed()) say("The cells open by themselves in 10 seconds"); }, "cells");
+    later(SETTINGS.mp_freezetime + 60, () => { if (!closed()) return; say("One minute is over: the cells are open"); post(now, "celldoor", "break", ""); for (const e of named("celldoors")) e.locked = true; }, "cells");
     for (const e of classes("logic_auto")) fire(e, "onmultinewround");
     emit("reset");
 }
@@ -794,7 +872,7 @@ function think() {
     safely("events", runEvents);
     for (const p of people.values()) if (p.alive && p.pawn.WasInputJustPressed(CSInputs.USE)) safely("use", () => { if (!p.kit?.tour && emit("use", p) !== true) use(p); });
     for (const p of people.values()) if (p.alive && p.pawn.WasInputJustPressed(CSInputs.LOOK_AT_WEAPON)) safely("inspect", () => inspect(p));
-    safely("moving things", moveThings); safely("platform", watchPlatform); safely("pistons", watchPistons); safely("items", runItems);
+    safely("moving things", moveThings); safely("platform", watchPlatform); safely("pistons", watchPistons); safely("items", runItems); safely("buttons", runButtons); safely("spleef", runSpleef); safely("9 Colors", runColors);
     safely("triggers", runTriggers); safely("lasers", runBeams); safely("events", runEvents); safely("paint", paint); emit("tick");
     for (const p of people.values()) if (p.alive && p.pawn.IsValid() && p.pawn.IsAlive()) safely("movement", () => movement(p));
 }
@@ -802,7 +880,7 @@ Instance.SetThink(think);
 Instance.OnActivate(() => safely("start", reset));
 Instance.OnRoundStart(() => safely("round start", reset));
 Instance.OnPlayerReset(({ player }) => { wake(); Instance.QueueAfterThinks(() => safely("spawn", () => {   // everybody starts with a knife only, like in the original
-    if (!player.IsValid()) return; const p = personOf(player); if (p) { p.speed = 1; p.noFall = false; p.hop = undefined; if (p.item) dropItem(p); }
+    if (!player.IsValid()) return; const p = personOf(player); if (p) { p.speed = 1; p.noFall = false; p.noLegs = p.knifeGone = false; p.tint = undefined; p.hop = undefined; if (p.item) dropItem(p); }
     player.DestroyWeapons(); player.GiveNamedItem("weapon_knife"); player.SetColor({ r: 255, g: 255, b: 255, a: 255 }); rules(); if (p) emit("spawn", p);
 })); });
 

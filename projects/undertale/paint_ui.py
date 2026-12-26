@@ -21,7 +21,7 @@ def kit():
         + P("menu", "KMenu", f'{title("mtitle")}{T("mgoal", "KGoal")}<Panel class="Cols"><Panel class="KLeft">{left}</Panel><Panel class="KRight">{right}</Panel></Panel>' + '<Panel class="Battle">' + B("tour", "Act Wide", W("SHOW ME")) + B("other", "Act Wide", W("OTHER GAMES")) + B("close", "Act Wide", W("CLOSE")) + T("mfoot", "KFoot") + "</Panel>", True)
         + P("ask", "KAsk", title("atitle") + "".join(B(f"q{j}", "Pick Long", HEART + T(f"q{j}", "PickText")) for j in range(8)) + '<Panel class="Battle">' + B("leave", "Act Wide", W("CLOSE")) + "</Panel>", True))
 
-def layout():
+def layout(extras=True):
     T = lambda i, c, v: f'<Label id="{i}" class="{c}" text="{{s:{v}}}" />'; B = lambda i, t, c="Act": f'<Button id="{i}" class="{c}"><Label class="BtnText" text="{t}" /></Button>'
     rows = "".join('<Panel class="Row">' + "".join(f'<Button id="col{j}" class="Color"><Panel class="Fill c{j}" hittest="false" /></Button>' for j in range(k, k + 6)) + "</Panel>" for k in range(0, 18, 6)); sizes = "".join(f'<Button id="size{j}" class="Size"><Panel class="Dot s{j}" hittest="false" /></Button>' for j in range(4))
     return f"""<root>
@@ -40,7 +40,7 @@ def layout():
 			<Panel class="Battle">{B("close", "CLOSE", "Act Wide")}</Panel>
 		</Panel>
 		<Panel id="words" class="KAsk Off"><Panel class="TitleRow">{HEART}<Label class="KTitle" text="PICK A WORD TO DRAW" /></Panel>{"".join(f'<Button id="word{j}" class="Pick Long">{HEART}{T(f"wordtext{j}", "PickText", f"word{j}")}</Button>' for j in range(WORDS))}</Panel>
-		{kit()}
+		{kit() if extras else ''}
 	</Panel>
 </root>
 """
@@ -144,7 +144,7 @@ def write(out, material, fx):
     for d in (a, c, md): os.makedirs(d, exist_ok=True)
     def put(p, t):     # unchanged files keep their time, so they are not compiled again
         if not os.path.exists(p) or open(p, encoding="utf8", newline="").read() != t: open(p, "w", encoding="utf8", newline="").write(t)
-    put(os.path.join(a, "draw.xml"), layout()); put(os.path.join(c, "draw.css"), style())
+    put(os.path.join(a, "draw.xml"), layout(os.environ.get("EXTRAS") == "1")); put(os.path.join(c, "draw.css"), style())
     for j, q in enumerate(PAINT): material(f"dot{j}", q)
     # A piece lies in the plane that faces x: a line from 0 to its length along y with round ends of radius 1. The last one is the sheet of paper, 256 x 256.
     shapes = []

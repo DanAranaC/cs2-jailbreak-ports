@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 from meshgen import *
 import rooms
 from rooms import bounds, grown, lifted
-import paint_ui
+import paint_ui, sign_ui
 CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; ADDON, MAP, WORK = "jail_undertale", "jb_undertale", r"C:\Joao\undertale_import"
 OUT = os.path.join(CS2, "content", "csgo_addons", ADDON); SCRIPT_ONLY = "--script" in sys.argv
 D = pickle.load(open(os.path.join(WORK, "map.pkl"), "rb")); A = json.load(open(os.path.join(WORK, "assets.json"))); B, ENTS = D["brushes"], D["ents"]; KV = [dict(e) for e in ENTS]
@@ -76,10 +76,11 @@ def model_of(i): s = os.path.splitext(KV[i]["model"].replace("\\", "/").split("/
 EVENTS = {}
 def sound_event(i):
     k = KV[i]; key = (k["message"].replace("\\", "/").lstrip("*#)").lower(), min(6000, int(float(k.get("radius", 1250)))), int(float(k.get("health", 10)))); return EVENTS.setdefault(key, f"UT.{len(EVENTS)}_" + re.sub(r"\W", "_", os.path.splitext(key[0])[0].split("/")[-1]))
-FXS = dict(click=("buttons/blip1", 600, .5), breaks=("physics/wood/wood_plank_break1", 1500, .8), glass=("physics/glass/glass_sheet_break1", 1500, .8), door=("doors/door_wood_full_open_01", 900, .7), gate=("doors/metal_door_move_01", 1500, .7), smash=("doors/metal_door_full_close_01", 2000, 1.0), zap=("ambient/common/energy/spark5", 1200, .7), rock=("doors/door_metal_gate_move1", 2000, .8),
+FXS = dict(click=("buttons/button9", 700, .7), start=("items/rush_terminal_yes_01", 1000, .8), off=("ui/menu_back", 800, .8), pick=("ui/menu_focus", 700, .8), refuse=("items/rush_terminal_no_01", 500, .5), gun=("items/pickup_weapon_01", 800, .8), cord=("buttons/latchunlocked2", 600, .8), breaks=("physics/wood/wood_plank_break1", 1500, .8), glass=("physics/glass/glass_sheet_break1", 1500, .8), door=("doors/door_wood_full_open_01", 900, .7), gate=("doors/metal_door_move_01", 1500, .7), smash=("doors/metal_door_full_close_01", 2000, 1.0), zap=("ambient/common/energy/spark5", 1200, .7), rock=("doors/door_metal_gate_move1", 2000, .8),
     win=("ui/armsrace_level_up_e", 1200, .8), record=("ui/xp_levelup", 1500, .8), lose=("ui/armsrace_level_down", 900, .8), wrong=("ui/weapon_cant_buy", 900, .8), beep=("ui/counter_beep", 1200, .9), go=("ui/counter_beep_done", 1500, 1.0), tick=("ui/beep07", 900, .6), coin=("ui/item_store_add_to_cart", 900, .7), power=("ui/xp_star_spend", 1200, .7),
     boing=("player/footsteps/jump_launch_01", 1200, 1.0), party=("ui/chickens/photobooth_fx_confetti_01", 1500, .7), whoosh=("ui/armsrace_knife_reached_swish", 1200, .7), heal=("items/healthshot_success_01", 900, .7))
-SIGNS = [s for f in sorted(glob.glob(os.path.join(HERE, "extras", "*.signs.json"))) for s in json.load(open(f, encoding="utf8"))]     # dict(id, at: middle on the wall, face: 0 90 180 270, lines, px, name)
+EXTRAS = os.environ.get("EXTRAS") == "1"      # the map of João is the base map. EXTRAS=1 adds the new modes of extras/, kept for a future map
+SIGNS = [s for f in [os.path.join(HERE, "base.signs.json")] + (sorted(glob.glob(os.path.join(HERE, "extras", "*.signs.json"))) if EXTRAS else []) for s in json.load(open(f, encoding="utf8"))]     # dict(id, at: middle on the wall, face: 0 90 180 270, lines, px, name)
 def write_sounds():
     ev = lambda n, f, far, vol: f'\t"{n}" = \n\t{{\n\t\ttype = "csgo_mega"\n\t\tvolume = {vol}\n\t\tpitch = 1.0\n\t\tdistance_volume_mapping_curve = \n\t\t[\n\t\t\t[0.0, 1.0, 0.0, 0.0, 2.0, 3.0],\n\t\t\t[{far}.0, 0.0, 0.0, 0.0, 2.0, 3.0],\n\t\t]\n\t\tvsnd_files_track_01 = "sounds/{f}.vsnd"\n\t}}\n'
     t = "".join(ev(n, os.path.splitext(f)[0], max(300, far), round(.08 * max(4, vol), 2)) for (f, far, vol), n in EVENTS.items()) + "".join(ev("UTfx." + n, *v) for n, v in FXS.items())
@@ -88,6 +89,7 @@ def write_sounds():
 # ---------------------------------------------------------------- small own materials and the paint dot
 PAINT = paint_ui.PAINT
 def write_fx():
+    sign_ui.write(OUT, os.path.join(CS2, "content", "csgo_addons", ADDON, "materials", "jb_undertale"))
     d, md = os.path.join(OUT, "materials", "undertale_fx"), os.path.join(OUT, "models", "undertale"); os.makedirs(d, exist_ok=True); os.makedirs(md, exist_ok=True)
     def vm(n, c, a=1, back=False): open(os.path.join(d, n + ".vmat"), "w", newline="\n").write('"Layer0"\n{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n' + ('\t"F_RENDER_BACKFACES"\t\t"1"\n' if back else "") + '\t"TextureColor"\t\t"[%.6f %.6f %.6f 1.000000]"\n' % tuple(x / 255 for x in c) + (f'\t"F_BLEND_MODE"\t\t"1"\n\t"TextureTranslucency"\t\t"[{a:.6f} {a:.6f} {a:.6f} 0.000000]"\n' if a < 1 else '\t"F_BLEND_MODE"\t\t"0"\n') + "}\n")
     vm("beam", (255, 20, 20)); vm("cone_red", (255, 30, 30), .25, True); vm("cone_green", (30, 255, 60), .25, True); vm("water", (60, 130, 220), .45, True)
@@ -96,6 +98,8 @@ def write_fx():
 # ---------------------------------------------------------------- data for the script
 KEEP = set("spawnflags startdisabled filtername wait health damage damagetype target delay min max startvalue initialvalue comparevalue refiretime userandomtime lowerrandombound upperrandombound negated filtertype filterteam filterclass speed maxspeed gravity pushdir parentname altpath skin gunname entitytemplate movedir lip spawnpos distance renderamt".split()) | {f"filter0{k}" for k in range(1, 6)} | {f"template{k:02d}" for k in range(1, 17)} | {f"case{k:02d}" for k in range(1, 17)}
 SKIPPED = {"light", "info_player_terrorist", "info_player_counterterrorist", "info_player_start", "func_dustmotes", "worldspawn", "env_sprite", "water_lod_control", "infodecal", "logic_measure_movement", "point_clientcommand", "func_buyzone"}
+# 9 Colors: settings on the wall left of the start button (made for the port). name of the button, picture of the plate above it (sign_ui.py), middle on the wall
+COLOR_BUTTONS = [("colors_damage_" + n, "dmg_" + n, (x, 1568, 64)) for n, x in (("0", -406), ("25", -426), ("50", -446), ("ik", -466))] + [("colors_stop_less", "less", (-326, 1568, 64)), ("colors_stop_more", "more", (-366, 1568, 64))]
 r2 = lambda v: round(v, 3) + 0
 def script_data():
     out = {}
@@ -118,12 +122,13 @@ def script_data():
         elif d["n"] in MADE: d["made"] = 1
         if c == "env_beam": d["s"], d["e"] = beam(i)
         out[i] = d
+    for j, (n, _, (x, y, z)) in enumerate(COLOR_BUTTONS): out[len(KV) + 10 + j] = dict(c="func_button", n=n, k=dict(spawnflags="1025", wait="0.2", speed="5", lip="0", movedir="0 0 0", health="0"), b=[[x - 8, y, z - 8, x + 8, y + 1, z + 8]], h=[[[x - 8, y, z - 8, x + 8, y + 1, z + 8]]])
     return dict(ents=out, absent=[i for i in OF if i and cl(i) in BRUSH and i not in (ROPE, PLATFORM, STONE) and not pieces(i)] + [i for i in range(len(KV)) if cl(i).startswith("prop_dynamic") and not model_of(i)], ropehurt=next(i for i in range(len(KV)) if name(i) == "ropehurt"), rope=ROPE, platform=PLATFORM, stone=STONE, paint=PAINT, steps=paint_ui.STEPS, models={i: model_of(i) for i in range(len(KV)) if cl(i).startswith("prop_dynamic") and model_of(i)})
 def beam(i): return [next(list(vec(KV[j]["origin"])) for j in range(len(KV)) if name(j) == KV[i][k].lower()) for k in ("LightningStart", "LightningEnd")]
 
 # ---------------------------------------------------------------- pieces that need care
 LADDER = "materials/tools/toolsinvisibleladder.vmat"; is_ladder = lambda x: bool(x["c"] & 0x20000000)
-def solidity(i): c = cl(i); return int(KV[i].get("Solidity", 0)) if c == "func_brush" else 1 if c in ("func_rotating", "func_tracktrain", "func_tanktrain") else 0
+def solidity(i): c = cl(i); return 1 if name(i) == "cheese_brush" else int(KV[i].get("Solidity", 0)) if c == "func_brush" else 1 if c in ("func_rotating", "func_tracktrain", "func_tanktrain") else 0
 def pieces(i): return [x for x in OF[i] if not (all(TOOL.match(f["m"]) and "black" not in f["m"] for f in x["f"]) and solidity(i) == 1)]     # invisible pieces that nobody can touch are left out
 def ladder(b, x):
     """Original ladders are 1 unit thick. CS2 drops the collision of such flat pieces, so they get 3 more on both sides."""
@@ -226,6 +231,19 @@ def build():
         for grow, d, mat in ((2, .5, FX + "dot6.vmat"), (0, .8, FX + "dot9.vmat")):     # a white frame and a dark plate behind the text, like the boxes in Undertale
             q = at(.1, -w / 2 - grow, -h / 2 - grow), at(d, w / 2 + grow, h / 2 + grow); lo, hi = tuple(map(min, *q)), tuple(map(max, *q)); b.link(b.mesh(box(lo, hi), [mat], "none"))
         k = b.text("\n".join(s["lines"]), at(1.3, 0, 0), (0, f + 90, 90), px); setp(E, E[k], "targetname", "sign_" + s["id"]); n["sign"] += 1
+    # settings of 9 Colors and help for Paint, in the style of the map (sign_ui.py)
+    def sign(name, x, y, z, w, h, d=1, mat=None, solid="none"):       # a plate on a wall that looks to +y. name of sign_ui.PLATES, or mat = another picture with the same frame
+        F, _ = [], 0; lo, hi = (x - w / 2, y, z - h / 2), (x + w / 2, y + d, z + h / 2)
+        for f in box(lo, hi): F.append((f[0], f[1], 0, ((-1024 / w, 0, 0, 1024 * hi[0] / w), (0, 0, -1024 / h, 1024 * hi[2] / h), 1024, 1024)) if f[0][1] > .9 else (f[0], f[1], 1))
+        return b.mesh(F, [mat or f"materials/undertale_signs/{name}.vmat", material("cs_italy/black") if d > .1 else NODRAW], solid)
+    def button(x, y, z):        # a copy of the start button
+        q = OF[next(i for i in range(len(KV)) if name(i) == "ninecolorson")][0]; lo, hi = bounds([q]); m = (x - (lo[0] + hi[0]) / 2, y - lo[1], z - (lo[2] + hi[2]) / 2); move = lambda u: (*u[:3], u[3] - sum(a * c for a, c in zip(u, m)))
+        b.link(mesh(b, dict(q, f=[dict(f, p=[tuple(a + c for a, c in zip(p, m)) for p in f["p"]], d=f["d"] + sum(a * c for a, c in zip(f["n"], m)), **({"u": move(f["u"]), "v": move(f["v"])} if f["u"] else {})) for f in q["f"]]), "none"))
+    W = 1568; b.link(sign("", -436, W, 108, 32, 16, mat=material("jb_undertale/damage"))); b.link(sign("stopwith", -346, W, 108, 32, 16)); b.link(sign("blank", -346, W, 88, 16, 16))
+    for bn, plate, (x, y, z) in COLOR_BUTTONS: b.link(sign(plate, x, W, z + 24, 16, 16)); button(x, W, z)
+    for on, x in [("dmg_" + n, x) for n, x in zip(("0", "25", "50", "ik"), (-406, -426, -446, -466))] + [(f"stop_{q}", -346) for q in range(11)]:      # yellow: the choice of now
+        b.link(b.brush_entity(dict(classname="func_brush", targetname="colors_on_" + on, Solidity=1, spawnflags=2, StartDisabled=int(on not in ("dmg_ik", "stop_0")), rendercolor="255 255 255", renderamt=255, disableshadows=1), [sign("on_" + on, x, W + 1.2, 88, 16, 16, .05)]))
+    b.link(sign("paint_help", 1172, 4088, 600, 148, 74)); b.link(sign("paint_guards", 596, 4088, 600, 148, 74))
     for m, o in [("pillar3", (-713.75, 789.25, 143.25)), ("pillar4", (-479.25, 737.25, 51.25)), ("pillar2", (-321, 557, 79)), ("pillar2", (-2553.15, 4236.22, 79))] + [("pillar", (x, y, 256.25)) for x, y in ((-448, 640), (-1760, 1408), (-2688, 3808), (-3456, 3808), (-3600, 3104), (320, 480))]: b.point(dict(classname="prop_static", model=f"models/undertale/{m}.vmdl", solid=6, rendercolor="255 255 255", renderamt=255, skin="default"), o)
     for s in FXS:
         for j in range(3): b.point(dict(classname="point_soundevent", targetname=f"fx_{s}{j}", soundName="UTfx." + s, startOnSpawn=0, toLocalPlayer=0, stopOnNew=1), (-2160, 1040, 64 + j))
@@ -273,13 +291,15 @@ def display(i):
 def with_extras(t):
     """puts extras/*.js into the script: kit.js first, every other file in a block of its own. sim_world.mjs does the same"""
     d = os.path.join(HERE, "extras"); fs = sorted(f for f in os.listdir(d) if f.endswith(".js") and f != "kit.js"); read = lambda f: open(os.path.join(d, f), encoding="utf8").read(); assert t.count("/*EXTRAS*/") == 1
+    if not EXTRAS: return t.replace("/*EXTRAS*/", "const K = { games: [] }, kitClick = () => { };")
     return t.replace("/*EXTRAS*/", "\n".join([read("kit.js")] + [f"{{ // ---- extras/{f}\n{read(f)}\n}}" for f in fs]))
 
 # ---------------------------------------------------------------- light
 WALLS = rooms.planes(OF[0]); BOX = (-4128, -2624, -12352), (4672, 8000, 2112)
+def moving_button(i): return cl(i) == "func_button" and not int(KV[i].get("spawnflags", 0) or 0) & 1
 def flat_sign(i):
     """signs: at most 2 units thick, always there, never changing. An entity gets its light from the probes, which is wrong right in front of a wall, so these get a copy that is part of the world"""
-    if cl(i) not in ("func_button", "func_brush") or frames(i) > 1 or KV[i].get("parentname") or name(i) in MADE or KV[i].get("StartDisabled", "0") == "1" or KV[i].get("renderamt", "255") != "255": return False
+    if moving_button(i) or cl(i) not in ("func_button", "func_brush") or frames(i) > 1 or KV[i].get("parentname") or name(i) in MADE or KV[i].get("StartDisabled", "0") == "1" or KV[i].get("renderamt", "255") != "255": return False
     if name(i) and any(fnmatch.fnmatch(name(i), v.split("\x1b")[0].lower()) and v.split("\x1b")[1].lower() in ("kill", "disable", "enable", "toggle", "alpha", "color", "addoutput", "break") for e in ENTS for _, v in e if "\x1b" in v): return False
     if any(A["mats"].get(f["m"], {}).get("mode") == "blend" for x in OF[i] for f in x["f"]): return False     # see-through things would be drawn twice
     return all(min(h - l for l, h in zip(*bounds([x]))) <= 2 and all(max(map(abs, f["n"])) > .999 for f in x["f"]) for x in OF[i])

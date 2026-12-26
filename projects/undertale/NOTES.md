@@ -64,9 +64,48 @@ Look of textures and light, balls of volleyball (hitting them), Roulette sparks,
 3. Draw and guess (alone, the painter may guess) and the revolver at spleef.
 4. With more players: volleyball, roulette, shootout, jumprope, winner places.
 
-## Extras: STOPPED HALFWAY (2026-12-25 13:24)
-Wish of João: tutorial, new modes, options and gimmicks for every minigame. Guide: `extras/README.md`.
-- Done, simulator only: `extras/kit.js`, the new screens (`paint_ui.py`), `kit.sim.mjs`. The screens are compiled into the game folder, the script there is still the old one.
-- **Not finished, not reviewed:** runs, climbs, mind, dodge, shoot, arena, art, party (`extras/*.js`). Test files exist only for runs, mind, dodge, party. climbs has no signs.
-- **Do not run `build_full.py` or `build_all.sh` (also not with `--script`) before these are finished:** they put every file of `extras/` into the game. Move unfinished files out of the folder first if a build is needed.
-- Next: finish one group at a time (`ONLY=name`), then all tests, then build 15 and `buildcubemaps`.
+## Extras: NOT in the map, kept for a future one (decision of João, 2026-12-25)
+João keeps Undertale as it was. The new modes below are finished in the simulator but were never seen in the game. He may use them in a map of his own.
+- `build_full.py` and `build_all.sh` leave `extras/` out. With `EXTRAS=1` before the command they go in (also the signs and screens).
+- Signs of the base map: `base.signs.json`.
+
+Tutorial, modes, options and records for every minigame. Guide for the code: `extras/README.md`. The first mode of a game is always the original.
+| File in `extras/` | Games | New modes |
+|---|---|---|
+| `runs.js` | surf, strafe jump, decathlon | time trial, coin run, last man out, relay, backwards surf, streak, cup, all events, three lives |
+| `climbs.js` | backwards race, climbs, cells | moonwalk, crab, three peeks, red light, wall, lava, king, wind, speedrun |
+| `mind.js` | Simon, 9 Colors | reverse, blind, copycat, endless, memory, opposite, Simon says, mystery |
+| `dodge.js` | dodge course, jumprope | blue and orange, jump and duck, bullet hell, gold rush, skeleton show, crazy rope, duel |
+| `shoot.js` | spleef, shootout | shrinking floor, bombs, color floor, power ups, flying ring, horse, knockout |
+| `arena.js` | volleyball, roulette | points, hot potato, smash, crazy ball, Russian roulette, truth or dare, wheel, hot seat |
+| `art.js` | paint, piano | teams, one line, vanishing ink, copy, contest, falling notes, learn, repeat, duel |
+| `party.js` | disco, armory, shop, marathon, guard tools | freeze dance, dance orders, musical chairs, pistol day |
+- Players: hold F in a game, `!help`, `!games`, `!shop`, `!gold`, `!marathon`. Guards: `!tools`. Alone: `!mode GAME MODE`.
+- Signs need a map build, everything else only the script. Tests: `bash all_sims.sh extras` (about 2 minutes). Without the word it tests the base map (10 seconds).
+- Check first in the game: the volleyball ball in the new modes (the script steers a `func_physbox`), blue and orange walls on the moving platform, falling notes on the piano, checkpoints of hard surf.
+- Known and left: Simon stopped at the exact end of a row plays one more row of lights, then ends by itself.
+
+## Paint controls (2026-12-25)
+- Hold E or left click: draw. **Short click on E** (under 0.25 s, pen not moved): camera on or off. It stands still in front of the middle of the paper, `CustomCameraMode.CONTROLLED_POSITION` leaves the aim to the mouse. The player is moved behind it, or the own body would be in the picture. The dot of the click is taken away again, dots are made with left click.
+- Inspect: brush or eraser. R opens and closes the menu. **To check in the game:** does R reach the script while the menu shows the cursor?
+- Two signs over the wall: how guards start and stop Draw and guess, and the painting keys. They need a map build.
+
+## Last wishes before the final build (2026-12-25)
+- **Buttons that move:** a `func_button` without spawnflag 1 slides (movedir, size minus lip, speed), waits, comes back. The lamp cords (`armory_vent_climb`, `bhop_button`) go up 6 units, the jumprope buttons go in. `flat_sign()` must not make a world copy of them, or a second cord hangs still: needs the build.
+- **Button sounds:** `soundOf()` picks start, off, pick, click, gun, cord or refuse (locked). Piano, Simon and mouse hole only play their own sound, like in the original. New speakers `fx_*` need the build, before it everything plays `click`. The original used `button14.wav` for 86 buttons, CS2 does not have it.
+- **Spleef:** alpha 254 hides only the own legs, others see the player as always. The knife is taken after the gun is given. Both come back on the way out, at stop, at death and in a new round.
+- **Cell lasers:** round body, radius 14, 4 units less at feet and head (`BODY`). Smaller than 13.5 would fit between lines that are 27 apart and open a short cut.
+- **Cells open by themselves** 60 s after the freeze time, with a chat line 10 s before.
+
+- **Dropper (strafe jump):** no legs and no knife below the platform (`DROPPER`), same code as spleef.
+- **9 Colors, new panel left of the start button** (not in the original): damage of a wrong tile 0, 25, 50 or IK, and the game stops by itself when N prisoners are alive. Defaults IK and OFF = the original, back to them every round. Buttons `colors_*` are made in `script_data()` (`COLOR_BUTTONS`), the plates and texts in `build()`. One order hurts once. A prisoner who leaves the room still counts until death. If several die in the same order, fewer than N can be left.
+- **Minimap:** the original picture by thorgot was packed in the .bsp all the time (`resource/overviews`), `make_radar.py` installs it. A first one, drawn from the walls, was ugly (João). It is in commit 55ab2c4 for a map without a picture.
+- **New signs must look like the map:** black plates with Arial were "too ugly" (João). `sign_ui.py` makes grey plates with lilac edges out of the original "Paint" sign, with pixel letters. Settings: a plate per choice, the round grey button under it, and yellow letters (`colors_on_*`, func_brush) for the choice of now. The two paint signs hang left and right of the original one, not on it.
+
+## Play test of the secrets (2026-12-25)
+- **Cheese could not be taken:** the grenade is inside the solid `cheese_brush`. In CS2 a solid brush hides an item. Now that brush is not solid, and touching the table brings the grenade to the player.
+- **One worn item per player:** hearts, knives, crowns are all a renamed C4 and appear at the same place. CS:GO dropped one with G. Here the new item replaces the old one, which stays on the floor.
+- **Pacifist heals only others:** `pacifist_c4_healer` is a ring from about 90 to 256 units. The wearer stands in the hole, like in the original.
+- **Vent panels (disco, strafe):** the breakable is 2 units behind the locked door. A bullet impact of CS2 is reported only at the door, so the script continues the line 16 units. The knife works too (added for João, in the original data nothing shows that it did).
+- The old tests missed all of this because they called the inputs directly. A test of a secret must do what the player does.
+

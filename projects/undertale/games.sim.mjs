@@ -14,6 +14,37 @@ test("quiet round", () => {
     ok("cells are closed at the start", all(w, /^celldoor$/).every(e => e.exists)); const b = w.ent("celldoors"); ok(`cell button is ${b.locked ? "locked" : "free"} after 8 s`, true);
     w.tick(60); console.log("   cell button after 68 s", b.locked ? "locked" : "free", "doors", all(w, /^celldoor$/).filter(e => e.exists).length); clean(w, "quiet round");
 });
+test("cells open by themselves", () => {
+    const w = world([2, 3]), [, ct] = w.players, closed = () => all(w, /^celldoor$/).every(e => e.exists); w.tick(55); ok("closed after 55 s, with a warning", closed() && w.said.some(q => /10 seconds/.test(q))); w.tick(10); ok("open after 63 s", all(w, /^celldoor$/).every(e => !e.exists)); w.tick(8); ok("the same things happen as with the button", all(w, /^celllasers_laser/).every(e => !e.on));
+    const n = w.said.length; w.round(); w.tick(40); w.press(ct, "celldoors"); w.tick(1); ok("opened by a guard", !closed()); w.tick(40); ok("then no message and no second opening", !w.said.slice(n).some(q => /by themselves|One minute/.test(q))); clean(w, "cells open by themselves");
+});
+test("cord, sounds of the buttons", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); const cord = w.ent("armory_vent_climb"), z = () => w.moves.get("e" + cord.id) ?? 30; w.moves = new Map(); const heard = () => { const l = w.inputs.filter(i => /^fx_/.test(i[1]) && i[2] === "StartSound").map(i => i[1].slice(3, -1)); w.inputs.length = 0; return l; }; heard();
+    w.press(ct, cord); w.tick(.6); const half = z(); w.tick(1); ok(`the cord goes up (${half.toFixed(1)}, ${z()})`, half > 31 && half < 35 && z() === 36); ok("with its own sound", heard().includes("cord")); w.tick(5); ok("stays up", z() === 36); w.tick(8); ok("and comes down again", z() === 30);
+    w.press(ct, cord); w.tick(2); w.round(); w.tick(.5); ok("new round: down", z() === 30); w.tick(4); heard();
+    w.press(ct, "piano_button5"); w.tick(.1); ok("piano: only its own note", !heard().length); w.press(ct, "spleef_start"); w.tick(.1); ok("start button", heard()[0] === "start"); w.tick(1); w.press(ct, "spleef_start"); w.tick(.1); ok("locked button: refused", heard()[0] === "refuse"); w.tick(4); w.press(ct, "spleef_stop"); w.tick(.1); ok("stop button", heard()[0] === "off"); w.press(ct, "gun_button_1"); w.tick(.1); ok("gun", heard()[0] === "gun"); clean(w, "sounds");
+});
+test("dropper: no legs, no knife", () => {
+    const w = world([3, 2]), [ct, t] = w.players; w.tick(4); t.pawn.GiveNamedItem("weapon_knife"); const knives = () => t.items.filter(i => i === "weapon_knife").length, has = knives(); w.put(t, -3716, 2990, 240); w.tick(.1); ok("on the platform: legs and knife", (t.color?.a ?? 255) === 255 && has > 0);
+    w.put(t, -3520, 2600, -100); w.tick(.05); ok(`falling: no legs, no knife (${t.color?.a}, ${t.items})`, t.color?.a === 254 && !knives()); into(w, t, "strafe_jump_win_teleport"); w.tick(.3); ok(`out: legs and one knife (${t.color?.a}, ${t.items})`, t.color?.a === 255 && knives() === 1); clean(w, "dropper");
+});
+test("nine colors: damage and stop", () => {
+    const run = (damage, stop, n) => { const w = world([3, ...Array(n).fill(2)]), [ct, ...ts] = w.players; w.tick(4); ts.forEach((p, i) => w.put(p, -800 + i * 60, 2300, 4)); w.press(ct, "colors_damage_" + damage); for (let i = 0; i < stop; i++) { w.press(ct, "colors_stop_more"); w.tick(.4); } const lit = [...new Set(w.inputs.filter(i => /^colors_on_/.test(i[1])).map(i => i[1]))].filter(n => w.inputs.filter(i => i[1] === n).at(-1)[2] === "Enable").sort().join(); ok(`yellow on the wall: ${lit}`, lit === `colors_on_dmg_${damage},colors_on_stop_${stop}`); w.press(ct, "ninecolorson"); w.tick(.1); return { w, ct, ts, hurtBox: w.ent("hurt_back"), on: () => w.ent("ninecolorson").locked }; };
+    const quiet = w => ["z_time", "z_time2", "z_time3", "z_difficulty_timer", "z_difficulty_timer2"].forEach(z => w.script.named(z).forEach(e => { e.on = false; }));
+    for (const [d, left] of [["0", 100], ["25", 75], ["50", 50], ["ik", 0]]) { const { w, ts: [a], hurtBox } = run(d, 0, 1); quiet(w); a.hp = 100; w.put(a, -700, 2300, 4); hurtBox.on = true; w.tick(.5); hurtBox.on = false; w.tick(.1); ok(`damage ${d}: ${a.hp} health left`, d === "ik" ? a.hp <= 0 : a.hp === left); if (d === "25") { w.tick(1); hurtBox.on = true; w.tick(.5); hurtBox.on = false; ok("the next order hurts again", a.hp === 50); w.round(); w.tick(1); ok("new round: death again", w.script.COLORS.damage === 999); } clean(w, "damage " + d); }
+    { const { w, ts, hurtBox, on } = run("ik", 3, 5); quiet(w); const kill = p => { p.hp = 0; w.tick(.1); }; w.put(ts[4], 0, 0, 2000); w.tick(.1); ok("one leaves: goes on", on() && w.script.COLORS.on); kill(ts[0]); ok("four alive: goes on", w.script.COLORS.on); kill(ts[1]); ok("three alive: stops, with a message", !w.script.COLORS.on && w.said.some(q => /only 3 left/.test(q)));
+        hurtBox.on = true; w.put(ts[2], -700, 2300, 4); w.tick(.4); ok("nobody is hurt after the stop", ts[2].hp === 100); hurtBox.on = false; w.tick(4); ok("the start button is free again", !on()); clean(w, "stop with 3"); }
+    { const { w, ts } = run("ik", 3, 2); quiet(w); w.tick(2); ok("fewer players than the number: it still starts", w.script.COLORS.on); clean(w, "few players"); }
+});
+test("spleef: no legs, no knife", () => {
+    const w = world([3, 2, 2]), [ct, a, b] = w.players, legs = p => p.color?.a; w.tick(4); for (const p of [a, b]) { p.pawn.GiveNamedItem("weapon_knife"); into(w, p, w.script.ENTS[198]); w.tick(.1); } w.put(a, 800, 5400, 237); w.put(b, 1000, 5400, 237); w.tick(.5); ok("before the start: legs and knife", legs(a) !== 254 && a.items.includes("weapon_knife"));
+    w.press(ct, "spleef_start"); w.tick(2); ok(`game: no legs, a gun, no knife (${a.items})`, legs(a) === 254 && legs(b) === 254 && !a.items.includes("weapon_knife") && a.items.length > 0); w.put(a, 1440, 4400, 240); w.tick(.3); ok(`out: legs and knife are back (${a.items})`, legs(a) === 255 && a.items.includes("weapon_knife")); w.tick(1.5); ok("the last one wins: legs and knife too", legs(b) === 255 && b.items.includes("weapon_knife"));
+    w.press(ct, "spleef_stop"); w.tick(1); ok("stop: legs and one knife", legs(b) === 255 && b.items.filter(i => i === "weapon_knife").length === 1); clean(w, "spleef legs");
+});
+test("laser body", () => {
+    const w = world([2]), [t] = w.players; w.tick(4); const hit = (x, y, z = 1, duck = false) => { t.duck = duck; w.put(t, x, y, z); w.tick(.1); return Math.hypot(t.p.x - x, t.p.y - y) > 1; };
+    ok("standing in a line hits", hit(-2172, 298)); ok("13 away hits, 15 away is free", hit(-2172 - 13, 298) && !hit(-2200, 298)); ok("a corner 15 x 15 away is free", !hit(-2187, 313)); for (const x of [-2160, -2136, -2112, -2088]) ok(`nobody fits between two lines, x ${x}`, hit(x, 298)); clean(w, "laser body");
+});
 test("cells", () => {
     const w = world([2, 3]), [t, ct] = w.players; w.tick(1); let at; for (let s = 0; s < 40 && !at; s += .5) { w.tick(.5); if (!w.ent("celldoors").locked) at = s; } ok(`cell button opens by itself (${at} s)`, at !== undefined);
     w.press(ct, "celldoors"); w.tick(1); ok("button breaks all cell doors", all(w, /^celldoor$/).length > 0 && all(w, /^celldoor$/).every(e => !e.exists)); w.tick(8); ok("lasers of the vents are off", all(w, /^celllasers_laser/).every(e => !e.on));
@@ -109,6 +140,24 @@ test("paint", () => {
     }
     w.press(t, "draw_start_left"); w.tick(.5); w.put(t, 1064, 4250, 236); const c = w.script.canvas[0]; for (let i = 0; i < 2600 && c.pieces < 1500; i++) { w.look(t, 1064 + 100 * Math.sin(i * 1.7), 4090, 376 + 100 * Math.cos(i * 2.9)); t.held.add("use"); w.tick(.05); } ok(`a full paper stops at ${c.pieces}`, c.pieces <= 1502 && ink(w).length === c.pieces); w.round(); w.tick(.5); ok("new round: empty paper", !ink(w).length && !c.artist); clean(w, "paint");
 });
+test("paint camera, inspect, R", () => {
+    const w = world([3, 2, 2]), [, t, o] = w.players, c = w.script.canvas[0], me = () => w.script.people.get(1); w.tick(4);
+    const aim = (x, z) => { const e = me().cam ? { x: me().cam.at[0], y: me().cam.at[1], z: me().cam.at[2] } : t.pawn.GetEyePosition(), dx = x - e.x, dy = 4090 - e.y, dz = z - e.z; t.a = { pitch: -Math.atan2(dz, Math.hypot(dx, dy)) * 180 / Math.PI, yaw: Math.atan2(dy, dx) * 180 / Math.PI, roll: 0 }; };
+    const click = (s = .1) => { t.keys.add("use"); t.held.add("use"); w.tick(s); t.held.delete("use"); w.tick(.1); }, cam = () => t.camera?.mode ?? 0;
+    w.press(t, "draw_start_left"); w.tick(.5); ok("the first E only takes the paper", c.artist === me() && !me().cam && !cam()); w.put(t, 1064, 4180, 236); w.tick(.1); aim(1064, 376);
+    click(); ok(`a short click on E: camera in the middle, view by the player (${JSON.stringify(t.camera?.position)})`, cam() === 2 && t.camera.position.x === 1064 && Math.abs(t.camera.position.z - 376) < 1 && t.camera.angles.yaw === 270 && !ink(w).length && !c.pieces);
+    ok("the player stands still behind the camera, inside the room", t.p.y > t.camera.position.y + 20 && t.p.y < 4420 && t.move !== undefined); const at = t.p, free = [-15, 15].every(a => !w.trace({ start: { x: at.x + a, y: at.y - 15, z: at.z + 1 }, end: { x: at.x + a, y: at.y + 15, z: at.z + 71 } }, true).didHit); ok("not in a wall", free);
+    aim(1000, 300); w.tick(.05); t.held.add("use"); t.keys.add("use"); for (let i = 0; i <= 20; i++) { aim(1000 + 5 * i, 300 + 4 * i); w.tick(.05); } t.held.delete("use"); w.tick(.1);
+    ok("holding E draws where the middle of the screen is", me().cam && c.strokes.length === 1 && Math.abs(c.strokes[0][0].a[0] - 1000) < 3 && Math.abs(c.strokes[0].at(-1).b[0] - 1100) < 6 && Math.abs(c.strokes[0].at(-1).b[1] - 380) < 6);
+    t.held.add("attack"); aim(1150, 450); w.tick(.05); t.held.delete("attack"); w.tick(.1); ok("left click makes a dot", c.strokes.length === 2);
+    t.keys.add("use"); t.held.add("use"); for (let i = 0; i < 4; i++) { aim(960 + 15 * i, 480); w.tick(.04); } t.held.delete("use"); w.tick(.1); ok("a quick line stays and is not a camera click", c.strokes.length === 3 && !!me().cam);
+    t.keys.add("look"); w.tick(.3); ok(`inspect: eraser (${w.hud.text["1 helptext"]})`, c.rubber && /brush/.test(w.hud.text["1 helptext"])); t.keys.add("look"); w.tick(.1); ok("inspect again: brush", !c.rubber);
+    aim(1244, 320); click(); ok(`E on a wall color works from the camera (${c.color}) and does not end it`, c.color === 0 && !!me().cam);
+    t.keys.add("reload"); w.tick(.2); ok("R opens", me().menu === "menu" && w.hud.mouse[1]); t.keys.add("reload"); w.tick(.2); ok("R closes", !me().menu && !w.hud.mouse[1] && !!me().cam);
+    aim(1064, 376); click(); ok("click again: normal view, can walk", !me().cam && cam() === 0 && t.move !== 0 && c.strokes.length === 3); w.put(t, 1064, 4180, 236); w.tick(.1); aim(1064, 376); click(.6); ok("a long press is no camera click", !me().cam);
+    w.put(o, 1064, 4345, 236); w.tick(.1); click(); ok("somebody stands there: another free place", !!me().cam && Math.abs(t.p.x - 1064) + Math.abs(t.p.y - 4345) > 32); w.put(t, 0, 0, 0); w.tick(.2); ok("away from the paper: camera off", !me().cam && cam() === 0);
+    w.press(t, "draw_start_left"); w.tick(.5); w.put(t, 1064, 4180, 236); w.tick(.1); aim(1064, 376); click(); ok("on again", !!me().cam); w.round(); w.tick(.5); ok("new round: camera off", !me().cam && cam() === 0); clean(w, "paint camera");
+});
 test("draw and guess", () => {
     const w = world([3, 2, 2, 2]), [ct, a, b, far] = w.players, q = w.script.quiz; w.tick(4); const room = [ct, a, b]; room.forEach((p, i) => w.put(p, 900 + 60 * i, 4250, 236)); w.tick(.3); const plain = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
     ok(`${w.script.WORDS.length} words, all in two languages`, w.script.WORDS.length > 150 && w.script.WORDS.every(x => x.length === 2 && x[0] && x[1])); ok("no word twice", new Set(w.script.WORDS.map(x => x[0])).size === w.script.WORDS.length);
@@ -165,5 +214,5 @@ test("special movement", () => {
     t.held.clear(); w.put(t, 0, 0, 2000); w.tick(.2); into(w, t, f); t.ground = false; t.v = { x: 0, y: -250, z: 0 }; w.tick(.1); ok(`jump pad: in the air it adds once (${t.v.y.toFixed()})`, Math.abs(t.v.y + 900) < 5); t.ground = true;
     t.last = undefined; const g = w.ent("rocket_jump_gun"); console.log("   rocket gun exists at start", !!g?.weapon); clean(w, "movement");
 });
-test("three rounds", () => { const w = world([3, 2]); w.tick(5); const count = () => [...w.state].filter(([n, v]) => v && !/^backwards_/.test(w.script.ENTS[n.match(/\d+/)[0]]?.name)).length, first = count(); /* the backwards course is picked at random */  for (const b of ["dodge_start", "surf_hard", "simon_start_button", "spleef_start", "jr_difficulty6"]) { w.press(w.players[0], b); w.tick(1); } w.round(); w.state.clear(); w.tick(5); const again = count(); ok(`the second round starts the same (${first} and ${again} pieces shown)`, first === again); clean(w, "rounds"); });
+test("three rounds", () => { const w = world([3, 2]); w.tick(5); const count = () => [...w.state].filter(([n, v]) => v && !n.startsWith("colors_on_") && !/^backwards_/.test(w.script.ENTS[n.match(/\d+/)[0]]?.name)).length, first = count(); /* the backwards course is picked at random */  for (const b of ["dodge_start", "surf_hard", "simon_start_button", "spleef_start", "jr_difficulty6"]) { w.press(w.players[0], b); w.tick(1); } w.round(); w.state.clear(); w.tick(5); const again = count(); ok(`the second round starts the same (${first} and ${again} pieces shown)`, first === again); clean(w, "rounds"); });
 tests.forEach(([name, run], i) => { if (part !== undefined && !(Number(part) === i % 4 || name === part)) return; console.log("== " + name); try { run(); } catch (e) { ok(`${name}: test ran to the end: ${e.stack.split("\n").slice(0, 3).join(" ")}`, false); } });
