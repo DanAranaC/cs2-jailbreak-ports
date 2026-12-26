@@ -107,7 +107,7 @@ function updateRoad(r) {
 function seed(r, j) { if (r.state !== "off") return say("This road is not ready yet", 2); r.back = j === 1; r.state = "wait"; r.go = now + WAIT; r.shown = undefined; }
 
 // ---------------------------------------------------------------- wind streams, mushroom, falling rocks
-let weather = "clear", plants = true;
+let weather = "clear";
 const windPower = () => WEATHER[weather].wind ?? 1, onLine = (r, d) => { const n = r.line.length - 1, k = clamp(d / r.length * n, 0, n), i = Math.min(n - 1, Math.floor(k)); return mix(r.line[i], r.line[i + 1], k - i); };
 function updateWind(p, dt) {
     if (p.ride) {
@@ -158,7 +158,7 @@ function go(p, where) {
     if (GO[where]) return move(p, ...GO[where]); say("!go " + Object.keys(GO).join(" ") + " rocks a b c d e f", 12);
 }
 const wanted = () => [...islands.flatMap(s => ["island_" + s.name, "panel_" + s.name]), ...roads.flatMap(r => [...r.pieces.map((_, i) => pieceName(r, i)), "bud_" + r.name, ...(r.seeds ?? []).map((_, j) => `seed_${r.name}_${j}`)]), ...rocks.map(k => "rock_" + k.i), ...MAP.rides.flatMap(r => Array.from({ length: MAP.leaves }, (_, i) => `leaf_${r.name}_${i}`)),
-    ...Object.keys(MAP.pads).flatMap(i => ["pad_" + i, "padtext_" + i]), ...MAP.docks.flatMap((_, i) => [`way_${i}_far`, `way_${i}_dock`, `radar_${i}`]), "sky_fog", "plant", ...["wind", "crack", "thunder", "horn", "click", "boing", "note0", "note7"].map(n => "snd_" + n)];
+    ...Object.keys(MAP.pads).flatMap(i => ["pad_" + i, "padtext_" + i]), ...MAP.docks.flatMap((_, i) => [`way_${i}_far`, `way_${i}_dock`, `radar_${i}`]), "sky_fog", ...["wind", "crack", "thunder", "horn", "click", "boing", "note0", "note7"].map(n => "snd_" + n)];
 function check() {
     const missing = wanted().filter(n => !named(n).length); say(missing.length ? `MISSING ${missing.length}: ${missing.slice(0, 12).join(" ")}` : `All ${wanted().length} parts are there`, 15); if (missing.length) Console.Log("sky: missing " + missing.join(" "));
     for (const s of islands) { const e = entityOf(s), c = named("panel_" + s.name)[0]; if (!e || !c) continue; const at = arr(e.GetAbsOrigin()), off = size(sub(at, s.at)), child = size(sub(sub(arr(c.GetAbsOrigin()), at), [0, -11, 80])); say(`island ${s.name} ${s.how}: ${s.state}, wrong by ${off.toFixed(1)}, its button by ${child.toFixed(1)}`, 15); }
@@ -166,9 +166,8 @@ function check() {
 const ORDERS = {
     go: (p, v) => go(p, v), shuffle, check, weather: (p, v) => { if (!WEATHER[v]) return nextWeather(); setWeather(v); say("Weather: " + v); }, speed: (p, v) => { if (!SPEEDS[v]) return nextSpeed(); speed = v; say("Speed of the wild roads: " + v); },
     road: (p, v) => { const i = MAP.docks.findIndex(d => d[0].toLowerCase() === v); if (i >= 0) toggleRoad(i); else say("!road n   nw ne s sw se"); }, all: () => { if (!shuffling) for (const r of roads.slice(0, 6)) if (r.state === "off") grow(r); },
-    plants: () => { plants = !plants; tell("plant", plants ? "TurnOn" : "TurnOff"); say(`Plants on the 6 moving islands: ${plants ? "on" : "off"}`); },
     ride: (p, v) => { const s = islands.find(q => q.name.toLowerCase() === (v ?? "a")); if (!s || shuffling) return say("!ride a b c d e f, when the islands stand still"); go(p, s.name.toLowerCase()); shuffle(); },
-    where: p => say(`${p.at.map(x => Math.round(x)).join(" ")}   look ${Math.round(p.pawn.GetEyeAngles().yaw)}`, 12), help: () => say("!go !shuffle !ride a !road n !all !speed !weather !plants !check !where", 12),
+    where: p => say(`${p.at.map(x => Math.round(x)).join(" ")}   look ${Math.round(p.pawn.GetEyeAngles().yaw)}`, 12), help: () => say("!go !shuffle !ride a !road n !all !speed !weather !check !where", 12),
 };
 Instance.OnPlayerChat(({ player, text }) => safely("chat", () => { const [word, value] = text.trim().toLowerCase().split(/\s+/), pawn = player?.GetPlayerPawn(); if (!word.startsWith("!") || !pawn?.IsValid() || !pawn.IsAlive()) return; now = Instance.GetGameTime(); wake(); (ORDERS[word.slice(1)] ?? ORDERS.help)(person(pawn), value); }));
 
@@ -188,11 +187,11 @@ Instance.SetThink(() => {
     });
 });
 function reset() {
-    now = last = Instance.GetGameTime(); wake(); waiting = []; news = []; found = new Map(); shuffling = coming = false; plants = true; for (const p of people.values()) Object.assign(p, { ride: undefined, free: 0, bounce: 0 });
+    now = last = Instance.GetGameTime(); wake(); waiting = []; news = []; found = new Map(); shuffling = coming = false; for (const p of people.values()) Object.assign(p, { ride: undefined, free: 0, bounce: 0 });
     for (const [name, value] of Object.entries(SETTINGS)) safely(name, () => Console.SetConvar(name, value));
     for (const r of roads) { r.live = r.pieces.map(() => 1); safely("clear", () => clearRoad(r)); r.pieces.forEach((_, i) => safely("still", () => shake(r, i, 0))); safely("color", () => color(r, "120 120 120")); }
     for (const k of rocks) { k.state = "up"; safely("rock", () => { put("rock_" + k.i, k.at); show("rock_" + k.i); }); }
-    safely("weather", () => setWeather("clear")); safely("plants", () => tell("plant", "TurnOn")); safely("fly in", () => { flyIn(); tablePlaces(); }); say("Look at the sky: the islands arrive.   !help shows all commands", 10);
+    safely("weather", () => setWeather("clear")); safely("fly in", () => { flyIn(); tablePlaces(); }); say("Look at the sky: the islands arrive.   !help shows all commands", 10);
 }
 Instance.OnActivate(reset);
 Instance.OnRoundStart(reset);
