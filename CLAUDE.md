@@ -97,6 +97,7 @@ templates\BUILD_MAP.bat ADDON MAP [good|nolight]        build a small test map w
 node projects/undertale/tests/surf_course/surf_course.sim.mjs   Undertale surf (felipe only: reads the test addon)
 node projects/undertale/tests/three_games/three_games.sim.mjs   Undertale Simon, 9 Colors, Dodge course (felipe only)
 bash projects/undertale/build_all.sh N fine              Undertale: generate, compile and check the whole map (felipe only, CS2 closed)
+bash projects/undertale/build_final.sh N                  Undertale: after build_all.sh, the final build with vis (felipe only, CS2 closed, 15 minutes)
 python projects/undertale/make_radar.py                    Undertale: installs the original minimap (felipe only, no map build)
 bash projects/undertale/all_sims.sh [extras]             Undertale, all games of the whole map (felipe only). extras: the new modes that are kept for a future map
 node sim/run.mjs [SCRIPT.js]                            simulated match for jail_electric.js

@@ -8,10 +8,11 @@ Load: `map_workshop jail_undertale jb_undertale`. Only on PC felipe. Original ma
 
 **After João's bug test (2026-12-26, script only, no build):**
 - No fall damage inside the cells (`CELLS` box). The zones of the original did not hold in the game for players who spawn inside them; in the simulator they do.
+- Paint camera: João was stuck in the paint room, most likely because a new script was installed while the camera was on. `freePawn()` now ends it after a script restart, death, new life and noclip.
 - Nothing is written in the chat any more (`say` is only for test commands). `notice()` shows a line on the screen, to one player or to all.
 - Every cell winner gets a prize (`wonCell`). The original draws 0 to 2 vents, places and guns per round: the first winner got nothing in 4% of the rounds, the second in 30%. Now a health shot. Also: in cells 2, 2b and 6 the crown zone sticks out and could eat the prize, and most of the finish in cell 6 has no crown.
 
-**No visibility in the published map, on purpose.** Tested vis alone: cells of 8 units need more than 9.6 GB of memory (stopped), 32 units 4 min, 16 units 12 min. Both finish, but `tools/vis_eyes.mjs` says 0.2 to 0.5% of the wide sight lines from places where a player stands are hidden, some only 260 units long (`2382 887 61`, `-2176 492 56`). Not looked at in the game, so the checker could be too strict. Next try, if FPS is a problem: a shell of `visblocker` boxes like Arcade.
+**Visibility works since build 19 (2026-12-26), the Arcade way:** `bash projects/undertale/build_final.sh N` (CS2 closed, 14.5 minutes, 5 GB of memory): 436 blockers from `tools/bsp_solid_boxes.mjs`, 32 unit cells, light 4096. 0 of 125,833 sight lines wrongly hidden, from standing places 2 of 355,205 (over 5000 units long), 4.3% of the map drawn. The source in the addon stays without blockers. Without the shell the same cells hid 0.2 to 0.5% (8 unit cells: over 9.6 GB, stopped). The log says "160 meshes with no vis membership" (2 without vis): 514 triangles, not looked at. Backups: `build18_cubemaps.vpk` (without vis), `build19_vis.vpk`. Not seen in the game yet.
 
 ## START HERE: state after the play test of build 9 (2026-12-25)
 Fixed in build 14, **not seen in the game yet**. João's screenshots of build 9: `C:\Joao\undertale_import\playtest_build9\32-41` (PC felipe). The map he played: `C:\Joao\undertale_import\jb_undertale_build9.vpk`.
