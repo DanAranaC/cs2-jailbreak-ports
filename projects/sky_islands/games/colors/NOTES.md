@@ -1,7 +1,7 @@
-# Advanced colors (addon `jail_sky_games`, map `colors`, PC joao-victor)
+# Colors (addon `jail_sky_games`, map `colors`, PC joao-victor)
 
 First game of our own map, in its own test map. Made around its own middle, fits the box of 1600 x 1600. Only plain blocks, no looks yet.
-**State 2026-12-26:** built with light. Simulator 57 ok. **Not seen in the game yet.**
+**State 2026-12-26:** version 1 played by João ("really good, design really good"). Version 2 has all his ideas: written, simulator 85 ok (3 seeds). **Version 2 is NOT built yet** (CS2 was open) and not seen in the game.
 
 Load: `map_workshop jail_sky_games colors`
 
@@ -9,34 +9,39 @@ Load: `map_workshop jail_sky_games colors`
 |---|---|
 | everything | `bash projects/sky_islands/games/build.sh colors` (about 1 and a half minutes, CS2 closed) |
 | only the script | `python projects/sky_islands/games/colors/build_colors.py --script`, then `mp_restartgame 1` |
-| simulator | `node projects/sky_islands/games/colors/colors.sim.mjs [PART]` (13 s) |
+| simulator | `node projects/sky_islands/games/colors/colors.sim.mjs [PART]` (10 s) |
 
 Do not save the map in Hammer: the program writes it again.
 
 | File | What |
 |---|---|
-| `../common.py` | shared by all games: materials, lamps, texts, sounds, HUD, spawns |
-| `build_colors.py` | the map | 
-| `colors_ui.py` | colors and screens |
-| `colors.js` | the game |
+| `../common.py` | shared by all games: materials, lamps, texts, sounds, HUD, spawns. `/*INCLUDE x.js*/` puts files together |
+| `build_colors.py` | the map |
+| `colors_ui.py` | colors, screens, menu |
+| `floor.js` | pictures of the floor: 18 shows while nobody plays (`IDLE`), 10 ways to change the colors (`WIPES`), rings |
+| `kinds.js` | the 30 commands (`KINDS`), CS questions (`TRIVIA`) |
+| `colors.js` | the game, menu, towers, events |
 
 ## How it works
-- Floor: 15 x 15 cells of 60 (`cell_0` is south west), 9 colors of 5 x 5 cells. The script colors them 16 times per second, only cells that change. Every shape is a **list of cells**, so what you see is what counts.
-- Around the floor: 60 lights as a clock, green to red.
-- 12 orders and 4 levels with the times of Arcade. Orders come from a shuffled pack.
-- Ladders became **blocks** that come up where nobody stands. "Look at" uses 4 towers: STAR north, HEART east, MOON south, BOLT west.
-- From Hard on, the colors change places every 3 orders. On Extreme the pictures go away after 2 s (after 10 orders).
-- Mode **Floor drops**: wrong cells vanish, who falls is out. 330 deep, the script brings people out.
-- Everybody gets SAFE or WRONG with the reason.
-- Guard desk (green): level, mode, damage 0 / 25 / 50 / deadly, stop when N are left, gets harder. Guards do not play.
+- Floor: 15 x 15 cells of 60 (`cell_0` is south west). 9 colors, **all mixed**, squares of 5 / 3 / 2 / 1 cells (easy to extreme). The script colors only cells that change. Every shape is a **list of cells**, so what you see is what counts.
+- Around the floor: 60 lights as a clock. On top of the screen: seconds and a bar.
+- **New command** = one entry in `KINDS`: `make` gives the text and fills `safe` (right cells), `tests`, `tick`, `paint`, `press`, `chat`. Then teach `follow()` in the simulator.
+- Simple commands (17) can come two at once. Games (13): memory, moving circle, lava, wave, red light, boxes, climb, decoys, Simon, math, typing, trivia, groups.
+- Math, typing: everybody has an own question, so nobody copies from the chat. Simon: the wall is the same for all, progress is per player.
+- Waves from different sides come one after the other: two at once can not always be jumped (found by the simulator).
+- Blocks, boxes and targets wait under the pit and come up where nobody stands.
+- Mode **Floor drops**: wrong cells vanish, who falls is out. Commands without cells: a mistake puts you out.
+- Guard desk (green), four tabs: PLAY, COMMANDS (each one on or off), ADVANCED (14 settings), MODIFIERS (6, a preview, all off).
 - `O` in the script = middle of the island in the final map.
 
+## Open: the buttons of the menu click too low
+João (2026-12-26): he must aim **below** a button. His screen is 1920x1200, the picture of the game was 1080 high with a black strip below. That fits, but it is **not proved**: `cs2_video.txt` already said 1920x1200. The menu now shows `clicked: NAME` at the bottom of the screen (only with `DEBUG`). Compare the button he aims at with that name. The same distance everywhere, or more at the bottom?
+
 ## Test commands
-`!bots 8` (they play by themselves) | `!start` `!stop` `!kick` | `!level easy medium hard extreme` | `!mode classic drops` | `!damage 0 25 50 100` | `!order circle` (only this one; without a name: random) | `!win` | `!floor` (hole for 3 s) | `!go desk floor pit` | `!where`
-Orders: color side corners line cross circle blocks look jump crouch walk run
+`!bots 8` (most of them do everything right) | `!start` `!stop` `!kick` | `!level easy medium hard extreme` | `!mode classic drops` | `!damage 0 25 50 100` | `!order simon` (only this one; without a name: random) | `!kinds` (all names) | `!mod dark moon third swap liar blink` (one name, on or off) | `!adv size 1` | `!show snake` (one floor show) | `!win` | `!floor` (hole for 3 s) | `!go desk floor pit` | `!where`
 
 ## Only the game can show
-Do the cells take the color? Is it bright enough? Is the script smooth with 30 people (simulated: about 450 cell colors per second)? Does the third person camera look good? Do cells close cleanly after a fall?
+Boxes: can you climb in, is 48 wide enough? Climb: is the way up clear? Do blocks and boxes that come up push players well? Do decoys hit the flying boxes? Are the Simon squares easy to aim at from everywhere? Do words fit on the towers? Is it smooth with 30 people (simulated: about 900 cell colors per second)?
 
-## Next, after João played it
-Memory (3 orders in a row), Shrinking (a color goes away each round), Opposite (do not do what it says).
+## Later
+Shrinking (a color goes away each round), Opposite (do not do what it says).

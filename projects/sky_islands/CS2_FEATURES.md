@@ -29,7 +29,7 @@ Marks: **[played]** works in one of our maps | **[built]** in a map, João has n
 ## Ideas for every game
 | Game | The "is this CS2?" moment |
 |---|---|
-| **Advanced colors** | the floor is a screen, colors change places, wrong cells fall away |
+| **Colors** | the floor is a screen, 30 commands, wrong cells fall away |
 | **Timer deathrace** | blocks fill with light like a clock before they go, the whole island changes between green and blue light with the beat |
 | **Arenas** | name against name on the screen before the fight, the walls sink into the floor, the ladder of winners as a live board |
 | **Hide and run** | the guard sees through the camera of a drone, a cloud of smoke moves over the field, own cover that comes out of the ground |

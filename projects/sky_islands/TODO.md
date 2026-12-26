@@ -12,7 +12,7 @@ Marks: `[ ]` open, `[x]` done, **(J)** João decides or tests.
 4. Riding a flying island is buggy (the game even reported a player stuck in the hall). New idea: **freeze the players while the islands move.**
 
 **João, 2026-12-26 (later): start the games now, one after the other**, each in its own small test map (`games/`), and use what is new in CS2: `CS2_FEATURES.md`. They count from their own middle, so they fit wherever step 3 puts them. Steps 1 to 4 stay open for the map itself.
-**NOW: Advanced colors**, waiting for his first play test (`games/colors/NOTES.md`).
+**NOW: Colors**, version 2 with his ideas is written, build it with CS2 closed, then he plays it (`games/colors/NOTES.md`).
 
 ## Step 1: freeze while the islands move  <- NOW
 - [x] everybody stands still while islands fly, and can move again when they have landed
@@ -50,7 +50,7 @@ No blocks before João says yes to the drawing.
 ## Step 5: the games, one after the other
 For each game: 1. look at other maps, 2. short plan and drawing, **(J)** yes, 3. blocks, 4. script and simulator, 5. **(J)** plays it, 6. fix, done. Then the next one.
 Order is a suggestion:
-- [ ] Advanced colors: built 2026-12-26, floor as a screen, mode Floor drops. **(J)** play it
+- [ ] Colors: version 1 played 2026-12-26, he likes it. Version 2 (30 commands, mixed floor, menu with tabs, modifiers) is written, not built. **(J)** play it
 - [ ] Sky climb: real climbing with different obstacles, not one spiral. 4 difficulties, portals opened by the guard
 - [ ] Hide and run: wider, fewer covers, fair for both sides
 - [ ] Timer deathrace (green and blue blocks)

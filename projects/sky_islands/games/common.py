@@ -1,6 +1,6 @@
 """Shared parts for the test map of ONE game (joao-victor or felipe). Each game is made around its own middle (0, 0, 0) and fits the island box of 1600 x 1600.
     from common import *;  g = Game("colors"); g.block(lo, hi, MAT); g.brush(name, [mesh]); ... g.finish(DATA)"""
-import json, math, os, shutil, sys
+import json, math, os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..")); sys.path.insert(0, os.path.join(ROOT, "tools"))
 from meshgen import *
 CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; ADDON = "jail_sky_games"
@@ -48,7 +48,7 @@ class Game:
         self.b.point(dict(classname="custom_hud_layout", targetname=name + "_hud", layout=f"panorama/layout/custom_game/{name}.vxml", observable=1), (0, 0, 300))
     def finish(self, data, t, ct, moon=dict(brightness=".35", color="150 175 255", skyintensity=".35"), sun=(48, 215)):
         """t, ct = lists of (x, y, z, yaw)"""
-        js = open(os.path.join(HERE, self.name, self.name + ".js"), encoding="utf8").read(); assert js.count("/*MAPDATA*/{}") == 1; put(f"maps/scripts/{self.name}.js", js.replace("/*MAPDATA*/{}", json.dumps(data, separators=(",", ":"))))
+        read = lambda n: open(os.path.join(HERE, self.name, n), encoding="utf8").read(); js = re.sub(r"/\*INCLUDE (\S+)\*/", lambda q: read(q[1]), read(self.name + ".js")); assert js.count("/*MAPDATA*/{}") == 1; put(f"maps/scripts/{self.name}.js", js.replace("/*MAPDATA*/{}", json.dumps(data, separators=(",", ":"))))
         if "--script" in sys.argv: print("only the script written, no build needed"); return
         E, b = self.E, self.b; n = dict(info_player_terrorist=list(t), info_player_counterterrorist=list(ct))
         b.point(dict(classname="point_script", targetname="game_script", cs_script=f"maps/scripts/{self.name}.vjs"), (0, 0, 200)); drop = set()
