@@ -35,6 +35,9 @@ def pieces(close=True):
     for P in F:
         n = list(normal([tuple(p) for p in P])); faces.append(dict(n=n if sum(k * (p - m) for k, p, m in zip(n, P[0], mid)) > 0 else [-k for k in n], p=P))
     out.append(dict(id=9640, name="", faces=faces, lo=[-1464, -160, min(p[2] for p in T + B)], hi=[-736, 96, max(p[2] for p in T + B)], mask=1, ride=None))
+    if close:       # last easy ramp: two flat pieces in one line, but the seam between them took 20% of the speed at 500 units per second. One long piece
+        a, b = (next(x for x in out if x["id"] == i) for i in (2246, 2245)); end = b["hi"][0]; b["hi"][0] = a["hi"][0]; out.remove(a)
+        for f in b["faces"]: f["p"] = [[a["hi"][0] if abs(p[0] - end) < .1 else p[0], *p[1:]] for p in f["p"]]
     return out + bends(out) if close else out
 
 def bends(R):
@@ -100,6 +103,7 @@ if __name__ == "__main__":
         json.dump(out, open(DATA, "w"), separators=(",", ":")); print(len(out), "pieces")
     R = pieces("old" not in sys.argv); L, J = launches(R); print(len(L), "launches", {b: sum(q["m"] == b for q in L) for b in (1, 2, 4)}, "| pieces without direction:", [b["id"] for b in R if not b["ride"]])
     print("steps at joints:", sorted({(i, bit, s) for i, bit, h, s in J if h == .6 and abs(s) > .3}))
+    L += [dict(id=2246, m=1, h=h, p=[-1284, 6144 + k * 192 * h, round(-4800 - 224 * h + 21.7, 1)], d=[-1, 0, 0], u=[0, -30 * k]) for h in (.3, .6, .9) for k in (1, -1)]       # over the old seam of the last easy ramp
     if "near" in sys.argv:       # only around the places that Joao reported, with more heights
         L = [q for q in launches(R, (.12, .25, .38, .5, .62, .75, .88))[0] if any(math.dist(q["p"], w) < 330 for w in REPORTED)]; print(len(L), "launches near the reported places")
     if "jail" in sys.argv:       # only the surf in the jail, more heights, and straight down the slope before it (across its joint at x -1152)

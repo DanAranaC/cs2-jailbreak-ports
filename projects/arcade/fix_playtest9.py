@@ -50,6 +50,8 @@ assert at <= WIDE * WIDE, at
 top = page[:at // WIDE * TILE + TILE][page[:at // WIDE * TILE + TILE] < 1].max(); BASE = np.array([.149020, .176471, .266667]) ** 2.2 * 1.6 * top; g = np.clip(page / top, 0, 1); im = np.where(g <= .0031308, g * 12.92, 1.055 * g ** (1 / 2.4) - .055)
 T = os.path.join(ADDON, "materials", "jb_arcade") if len(sys.argv) < 2 else sys.argv[1]; Image.fromarray((im * 255).round().astype(np.uint8)).convert("RGB").save(os.path.join(T, "ramp_light.tga"))
 open(os.path.join(T, "ramp_light.vmat"), "w", newline="\n").write('"Layer0"\n{\n\t"shader"\t\t"csgo_unlitgeneric.vfx"\n\t"TextureColor"\t\t"materials/jb_arcade/ramp_light.tga"\n\t"g_vColorTint"\t\t"[%.6f %.6f %.6f 0.000000]"\n\t"SystemAttributes"\n\t{\n\t\t"PhysicsSurfaceProperties"\t\t"rock"\n\t}\n}\n' % tuple(BASE))
+if len(sys.argv) < 2:       # the map build does not compile new materials by itself
+    import subprocess; r = subprocess.run([ADDON.split("\\content\\")[0] + r"\game\bin\win64\resourcecompiler.exe", "-nop4", "-f", "-i", os.path.join(T, "ramp_light.vmat")], capture_output=True, stdin=subprocess.DEVNULL); assert b" 0 failed" in r.stdout, r.stdout[-600:]
 print("ramp light 5 50 95 %", np.percentile(done, [5, 50, 95]).round(3)); compact(m); save_checked(m, out(ENV))
 # 3. light boxes that cut a part
 m = load(CUB); C = m["E"]; skip = lambda c, n: c in ("func_rotating", "func_tanktrain", "func_movelinear", "func_tracktrain") or n.startswith(("by_", "surf_easy", "surf_medium", "surf_hard"))
