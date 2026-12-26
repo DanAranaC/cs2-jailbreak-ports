@@ -1,5 +1,5 @@
 // Does vis hide something that a player can see? Random pairs of points with a free line in the original BSP must be visible in the compiled map.
-// node tools/vis_check.mjs MAP.bsp MAP.vpk [CAMERAS]
+// [WHOLE=1] node tools/vis_check.mjs MAP.bsp MAP.vpk [CAMERAS]     WHOLE=1 for every map but Arcade
 import { readFileSync } from "node:fs";
 const b = readFileSync(process.argv[2]), lump = (i) => b.subarray(b.readInt32LE(8 + 16 * i), b.readInt32LE(8 + 16 * i) + b.readInt32LE(12 + 16 * i)), LS = b.readInt32LE(16 + 160) === 0 ? 56 : 32;
 const pl = lump(1), nd = lump(5), lf = lump(10), P = new Float64Array(pl.length / 5), C = new Int32Array(nd.length / 32 * 3), solid = new Uint8Array(lf.length / LS), head = lump(14).readInt32LE(36);
@@ -24,7 +24,8 @@ const oR = nN * 8, oM = oR + nR * 8 + nL * 8 + nE * 2, oV = oM + nM * 8, ROW = 5
 const leaf = (q) => { let n = 0, lo = box.slice(0, 3), hi = box.slice(3, 6); if (q.some((t, k) => t < lo[k] || t > hi[k])) return; while (!(X.readUInt32LE(n * 8) & 1)) { let o = 0; for (let k = 0; k < 3; k++) { const m = (lo[k] + hi[k]) / 2; if (q[k] >= m) { o |= 1 << k; lo[k] = m; } else hi[k] = m; } n = (X.readUInt32LE(n * 8) >>> 1) + o; } return { n, lo, hi }; };
 function clusters(q) { const l = leaf(q); if (!l) return []; const c = q.map((t, k) => Math.min(3, Math.floor((t - l.lo[k]) / (l.hi[k] - l.lo[k]) * 4))), bit = c[0] + 4 * c[1] + 16 * c[2], out = []; const s = X.readUInt32LE(l.n * 8) >>> 1, n = X[l.n * 8 + 4]; for (let r = s; r < s + n; r++) { const o = oR + r * 8, a = X.readUInt16LE(o) & 0x7fff, m = X[o + 5] | X[o + 6] << 8 | X[o + 7] << 16; if (X[oM + m * 8 + (bit >> 3)] >> (bit & 7) & 1) out.push(a); } return out; }
 let seed = 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647, open = []; // points inside the rooms, one place in the grid at a time so shafts do not take over
-const lo = [-4554, -6784, -16104], hi = [6016, 7200, 16032], reg = new Map(); for (let t = 0; t < 6e6 && open.length < 60000; t++) { const q = lo.map((l, k) => (k === 2 && t % 8 ? -2800 + rnd() * 4800 : l + rnd() * (hi[k] - l))); if (!isSolid(q)) open.push(q); }
+const ALL = process.env.WHOLE, H = lump(14), F = (o) => Math.round(H.readFloatLE(o)); // WHOLE=1: the box of the .bsp itself. Without it: Arcade
+const lo = ALL ? [F(0), F(4), F(8)] : [-4554, -6784, -16104], hi = ALL ? [F(12), F(16), F(20)] : [6016, 7200, 16032], reg = new Map(); for (let t = 0; t < 6e6 && open.length < 60000; t++) { const q = lo.map((l, k) => (!ALL && k === 2 && t % 8 ? -2800 + rnd() * 4800 : l + rnd() * (hi[k] - l))); if (!isSolid(q)) open.push(q); }
 const N = +process.argv[4] || 3000; let pairs = 0, bad = 0, none = 0, frac = 0, cams = 0, tnone = 0; const worst = new Map(), hid = [];
 for (let i = 0; i < N; i++) {
     const a = open[Math.floor(rnd() * open.length)], ca = clusters(a); if (!ca.length) { none++; continue; } const row = new Uint8Array(ROW); for (const c of ca) for (let k = 0; k < ROW; k++) row[k] |= X[oV + c * ROW + k];
