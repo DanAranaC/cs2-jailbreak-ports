@@ -145,6 +145,24 @@ def surf_ramps():
             for p in f["p"]: q = min(move, key=lambda m: max(abs(u - v) for u, v in zip(m, p))); assert max(abs(u - v) for u, v in zip(q, p)) < .3, (i, p, q); P.append(tuple(float(v) for v in move[q])); moved += P[-1] != p
             f["p"] = P; nn = np.cross(np.subtract(P[1], P[0]), np.subtract(P[2], P[0])); nn = nn / np.linalg.norm(nn); f["n"] = tuple(float(v) for v in (nn if np.dot(nn, f["n"]) > 0 else -nn)); f["d"] = float(np.mean([np.dot(f["n"], p) for p in P]))
         print("joined ramp", i, "step", step, "points moved", moved)
+    # straight pieces of one entity with the same shape, end to end: one long piece. João was stopped dead at such a joint (surf hard, x -711), and a joint that is not there can not stop anybody
+    again = True
+    while again:
+        again = False
+        for a in [x for x in B if x["id"] in old]:
+            for ax in (0, 1):
+                hi = max(p[ax] for f in a["f"] for p in f["p"]); end = [f for f in a["f"] if f["n"][ax] > .9999]
+                if len(end) != 1: continue
+                for c in [x for x in B if x["id"] in old and x is not a and x["ent"] == a["ent"]]:
+                    start, far = [f for f in c["f"] if f["n"][ax] < -.9999], [f for f in c["f"] if f["n"][ax] > .9999]
+                    if len(start) != 1 or len(far) != 1: continue
+                    key = lambda f: sorted(tuple(round(float(v), 1) for v in p) for p in f["p"]); flat = lambda x: sorted((*(round(float(v), 3) + 0. for v in f["n"]), round(float(f["d"]), 1)) for f in x["f"] if abs(f["n"][ax]) < .9999)
+                    if key(end[0]) != key(start[0]) or flat(a) != flat(c) or any(abs(f["n"][ax]) > 1e-3 for x in (a, c) for f in x["f"] if abs(f["n"][ax]) < .9999): continue
+                    to = max(p[ax] for f in c["f"] for p in f["p"])
+                    for f in a["f"]: f["p"] = [tuple(to if k == ax and abs(p[ax] - hi) < .1 else float(v) for k, v in enumerate(p)) for p in f["p"]]
+                    end[0].update(d=far[0]["d"], m=far[0]["m"], u=far[0]["u"], v=far[0]["v"], vis=far[0]["vis"]); B[:] = [x for x in B if x is not c]; OF[c["ent"]] = [x for x in OF[c["ent"]] if x is not c]; old.pop(c["id"]); print("one long ramp: ", c["id"], "into", a["id"]); again = True; break
+                if again: break
+            if again: break
     return set(old)
 
 # ---------------------------------------------------------------- the map
@@ -157,6 +175,8 @@ def build():
         for f in x["f"]: f["m"] = "undertale/ruins_floor_path"
     RAMPS = surf_ramps()
     SURF = [x for x in OF[0] if x["id"] in RAMPS]
+    import ramp_light; own = {x["ent"] for x in B if x["id"] in RAMPS}     # all ramps share one painted light, see ramp_light.py
+    ramp_light.paint([x for x in B if x["id"] in RAMPS], os.path.join(CS2, "content", "csgo_addons", ADDON, "materials", "jb_undertale", "hotland_ground_color.png"), r"C:\Users\joaoc\Downloads\jb_undertale\bsp\jb_undertale_v1c.bsp", {int(KV[i]["model"][1:]) if i else 0: vec(KV[i].get("origin")) if i else (0, 0, 0) for i in own}, OUT, A["mats"])
     for x in OF[0]:
         if x["id"] in RAMPS:     # one hull in an entity: the only kind of ramp without bugs (see tests/ramp_test/NOTES.md)
             k = mesh(b, x, "convex_single", hidden=False); b.link(b.brush_entity(dict(classname="func_brush", targetname="surf_ramps", Solidity=0, spawnflags=2, StartDisabled=0, rendercolor="255 255 255", renderamt=255), [k])); n["ramp"] += 1; b.link(mesh(b, lifted(x, SURF), "none", hidden=False)); continue     # the copy in the world is only for the light: entities have no lightmap
@@ -243,6 +263,7 @@ def build():
     for bn, plate, (x, y, z) in COLOR_BUTTONS: b.link(sign(plate, x, W, z + 24, 16, 16)); button(x, W, z)
     for on, x in [("dmg_" + n, x) for n, x in zip(("0", "25", "50", "ik"), (-406, -426, -446, -466))] + [(f"stop_{q}", -346) for q in range(11)]:      # yellow: the choice of now
         b.link(b.brush_entity(dict(classname="func_brush", targetname="colors_on_" + on, Solidity=1, spawnflags=2, StartDisabled=int(on not in ("dmg_ik", "stop_0")), rendercolor="255 255 255", renderamt=255, disableshadows=1), [sign("on_" + on, x, W + 1.2, 88, 16, 16, .05)]))
+    for q in ("genocide_c4", "pacifist_c4", "neutral_c4"): b.point(dict(classname="prop_dynamic_override", targetname="bomb_" + q, model="weapons/models/c4/weapon_c4.vmdl", solid=0, StartDisabled=1, rendercolor="255 255 255", renderamt=255), (-2144, 1040, 4))     # the item of a route, moved and shown by showBombs()
     b.link(sign("paint_help", 1172, 4088, 600, 148, 74)); b.link(sign("paint_guards", 596, 4088, 600, 148, 74))
     for m, o in [("pillar3", (-713.75, 789.25, 143.25)), ("pillar4", (-479.25, 737.25, 51.25)), ("pillar2", (-321, 557, 79)), ("pillar2", (-2553.15, 4236.22, 79))] + [("pillar", (x, y, 256.25)) for x, y in ((-448, 640), (-1760, 1408), (-2688, 3808), (-3456, 3808), (-3600, 3104), (320, 480))]: b.point(dict(classname="prop_static", model=f"models/undertale/{m}.vmdl", solid=6, rendercolor="255 255 255", renderamt=255, skin="default"), o)
     for s in FXS:

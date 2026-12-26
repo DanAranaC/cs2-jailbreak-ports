@@ -8,7 +8,7 @@ const BASE = process.env.BASE === "1";      // the map without extras/, like bui
 const joined = BASE ? "const K = { games: [] }, kitClick = () => { };" : [extra("kit.js"), ...files.map(f => `{ // ---- extras/${f}\n${extra(f)}\n}`)].join("\n");       // the same as with_extras in build_full.py. ONLY=name,name leaves the other files out
 const src = fs.readFileSync(new URL("undertale.js", HERE), "utf8").replace(/^import .*$/m, "").replace("/*MAPDATA*/{}", "DATA_IN").replace("/*EXTRAS*/", () => joined), WORLD = JSON.parse(fs.readFileSync(WORK + "world.json", "utf8"));
 const vmap = fs.readFileSync(process.env.VMAP ?? "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_undertale/maps/jb_undertale.vmap", "latin1");
-const IN_MAP = new Set(vmap.match(/(?<=\0)(?:e\d+(?:_[fb]\d+)?|(?:make|hang)_[a-z0-9_]+|fx_[a-z]+\d|draw_hud|draw_clue|colors_on_[a-z0-9_]+)(?=\0)/g));
+const IN_MAP = new Set(vmap.match(/(?<=\0)(?:e\d+(?:_[fb]\d+)?|(?:make|hang)_[a-z0-9_]+|fx_[a-z]+\d|draw_hud|draw_clue|bomb_[a-z0-9_]+|colors_on_[a-z0-9_]+)(?=\0)/g));
 const SCREEN = new Set(execFileSync("python", ["-c", "import sys; sys.path.insert(0, sys.argv[1]); import paint_ui; print(paint_ui.layout(sys.argv[2] != '1'))", decodeURIComponent(HERE.pathname).slice(1), process.env.BASE ?? "0"], { encoding: "utf8" }).match(/(?<=id=")[^"]+/g));      // the parts of the screens that really exist
 export const byName = n => Object.entries(E).filter(([, e]) => e.n === n).map(([i, e]) => ({ id: Number(i), ...e }));
 export const results = []; export const ok = (name, c) => { console.log(c ? "ok  " : "FAIL", name); if (!c) process.exitCode = 1; };

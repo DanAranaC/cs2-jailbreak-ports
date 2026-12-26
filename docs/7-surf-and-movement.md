@@ -19,6 +19,8 @@ Found with jb_undertale, 2026-12-24/25. Full records: `projects/undertale/tests/
 
 **Look for ramps outside the surf room too.** Arcade has a small surf inside one jail, made of plain rock pieces without the ramp texture: the same stops, found only when João asked.
 
+**Fewest joints:** two straight pieces with the same shape, end to end in one entity, become one long piece (`surf_ramps()` in Undertale). `!auto` had 0 stops there, João still got one by hand.
+
 ## Steps between ramps
 Undertale had two steps of 8 units down. João felt them as "not connected". We moved the corners so the surface is closed, and left everything else as it was. Look for steps before the first test: `ramps.py` lists the joints.
 

@@ -53,6 +53,12 @@ T("cheese on the table can be taken", () => {
     const [w, t] = start(); go(w, t, "cheese"); inspect(w, t); go(w, t, "mouse"); aim(w, t, "mousehole_button"); w.tick(1); const e = w.ent("cheese_weapon"), gap = () => { const g = e.weapon.GetAbsOrigin(); return Math.hypot(g.x - t.p.x, g.y - t.p.y, g.z - t.p.z); };
     ok("the cheese waits on the table", gap() > 30); w.put(t, -544, 1440, 1); w.tick(.3); ok(`touching the table brings it to the player (${gap().toFixed(0)} away)`, gap() < 12);
 });
+T("genocide with a knife: the ghost does not hide the real item", () => {
+    const [w, t] = start(), me = () => w.script.people.get(t.ctl.GetPlayerSlot()), mid = b => [0, 1, 2].map(i => (b[i] + b[i + 3]) / 2); let ghost = false;
+    for (const n of ["dog", "flowey", "dummy", "mettaton", "sans"]) { const tr = w.ent(`pacifist_${n}_trigger`); if (tr) { const b = w.script.boxOf(tr), c = mid(b); w.put(t, c[0], c[1], b[2] + 8); } for (let i = 0; i < (n === "sans" ? 30 : 20); i++) { w.script.tell(w.ent(`genocide_${n}_damage_filter`), "testactivator", "", me()); w.tick(.5); ghost ||= w.ent("neutral_c4").exists; } }
+    const g = w.ent("genocide_c4"); ok("a slow genocide brings the ghost first", ghost); w.tick(6); ok("then only the genocide item is there", g.exists && !w.ent("neutral_c4").exists && !w.ent("neutral_c4_model").exists);
+    const bomb = () => w.state.get("bomb_genocide_c4"); ok("its bomb is visible", bomb() === true); w.put(t, ...g.at3); w.tick(.4); ok("worn: fast, bomb hidden", g.owner === me() && me().speed === 1.2 && bomb() === false);
+});
 T("route items can be swapped", () => {
     const [w, t] = start(), me = () => w.script.people.get(t.ctl.GetPlayerSlot()), spawn = n => { w.script.tell(w.ent(n + "_template"), "forcespawn", "", me()); w.tick(.5); }, P = w.ent("pacifist_c4"), G = w.ent("genocide_c4");
     spawn("pacifist_c4"); w.put(t, ...P.at3); w.tick(.3); ok("pacifist worn", P.owner === me()); const heart = w.ent("pacifist_c4_hearts3"); w.put(t, -1500, 1040, 3); w.tick(.3); const m = mid(w.script.boxOf(heart)); ok(`the hearts go with the player (${m.map(Math.round)})`, Math.hypot(m[0] + 1500, m[1] - 1040) < 200);
