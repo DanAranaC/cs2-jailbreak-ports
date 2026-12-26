@@ -14,7 +14,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | Surf ramps, bhop, gravity, push | `docs/7-surf-and-movement.md` |
 | How each minigame was made | `docs/8-minigames.md` |
 | **Our own map: islands in the sky** (started 2026-12-26, felipe only) | `projects/sky_islands/TODO.md` (one step at a time), then `PLAN.md` and `map/NOTES.md` |
-| **Games of our own map, one by one** (test maps, addon `jail_sky_games`, joao-victor) | `projects/sky_islands/games/GAME/NOTES.md`, ideas and new CS2 features: `projects/sky_islands/CS2_FEATURES.md` |
+| **Games of our own map, one by one** (test maps, addon `jail_sky_games`, both PCs: everything is made by the scripts in the repo) | `projects/sky_islands/games/GAME/NOTES.md`, ideas and new CS2 features: `projects/sky_islands/CS2_FEATURES.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
 | Arcade (finished 2026-12-26, PC joao-victor, upload by João) | `projects/arcade/NOTES.md`, from "START HERE" |
 | Changing Undertale again (finished 2026-12-26 with build 19, friends-only on the Workshop, PC felipe). New minigame modes for a future map: `projects/undertale/extras/README.md` | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |
@@ -107,7 +107,7 @@ bash projects/undertale/build_all.sh N fine              Undertale: generate, co
 bash projects/undertale/build_final.sh N                  Undertale: after build_all.sh, the final build with vis (felipe only, CS2 closed, 15 minutes)
 python projects/undertale/make_radar.py                    Undertale: installs the original minimap (felipe only, no map build)
 bash projects/undertale/all_sims.sh [extras]             Undertale, all games of the whole map (felipe only). extras: the new modes that are kept for a future map
-bash projects/sky_islands/games/build.sh colors          Sky islands: one game as its own test map (joao-victor, CS2 closed). Tests: node projects/sky_islands/games/colors/colors.sim.mjs
+bash projects/sky_islands/games/build.sh colors          Sky islands: one game as its own test map (both PCs, CS2 closed). Tests: node projects/sky_islands/games/colors/colors.sim.mjs
 node sim/run.mjs [SCRIPT.js]                            simulated match for jail_electric.js
 node sim/arcade.test.mjs                                simulated match for jail_arcade.js
 node sim/arcade2.test.mjs                               second match: panels, dodge course, Tapper, disco

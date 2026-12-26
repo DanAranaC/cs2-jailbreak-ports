@@ -1,4 +1,4 @@
-# Colors (addon `jail_sky_games`, map `colors`, PC joao-victor)
+# Colors (addon `jail_sky_games`, map `colors`, both PCs)
 
 First game of our own map, in its own test map. Made around its own middle, fits the box of 1600 x 1600. Only plain blocks, no looks yet.
 **State 2026-12-26:** version 1 played by João ("really good, design really good"). Version 2 has all his ideas: built with light, simulator 85 ok (3 seeds). **Version 2 is not seen in the game yet.**
@@ -12,6 +12,15 @@ Load: `map_workshop jail_sky_games colors`
 | simulator | `node projects/sky_islands/games/colors/colors.sim.mjs [PART]` (10 s) |
 
 Do not save the map in Hammer: the program writes it again.
+
+## Moving to the other PC
+Nothing has to be copied: map, materials, sounds and screens are all made from the repo, with sounds that CS2 has. A fresh copy from GitHub was tested on joao-victor (2026-12-26): it generates and the simulator is ok. **Not built on felipe yet.**
+1. `git pull`
+2. Once: `python -c "import numpy, PIL"`. An error means: `python -m pip install numpy pillow`. Python must be 3.11 or newer (`python -P` in `build.sh`).
+3. CS2 closed, then `bash projects/sky_islands/games/build.sh colors` (in Git Bash)
+4. In the game: `map_workshop jail_sky_games colors`
+
+Before changing PC: commit and push here, then pull there. Ask João first what he saw in the play test of version 2: it is not written here yet.
 
 | File | What |
 |---|---|
