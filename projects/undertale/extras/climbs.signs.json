@@ -1,0 +1,180 @@
+[
+ {
+  "id": "backwards_start",
+  "at": [
+   -3450,
+   4352,
+   90
+  ],
+  "face": 270,
+  "lines": [
+   "BACKWARDS RACE",
+   "Look at the wall behind you",
+   "and hold S. Hold F: more help"
+  ],
+  "px": 0.1
+ },
+ {
+  "id": "backwards_panel",
+  "at": [
+   -2900,
+   4352,
+   290
+  ],
+  "face": 270,
+  "lines": [
+   "Buttons: choose the course",
+   "Hold F: modes, options, start"
+  ],
+  "px": 0.1
+ },
+ {
+  "id": "climb_medium",
+  "at": [
+   900,
+   -1440,
+   100
+  ],
+  "face": 90,
+  "lines": [
+   "MEDIUM CLIMB",
+   "Jump, then crouch in the air",
+   "Hold F: help and modes"
+  ],
+  "px": 0.1
+ },
+ {
+  "id": "climb_hard",
+  "at": [
+   1040,
+   608,
+   200
+  ],
+  "face": 270,
+  "lines": [
+   "HARD CLIMB",
+   "Thin poles: stop on each one",
+   "Hold F: help and modes"
+  ],
+  "px": 0.1
+ },
+ {
+  "id": "climb_easy",
+  "at": [
+   1728,
+   440,
+   200
+  ],
+  "face": 180,
+  "lines": [
+   "SUPER EASY CLIMB",
+   "Start at the star on the right",
+   "Hold F: help and modes"
+  ],
+  "px": 0.1
+ },
+ {
+  "id": "climb_panel",
+  "at": [
+   768,
+   20,
+   300
+  ],
+  "face": 0,
+  "lines": [
+   "THE CLIMBS",
+   "Hold F: modes, options, start"
+  ],
+  "px": 0.1
+ },
+ {
+  "id": "cell_2",
+  "at": [
+   -3056,
+   576,
+   150
+  ],
+  "face": 270,
+  "lines": [
+   "MAZE",
+   "Crouch and find the way",
+   "Hold F: rules and bonus"
+  ],
+  "px": 0.09
+ },
+ {
+  "id": "cell_3",
+  "at": [
+   -2736,
+   576,
+   150
+  ],
+  "face": 270,
+  "lines": [
+   "BUNNY HOP",
+   "Do not stop on a plate",
+   "Hold F: rules and bonus"
+  ],
+  "px": 0.09
+ },
+ {
+  "id": "cell_4",
+  "at": [
+   -2416,
+   576,
+   150
+  ],
+  "face": 270,
+  "lines": [
+   "LADDER CLIMB",
+   "Jump from ladder to ladder",
+   "Hold F: rules and bonus"
+  ],
+  "px": 0.09
+ },
+ {
+  "id": "cell_6",
+  "at": [
+   -1776,
+   576,
+   150
+  ],
+  "face": 270,
+  "lines": [
+   "STRAFE JUMP",
+   "Up the stairs, into the pit",
+   "Hold F: rules and bonus"
+  ],
+  "px": 0.09
+ },
+ {
+  "id": "cell_9",
+  "at": [
+   -816,
+   576,
+   150
+  ],
+  "face": 270,
+  "lines": [
+   "PIXEL CLIMB",
+   "Stop on every tiny pole",
+   "Hold F: rules and bonus"
+  ],
+  "px": 0.09
+ },
+ {
+  "id": "cell_10",
+  "at": [
+   -3056,
+   576,
+   400
+  ],
+  "face": 270,
+  "lines": [
+   "UPPER MAZE",
+   "Crouch and find the way",
+   "Hold F: rules and bonus"
+  ],
+  "px": 0.09
+ }
+]

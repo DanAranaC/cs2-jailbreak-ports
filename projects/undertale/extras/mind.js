@@ -212,7 +212,7 @@ function sweep(ends) {           // one of the two lasers of the original, so th
     const [name, track] = pick([["simonsays_laser_train", "simonsays_laser_track1"], ["simonsays_laser_train1", "simonsays_laser_track6"]]), time = ends - now >= 3 ? 2 : 1, ticket = C.spec; T(name, "setspeedreal", "0"); T(name, "teleporttopathnode", track); T("simonsays_sound_laser", "playsound");
     later(Math.max(.2, ends - now - time), () => { if (colorRun.it && C.spec === ticket) T(name, "setspeedreal", String(512 / time)); }, "laser");
 }
-const fair = () => !colors.opt.time && ["kill", "out"].includes(colors.opt.mistake) && !colors.opt.helper && colors.mode !== "practice";
+const fair = () => !colors.opt.time && SPECIAL_ORDERS.every(allows) && ["kill", "out"].includes(colors.opt.mistake) && !colors.opt.helper && colors.mode !== "practice";
 function tally(q) { if (q.kept) return; q.kept = true; if (q.n > 0 && fair() && q.p.pawn?.IsValid()) K.record(colors, "orders_" + colors.mode, q.p, q.n, false); }
 function leaveGame(q, why) { if (q.out) return; q.out = true; tally(q); if (still(q.p)) { if (onField(q.p) || q.p.at[2] < -30) movePlayer(q.p, [-860 + 60 * (C.who.indexOf(q) % 8), 1900, 2], [0, 90]); K.banner(q.p, "OUT", why, 3, "Bad"); } }
 function backIn(q, spec) { const good = CENTER.filter(c => !wrongPlace(tall(c), spec)), c = pick(good.length ? good : CENTER); movePlayer(q.p, add(c, [0, 0, 2])); }

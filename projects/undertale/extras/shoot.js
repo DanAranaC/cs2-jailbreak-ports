@@ -84,7 +84,7 @@ const winners = (g, list, points, message) => { if (!list.length) return; if (li
     const strip = p => { if (!p.pawn?.IsValid() || !p.pawn.IsAlive()) return; p.pawn.DestroyWeapons(); p.pawn.GiveNamedItem("weapon_knife"); p.name = "default"; };
     function begin() {
         const list = inside(); run.start = now; for (const p of list) run.in.set(p.slot, { p, name: playerName(p), tiles: 0, kos: 0, since: now }); run.players = list.length;
-        if (!extra()) { run.go = true; return; } if (!list.length) { if (run.by?.person) K.pop(run.by, "Nobody is on the floor"); return halt(); }
+        if (!extra()) { run.go = true; return; } if (!list.length) { if (run.by?.person) K.pop(run.by, solo ? "Go in, hold F and click Start the game" : "Nobody is on the floor"); return halt(); }
         if (!usesGuns()) for (const p of list) strip(p); if (run.mode === "teams") { shuffle(list).forEach((p, i) => { const s = run.in.get(p.slot); s.team = i % 2; K.glow(p, TEAMS[s.team].rgb); K.banner(p, `YOU ARE ${TEAMS[s.team].name}`, "", 3); }); }
         if (usesGuns()) { for (const p of list) arm(p); return go(); } K.banner(list, K.modeName(g), g.modes.find(m => m.id === run.mode).about, 2); const mine = run; K.countdown(g, 3, () => { if (run === mine) go(); });
     }
@@ -128,7 +128,7 @@ const winners = (g, list, points, message) => { if (!list.length) return; if (li
         if (now < (s.pushAt ?? 0)) return; const flat = Math.hypot(d[0], d[1]) || 1, force = Math.sqrt(pullNow() ?? .2);
         for (const q of playing()) { if (q === p) continue; const v = sub(q.at, p.at), far = Math.hypot(v[0], v[1]); if (far > 95 || Math.abs(v[2]) > 70 || far > 4 && (v[0] * d[0] + v[1] * d[1]) / far / flat < .5) continue; s.pushAt = now + .5; run.in.get(q.slot).hit = { by: p, at: now }; K.boost(q, [d[0] / flat * 400 * force, d[1] / flat * 400 * force, 200 * force]); K.sound("boing", q); break; }
     });
-    on("hurt", (p, { by }) => { if (by && by !== p && (extra() ? run.in.has(by.slot) : now < calm && calmMode !== "normal" && within(by, ARENA))) return { abort: true }; });
+    on("hurt", (p, { by }) => { if (by && by !== p && (extra() ? run.in.has(by.slot) && !run.in.get(by.slot).gone : now < calm && calmMode !== "normal" && within(by, ARENA))) return { abort: true }; });
     let calmMode = "normal";
 
     on("tick", () => {
@@ -221,7 +221,7 @@ const winners = (g, list, points, message) => { if (!list.length) return; if (li
 
     // ---- a new game
     function begin(by) {
-        const list = crowd(); if (!list.length) return by?.person && K.pop(by, "Nobody is on the court"); run = { mode: g.mode, in: new Map(), go: false, players: list.length, empty: 0, tick: 0 }; const mine = run; for (const p of list) join(p);
+        const list = crowd(); if (!list.length) return by?.person && K.pop(by, solo ? "Go in, hold F and click Start the game" : "Nobody is on the court"); run = { mode: g.mode, in: new Map(), go: false, players: list.length, empty: 0, tick: 0 }; const mine = run; for (const p of list) join(p);
         if (run.mode === "world") for (const h of [0, 1]) SPOTS.forEach(([, color], i) => { K.disc(g, spotAt(i, h), 34, color); K.text(g, add(spotAt(i, h), [0, 0, 96]), h ? 90 : 270, String(i + 1), 0); }); if (run.mode === "ring") run.rings = [0, 1].map(h => { const at = ringPlace(h); return { h, at, mark: K.ring(g, at, g.opt.size, 4, h ? K.color.cyan : K.color.magenta, [0, 1, 0], 10) }; });
         K.banner(list, K.modeName(g), g.modes.find(m => m.id === run.mode).about, 3); K.countdown(g, 3, () => { if (run === mine) go(); }); say(`Shootout: ${K.modeName(g)} starts in 3 seconds`);
     }

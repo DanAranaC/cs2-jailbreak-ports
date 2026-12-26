@@ -10,7 +10,7 @@ const SETTINGS = {
 };
 const PLACES = {                 // !go <name>: for testing alone
     cells: [-2057, 563, 4, 90], armory: [-3700, 1024, 4, 180], simon: [-2166, 3330, 4, 90], colors: [-640, 1900, 4, 90], dodge: [160, 2850, 240, 270], dodgetrain: [160, 3384, 240, 0], surf: [64, 2560, 240, 0], surfstart: [-608, 2840, 240, 90],
-    strafe: [-3716, 2990, 240, 180], backwards: [-3073, 4329, 4, 92], spleef: [1440, 4400, 240, 0], arena: [864, 5528, 240, 90], square: [700, 2850, 240, 270], volley: [720, 2850, 240, 270], paint: [884, 4255, 240, 270], rope: [-20, 2500, 4, 180], piano: [2740, -1036, 4, 0],
+    strafe: [-3716, 2990, 240, 180], backwards: [-3073, 4329, 4, 92], spleef: [1440, 4400, 240, 0], arena: [864, 5528, 240, 90], square: [660, 2740, 240, 90], volley: [712, 2740, 240, 90], paint: [884, 4255, 240, 270], rope: [-20, 2500, 4, 180], piano: [2740, -1036, 4, 0],
     climb: [820, -140, 240, 180], decathlon: [840, 1480, 4, 180], basket: [472, -144, 240, 0], disco: [-2560, -1536, 4, 180], credits: [2700, 500, 4, 0], secretdodge: [4550, 3226, -348, 270],
 };
 const SECRETS = {                // !go <name> too, with a hint. The name of the player stays, some secrets need it
@@ -47,7 +47,7 @@ const SECRETS = {                // !go <name> too, with a hint. The name of the
 const reported = new Set(), RAD = Math.PI / 180;
 let now = 0, tickTime = 1 / 64;
 function safely(what, action) { try { return action(); } catch (error) { if (!reported.has(what)) Console.Log(`undertale: ${what} problem: ${error}${error?.stack ? " " + error.stack : ""}`); reported.add(what); } }
-function say(text) { Console.Log(`undertale: ${text}`); Console.ServerCommand(`say ${text}`); }
+function say(text) { const line = String(text).replace(/[;"\\\x00-\x1f]/g, " "); Console.Log(`undertale: ${line}`); Console.ServerCommand(`say ${line}`); }     // names of players are in it: a ; would start a new server command
 const num = (v, other = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : other; };
 const text = v => (typeof v === "number" ? String(Number(v.toPrecision(6))) : v ?? "");
 const xyz = p => ({ x: p[0], y: p[1], z: p[2] }), arr = v => [v.x, v.y, v.z], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

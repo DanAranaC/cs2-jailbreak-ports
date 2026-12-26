@@ -122,7 +122,7 @@ function volleyTick() {
     if (!humans().length) return stopVolley("everybody left"); if (V.mode !== "kick" && units().length < 2) return endVolley(units()[0]);
     if (V.phase === "pause") { if (now >= V.end) volleyNext(); return; }
     if (V.phase === "serve") { if (V.server.out) return serve(any(active())); if (now >= V.end) { V.phase = "play"; V.was = undefined; const [x, y] = center(V.server.n); fly([x + rnd(-30, 30), y + rnd(-30, 30)], Math.max(1.1, vb.opt.speed * .9), 110); } return; }
-    if (V.mode === "crazy" && now >= (V.ruleEnd ?? 0)) { const was = V.rule, next = any(RULES.filter(r => r[0] !== was)); V.rule = next[0]; V.ruleEnd = now + 8; V.ruleName = next[1]; K.banner(vb, next[1], next[2], 1.6, "Gold"); K.sound("power", ballAt()); for (const s of humans()) for (const p of team(s)) K.pull(p, next[0] === "high" ? .7 : undefined); }      // .7: not over the fence
+    if (V.mode === "crazy" && now >= (V.ruleEnd ?? 0)) { const was = V.rule, next = any(RULES.filter(r => r[0] !== was)); V.rule = next[0]; V.ruleEnd = now + 8; V.ruleName = next[1]; K.banner(vb, next[1], next[2], 1.6, "Gold"); K.sound("power", ballAt()); for (const s of humans()) for (const p of team(s)) K.pull(p, next[0] === "high" ? .8 : undefined); }      // .8: high, but not over the fence
     const down = lead(), at = ballAt();
     if (V.bend && V.plan && now - V.plan.t > V.plan.time * .45) { V.bend = false; const s = any(active().filter(q => q !== V.target)); if (s) { const [x, y] = center(s.n); fly([x, y], V.plan.time * .7, 60); K.sound("whoosh", at); } }
     if (V.mode === "hot") {
@@ -194,10 +194,10 @@ function spinTick() {
     if (now < R.next) return; const list = inGame(); if (!list.length) return stopRoulette("everybody left"); let at = list.findIndex(p => p.slot === R.chosen); if (at < 0) { at = Math.floor(Math.random() * list.length); R.chosen = list[at].slot; }
     const left = R.hops - R.hop, p = list[((at - left) % list.length + list.length) % list.length]; dark(); light(p); K.sound(left ? "tick" : "beep", p); if (!left) { const f = R.then; R.phase = "show"; return f(p); } R.hop++; R.next = now + (.07 + .5 * (R.hop / R.hops) ** 3) * rr.opt.speed;
 }
-const wait = (seconds, then) => { R.phase = "hold"; R.end = now + seconds; R.then = then; };        // a pause that dies together with the game
+const pause = (seconds, then) => { R.phase = "hold"; R.end = now + seconds; R.then = then; };        // a pause that dies together with the game
 function lose(p, why) {
     light(p, "red"); K.sound("zap", p); K.sound("lose", p); K.glow(p, [255, 40, 40]); gift(p, 6); K.banner(rr, playerName(p), why, 2.5, "Bad"); say(`Roulette: ${playerName(p)} ${why}`); streak.set(p.slot, 0); for (const q of inGame()) if (q !== p) { const n = (streak.get(q.slot) ?? 0) + 1; streak.set(q.slot, n); K.record(rr, "streak", q, n, false); }
-    if (rr.opt.loser) { const sort = rr.opt.loser; wait(1, () => { if (p.alive) hurt(p, sort); after(); }); } else wait(2.5, after); if (R.mode !== "lucky") R.slots.delete(p.slot); R.loser = p.slot; R.log.unshift(`${R.mode === "lucky" ? "lost" : "out"}: ${playerName(p)}`);
+    if (rr.opt.loser) { const sort = rr.opt.loser; pause(1, () => { if (p.alive) hurt(p, sort); after(); }); } else pause(2.5, after); if (R.mode !== "lucky") R.slots.delete(p.slot); R.loser = p.slot; R.log.unshift(`${R.mode === "lucky" ? "lost" : "out"}: ${playerName(p)}`);
 }
 function after() {               // one round is over
     if (!R) return; const list = inGame(); dark(); if (!list.length) return finish(list); const cuts = R.mode === "russian" || R.mode === "last" || R.mode === "hot";
@@ -214,8 +214,8 @@ function pick() { spin(p => ({ last: () => lose(p, "is out"), lucky: () => { los
 // ---- Russian roulette
 function turnStart() { R.left = 6; R.bullet = 1 + Math.floor(Math.random() * 6); R.shot = 0; R.text = "One bullet in 6 chambers"; spin(p => turn(p)); }
 function turn(p) { R.turn = p.slot; R.phase = "turn"; R.end = now + 7; dark(); light(p); K.sound("click", p); K.banner(p, "YOUR TURN", R.passed.has(p.slot) ? "E: pull the trigger" : "E: pull the trigger   R: give it away", 3, "Gold"); }
-function nextTurn(p) { const list = inGame(); if (!list.length) return stopRoulette("everybody left"); turn(list.find(q => q.slot > p.slot) ?? list[0]); }
-function pull(p) { R.phase = "pull"; R.shot++; const t = rr.opt.speed, bang = R.shot === R.bullet, ticks = [0, .35, .85, 1.5].map(v => v * t); R.text = `Chamber ${R.shot} ...`; const ticket = R; ticks.forEach(d => later(d, () => { if (R === ticket && p.alive) K.sound("tick", p); }, "roulette")); wait(2.2 * t, () => { if (!p.alive || !plays(p)) return nextTurn(p); if (bang) return lose(p, "found the bullet"); R.left--; R.text = "Click. Nothing!"; K.sound("click", p); K.banner(rr, "CLICK", `${playerName(p)} lives. ${R.left} chambers left`, 1.4, "Good"); wait(1.3, () => nextTurn(p)); }); }
+function passTurn(p) { const list = inGame(); if (!list.length) return stopRoulette("everybody left"); turn(list.find(q => q.slot > p.slot) ?? list[0]); }
+function pull(p) { R.phase = "pull"; R.shot++; const t = rr.opt.speed, bang = R.shot === R.bullet, ticks = [0, .35, .85, 1.5].map(v => v * t); R.text = `Chamber ${R.shot} ...`; K.banner(rr, "...", `${playerName(p)} pulls the trigger`, 2 * t, "White"); const ticket = R; ticks.forEach(d => later(d, () => { if (R === ticket && p.alive) K.sound("tick", p); }, "roulette")); pause(2.2 * t, () => { if (!p.alive || !plays(p)) return passTurn(p); if (bang) return lose(p, "found the bullet"); R.left--; R.text = "Click. Nothing!"; K.sound("click", p); K.banner(rr, "CLICK", `${playerName(p)} lives. ${R.left} chambers left`, 1.4, "Good"); pause(1.3, () => passTurn(p)); }); }
 on("use", p => {
     if (!R || !["turn", "hot", "pull", "spin", "hold", "show"].includes(R.phase) || !R.slots.has(p.slot) || !plays(p)) return; if (p.slot === R.by && !squareOf(p) && R.turn !== p.slot && R.lit !== p.slot) return;       // the guard at the wall keeps the buttons
     if (R.phase === "turn" && R.turn === p.slot) { pull(p); return true; } if (R.phase === "hot" && R.lit === p.slot && now >= R.free) { pass(p); return true; } return squareOf(p) ? true : undefined;
@@ -231,19 +231,19 @@ function hotTick() {
 
 // ---- truth or dare
 function dare(p) {
-    K.banner(rr, playerName(p), "Truth or dare?", 3, "Gold"); asking = { slot: p.slot }; K.ask(p, "TRUTH OR DARE?", ["Truth", "Dare", "Ralph decides"], (q, j) => { if (asking?.slot === q.slot && R?.phase === "hold" && !R.task) task(q, j === 2 ? Math.floor(Math.random() * 2) : j); }); R.task = undefined; R.text = "Truth or dare?"; wait(10, () => { if (kitOf(p).ask) K.close(p); task(p, Math.floor(Math.random() * 2)); });
+    K.banner(rr, playerName(p), "Truth or dare?", 3, "Gold"); asking = { slot: p.slot }; K.ask(p, "TRUTH OR DARE?", ["Truth", "Dare", "Ralph decides"], (q, j) => { if (asking?.slot === q.slot && R?.phase === "hold" && !R.task) task(q, j === 2 ? Math.floor(Math.random() * 2) : j); }); R.task = undefined; R.text = "Truth or dare?"; pause(10, () => { if (kitOf(p).ask) K.close(p); task(p, Math.floor(Math.random() * 2)); });
 }
-function task(p, kind) { if (!p.alive || !plays(p)) return after(); const list = kind ? DARES : TRUTHS, old = R.told ??= new Set(), t = any(list.filter(q => !old.has(q))); old.add(t); R.task = { slot: p.slot, text: t, kind, ask: now + 12 }; R.text = t; say(`${playerName(p)}, ${kind ? "DARE" : "TRUTH"}: ${t}`); K.banner(rr, kind ? "DARE" : "TRUTH", t, 7, "Gold"); K.sound("power", p); wait(60, () => judge(true)); }
+function task(p, kind) { if (!p.alive || !plays(p)) return after(); const list = kind ? DARES : TRUTHS, old = R.told ??= new Set(), t = any(list.filter(q => !old.has(q))); old.add(t); R.task = { slot: p.slot, text: t, kind, ask: now + 12 }; R.text = t; say(`${playerName(p)}, ${kind ? "DARE" : "TRUTH"}: ${t}`); K.banner(rr, kind ? "DARE" : "TRUTH", t, 7, "Gold"); K.sound("power", p); pause(60, () => judge(true)); }
 function judge(good) {
-    const t = R?.task; if (!t) return; const p = who(t.slot), g = who(asking?.judge); if (g && kitOf(g).ask) K.close(g); asking = undefined; R.task = undefined; if (!p?.alive || !plays(p)) { return wait(.5, after); } R.log.unshift(`${good ? "did it" : "refused"}: ${playerName(p)}`);
-    if (good) { say(`Roulette: ${playerName(p)} did it. +1 G`); emit("win", p, rr, 1); K.sound("win", p); K.banner(rr, "WELL DONE", playerName(p), 2, "Good"); wait(2.2, after); } else { const keep = new Set(R.slots); lose(p, "did not do the task"); R.slots = keep; R.log.shift(); }
+    const t = R?.task; if (!t) return; const p = who(t.slot), g = who(asking?.judge); if (g && kitOf(g).ask) K.close(g); asking = undefined; R.task = undefined; if (!p?.alive || !plays(p)) { return pause(.5, after); } R.log.unshift(`${good ? "did it" : "refused"}: ${playerName(p)}`);
+    if (good) { say(`Roulette: ${playerName(p)} did it. +1 G`); emit("win", p, rr, 1); K.sound("win", p); K.banner(rr, "WELL DONE", playerName(p), 2, "Good"); pause(2.2, after); } else { const keep = new Set(R.slots); lose(p, "did not do the task"); R.slots = keep; R.log.shift(); }
 }
 function dareTick() { const t = R.task, g = who(R.by); if (t && now >= t.ask && !t.asked && g?.alive) { t.asked = true; asking = { slot: t.slot, judge: g.slot }; K.ask(g, `Did ${playerName(who(t.slot) ?? g)} do it?`, ["Yes, +1 G", "No"], (q, j) => { if (R?.task === t) judge(j === 0); }); } }
 
 // ---- wheel of fortune
 function wheel(p) {
     const bag = WHEEL.flatMap(w => Array(w[2]).fill(w)), result = any(bag), turns = 12, ticket = R; let at = 0; for (let i = 0; i <= turns; i++) { later(at, () => { if (R !== ticket) return; const w = i === turns ? result : any(WHEEL); R.text = w[1]; K.banner(rr, w[1], playerName(p), 2.5, i === turns ? "Gold" : "White"); K.sound("tick", p); }, "roulette"); at += (.08 + .4 * (i / turns) ** 3) * rr.opt.speed; }
-    wait(at + .2, () => { if (p.alive && plays(p)) reward(p, result[0], result[1]); wait(2, after); });
+    pause(at + .2, () => { if (p.alive && plays(p)) reward(p, result[0], result[1]); pause(2, after); });
 }
 function reward(p, kind, label) {
     say(`Roulette: ${playerName(p)} gets ${label.toLowerCase()}`); R.log.unshift(`${playerName(p)}: ${label.toLowerCase()}`); const others = inGame().filter(q => q !== p && squareOf(q)); K.sound(kind === "ouch" ? "lose" : kind === "heal" ? "heal" : kind === "none" ? "wrong" : "win", p);
@@ -253,17 +253,17 @@ function reward(p, kind, label) {
 
 // ---- double or nothing
 function double(p) {
-    if (R.pot >= 8) return cash(p); R.text = `${R.pot} G for ${playerName(p)}. Take it?`; asking = { slot: p.slot }; const pot = R.pot, answer = j => { if (R?.pot !== pot || asking?.slot !== p.slot) return; asking = undefined; if (j === 0) return cash(p); R.text = "Double ..."; K.banner(rr, "DOUBLE?", `${playerName(p)} risks ${pot} G`, 1.8, "White"); K.sound("tick", p); wait(1.8 * rr.opt.speed, () => { if (!p.alive || !plays(p)) return after(); if (Math.random() < .5) { R.pot *= 2; K.sound("coin", p); K.banner(rr, `${R.pot} G!`, playerName(p), 1.5, "Gold"); double(p); } else { R.log.unshift(`nothing: ${playerName(p)}`); lose2(p); } }); };
-    K.ask(p, `You have ${pot} G`, ["Take the gold", `Double: ${pot * 2} G or nothing`], (q, j) => answer(j)); wait(12, () => { if (kitOf(p).ask) K.close(p); answer(0); });
+    if (R.pot >= 8) return cash(p); R.text = `${R.pot} G for ${playerName(p)}. Take it?`; asking = { slot: p.slot }; const pot = R.pot, answer = j => { if (R?.pot !== pot || asking?.slot !== p.slot) return; asking = undefined; if (j === 0) return cash(p); R.text = "Double ..."; K.banner(rr, "DOUBLE?", `${playerName(p)} risks ${pot} G`, 1.8, "White"); K.sound("tick", p); pause(1.8 * rr.opt.speed, () => { if (!p.alive || !plays(p)) return after(); if (Math.random() < .5) { R.pot *= 2; K.sound("coin", p); K.banner(rr, `${R.pot} G!`, playerName(p), 1.5, "Gold"); double(p); } else { R.log.unshift(`nothing: ${playerName(p)}`); lose2(p); } }); };
+    K.ask(p, `You have ${pot} G`, ["Take the gold", `Double: ${pot * 2} G or nothing`], (q, j) => answer(j)); pause(12, () => { if (kitOf(p).ask) K.close(p); answer(0); });
 }
-function lose2(p) { light(p, "red"); K.sound("lose", p); K.banner(rr, "NOTHING!", `${playerName(p)} lost the gold`, 2.2, "Bad"); say(`Roulette: ${playerName(p)} lost all the gold`); wait(2.2, after); }        // the gold is gone, that is enough
-function cash(p) { R.log.unshift(`${R.pot} G: ${playerName(p)}`); K.win(p, rr, R.pot, "took the gold"); wait(2.2, after); }
+function lose2(p) { light(p, "red"); K.sound("lose", p); K.banner(rr, "NOTHING!", `${playerName(p)} lost the gold`, 2.2, "Bad"); say(`Roulette: ${playerName(p)} lost all the gold`); pause(2.2, after); }        // the gold is gone, that is enough
+function cash(p) { R.log.unshift(`${R.pot} G: ${playerName(p)}`); K.win(p, rr, R.pot, "took the gold"); pause(2.2, after); }
 
 function rouletteTick() {
     if (R.phase === "wait") { const n = K.all().filter(plays), some = n.some(squareOf); if (some && n.length >= (solo ? 1 : 2) || solo && n.length) { R.phase = "count"; R.end = now + 3; K.banner(rr, "GET READY", K.modeName(rr), 2.8, "White"); } else if (now >= R.end) stopRoulette("not enough players in the squares"); return; }
     if (R.phase === "count") { if (now < R.end) return; const list = K.all().filter(plays); if (!list.length || list.length < 2 && !solo) return stopRoulette("not enough players in the squares"); R.slots = new Set(list.map(p => p.slot)); R.up = true; fence(true); return NEXT[R.mode](); }
     for (const slot of [...R.slots]) if (!plays(who(slot))) R.slots.delete(slot); if (!inGame().length && R.phase !== "hold") return stopRoulette("everybody left"); if (R.lit !== undefined) { const p = who(R.lit); if (p?.alive) { const at = add(p.at, [0, 0, 2.5]); if (R.mark && len(sub(at, R.mark.at)) > .5) { R.mark.to(at); R.beam?.to(add(p.at, [0, 0, 84])); } } }
-    if (R.phase === "spin") spinTick(); else if (R.phase === "hot") hotTick(); else if (R.phase === "turn") { const p = who(R.turn); if (!p || !plays(p)) return nextTurn(p ?? { slot: -1 }); if (!R.passed.has(p.slot) && inGame().length > 1 && p.pawn.WasInputJustPressed(CSInputs.RELOAD)) { R.passed.add(p.slot); say(`Roulette: ${playerName(p)} gives the turn away`); return nextTurn(p); } if (now >= R.end) pull(p); }
+    if (R.phase === "spin") spinTick(); else if (R.phase === "hot") hotTick(); else if (R.phase === "turn") { const p = who(R.turn); if (!p || !plays(p)) return passTurn(p ?? { slot: -1 }); if (!R.passed.has(p.slot) && inGame().length > 1 && p.pawn.WasInputJustPressed(CSInputs.RELOAD)) { R.passed.add(p.slot); K.banner(p, "GIVEN AWAY", "next time you must pull", 1.5, "White"); say(`Roulette: ${playerName(p)} gives the turn away`); return passTurn(p); } if (now >= R.end) pull(p); }
     else if (R.phase === "hold") { if (R.mode === "dare") dareTick(); if (now >= R.end) { const f = R.then; f(); } }
 }
 function rouletteStatus(p) {

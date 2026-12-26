@@ -1,6 +1,6 @@
 [
   { "id": "spleef_guard", "at": [1504, 4240, 306], "face": 180, "lines": ["SPLEEF", "1. Prisoners go in through the door", "2. GUN: shotgun, scout or revolver", "3. START closes the door, STOP ends it", "Hold F: 7 new modes and options"], "px": 0.1 },
-  { "id": "spleef_door", "at": [256, 4570, 310], "face": 0, "lines": ["SPLEEF", "Shoot the floor under the others", "Keep moving. Do not fall!", "The last one on the floor wins", "Hold F: help and modes"], "px": 0.1 },
+  { "id": "spleef_door", "at": [690, 4690, 320], "face": 270, "lines": ["SPLEEF", "Shoot the floor under the others", "Keep moving. Do not fall!", "The last one on the floor wins", "Hold F: help and modes"], "px": 0.1 },
   { "id": "shootout_guard", "at": [512, 20, 310], "face": 180, "lines": ["3 POINT SHOOTOUT", "START: grenades for the prisoners", "COLOR: pink half and blue half", "STOP and RESET: end, points to 0", "Hold F: 7 new modes and options"], "px": 0.1 },
   { "id": "shootout_court", "at": [-640, -1000, 120], "face": 0, "lines": ["3 POINT SHOOTOUT", "Throw the grenade into the hoop", "Stay behind the blue wall", "Pink: this hoop. Blue: the far hoop", "Hold F: help"], "px": 0.1 }
 ]

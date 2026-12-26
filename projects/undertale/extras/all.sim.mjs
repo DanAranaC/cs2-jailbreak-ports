@@ -1,0 +1,16 @@
+// All extras loaded together: tours not inside walls, texts that fit, ids, a full server walking through every game.   node extras/all.sim.mjs
+import fs from "node:fs"; import { world, ok, E } from "../sim_world.mjs";
+const w = world([3, 3, 2, 2, 2, 2, 2, 2]), K = w.script.K, WORLD = JSON.parse(fs.readFileSync("C:/Joao/undertale_import/world.json", "utf8")).filter(b => !b[0] && !b[1]), who = p => w.script.people.get(p.ctl.GetPlayerSlot()); w.tick(1);
+const solid = q => WORLD.some(b => q.every((v, i) => v > b[2][i] && v < b[2][i + 3]) && b[3].every(([x, y, z, d]) => x * q[0] + y * q[1] + z * q[2] <= d - .5));       // w.trace does not see a point that is fully inside
+console.log(K.games.map(g => `${g.id}(${g.modes.length} modes, ${g.options.length} options, ${g.tour.length} views)`).join(", ")); const ids = K.games.map(g => g.id); ok("every game has its own id", new Set(ids).size === ids.length);
+for (const g of K.games) {
+    const say = []; g.tour.forEach((s, i) => { if (solid(s.at)) say.push(`view ${i + 1} is inside a wall`); if ([...s.at, ...s.look].some(v => !Number.isFinite(v))) say.push(`view ${i + 1} has a bad number`); if (s.text.length > 95) say.push(`view ${i + 1} text ${s.text.length}`); });
+    if (g.modes.length > 8 || g.options.length > 6 || g.actions.length > 4) say.push("too many buttons"); for (const m of g.modes) if (m.name.length > 24) say.push(`mode "${m.name}"`); for (const o of g.options) for (const [, v] of o.list) if (o.name.length > 26 || v.length > 32) say.push(`option "${o.name}: ${v}"`);
+    if (g.goal.length > 95) say.push("goal too long"); for (const p of g.help) { if (p.length > 9) say.push(`page "${p[0]}" has ${p.length - 1} lines`); for (const l of p.slice(1)) if (l.length > 62) say.push(`line of ${l.length}: ${l}`); } const all = JSON.stringify([g.title, g.goal, g.help, g.modes, g.tour.map(s => s.text)]); if (/[^\x20-\x7e\u00c0-\u00ff]/.test(all)) say.push(`special letters ${all.match(/[^\x20-\x7e]/g).slice(0, 5)}`);
+    ok(`${g.id}: ${say.slice(0, 5).join("; ")}`, !say.length);
+}
+// everybody visits every game together, in every mode, for a moment
+let most = 0, slow = 0, over = 0; const count = () => { most = Math.max(most, w.dots?.filter(d => d.IsValid()).length ?? 0); };
+for (const g of K.games.filter(g => g.areas.length)) for (const m of g.modes) { const b = g.areas[0]; w.players.forEach((p, i) => { p.hp = 100; w.put(p, (b[0] + b[3]) / 2 + 20 * i - 70, (b[1] + b[4]) / 2, Math.max(b[2] + 2, Math.min(b[5] - 80, b[2] + 4))); }); K.setMode(g, m.id, who(w.players[0])); const t = performance.now(); w.tick(1.5, count); const ms = (performance.now() - t) / 96; if (ms > slow) { slow = ms; over = `${g.id} ${m.id}`; } }
+ok(`no script errors in any mode ${w.errors.slice(0, 3).join(" | ").slice(0, 500)}`, !w.errors.length); ok(`never too many pieces (${most})`, most < 700); console.log(`slowest: ${over} ${slow.toFixed(2)} ms per tick with 8 players (the simulator itself included)`);
+w.round(); w.tick(2); ok(`a new round is clean (${w.dots?.filter(d => d.IsValid()).length} pieces)`, (w.dots?.filter(d => d.IsValid()).length ?? 0) < 30 && K.games.every(g => g.mode === g.modes[0]?.id)); ok("still no script errors", !w.errors.length);
