@@ -1,7 +1,7 @@
 # Sky islands: THE PLAN
 
 Our first own map. Started 2026-12-26. Working name `jail_sky_islands`, the real name comes later.
-Nothing is built yet. Numbers here are starting values, the gray map decides.
+Test map 1 is made, not played yet: `tests/sky_test1/NOTES.md`. Numbers here are starting values, the gray map decides.
 
 Marks: **[tested]** worked in our maps | **[files]** it is in the files of CS2, we never used it | **[open]** must be tested first (part 9).
 
@@ -77,7 +77,7 @@ Moving islands is only decoration when all places are the same. So the places ha
 - Islands **slide, they never turn**. That keeps shadows, buttons and games simple.
 
 ## 5. The eight games
-Four are João's favourites, two we know well, two are new.
+**Not decided (João, 2026-12-26): he has own ideas for the games. The base of the map comes first, then we make this list new.** Until then it only shows what fits on the islands.
 
 | # | Game | Where | How | From |
 |---|---|---|---|---|
@@ -256,7 +256,7 @@ My suggestion is what the plan uses now.
 | # | Question | Suggestion |
 |---|---|---|
 | 1 | Does falling kill? | yes, with ledges and 20 safe seconds after the cells open |
-| 2 | Are these the right 8 games? | yes. Paint comes as a guest island |
+| 2 | Which games? | **open**, João brings his ideas after the base is settled |
 | 3 | Seeds for prisoners? | yes, this is what makes the map ours |
 | 4 | How many players normally? | made for 10 to 30, up to 36 prisoners |
 | 5 | Can the warden choose where islands go? | no, only which roads grow. Surprise is the point |

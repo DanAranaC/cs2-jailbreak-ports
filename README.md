@@ -11,7 +11,7 @@ CS:GO Jailbreak maps in CS2, made with care, and everything learned on the way.
 | `projects/electric_revamp/` | Valve's importer | finished, private |
 | `projects/arcade/` | Valve's importer | finished |
 | `projects/undertale/` | by hand from the .bsp | finished, on the Workshop for friends only |
-| `projects/sky_islands/` | our own map, not a port | planned, nothing built yet |
+| `projects/sky_islands/` | our own map, not a port | plan and first gray test map |
 
 | Guide | About |
 |---|---|

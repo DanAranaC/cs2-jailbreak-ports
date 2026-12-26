@@ -61,6 +61,7 @@ Per map: `build_full.py` (special doors, trains, ropes, displays), the script, t
 
 ### Traps when making geometry
 - **Flat pieces lose their collision.** Under about 5 units, add an invisible thicker box (`slab`). Ladders 1 thick became 7 thick.
+- **"Failed to create physics hulls" in the build log = that shape has no collision**, although the build says 0 failed. It happened with a wide convex piece made of many thin slanted triangles. Same outline above and below = flat sides. Let the build script stop at this line (`projects/sky_islands/tests/sky_test1/build.sh`).
 - **An item inside a solid brush is hidden and can not be taken** (the cheese secret). CS:GO allowed it. Make that brush not solid.
 - **A face that was left out because "nobody sees it"** makes strange light: the light builder sees the back of the others. Close brushes that hang free, also underneath.
 - **A brush that moves must not get a lightmapped copy** (`flat_sign`), or a second one hangs still.
