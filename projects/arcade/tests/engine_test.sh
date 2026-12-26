@@ -1,6 +1,7 @@
 #!/bin/bash
 # Runs jail_arcade.js + a test file in the real engine (hidden server with bots), in an own addon "arcade_enginetest" so João's addon is not touched.
 # bash engine_test.sh TEST.js [SECONDS] [extra +commands]    prints the lines with ETEST and script errors
+[ -e /c/Joao/arcade_import/no_bots ] && { echo "ETEST done: SKIPPED, João tests himself (delete C:/Joao/arcade_import/no_bots to test with bots again)"; exit 0; }
 cd "$(dirname "$0")/../../.."; CS="/c/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive"; A=arcade_enginetest; S="$CS/content/csgo_addons/$A/maps/scripts/jail_arcade.js"
 # key presses go through keyDown / keyJust, so a test can press keys for a bot (testKeys = { pawn, down, just })
 { sed -E 's/Instance\.SetSaveData\(/void (/; s/debug\("map sent " \+ name\);/& globalThis.etestInput?.(name);/; s/([A-Za-z]+(\.[A-Za-z]+)?)\.WasInputJustPressed\(/keyJust(\1, /g; s/([A-Za-z]+(\.[A-Za-z]+)?)\.IsInputPressed\(/keyDown(\1, /g' projects/arcade/jail_arcade.js
