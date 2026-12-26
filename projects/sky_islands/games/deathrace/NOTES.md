@@ -1,7 +1,7 @@
 # Timer deathrace (addon `jail_sky_games`, map `deathrace`, both PCs)
 
 Second game of our own map. Race over a pit, green and blue blocks take turns. Plan accepted by João 2026-12-26.
-**State 2026-12-26:** version 1: "the beat is right, but too simple". Version 2: "I like it", best parts LAUNCH and MACHINES, but the machines did not make you fall, the beeps got annoying, and he wanted much more: very hard parts, ladders, surf, a track that is not only straight and turn. **Version 3: two tracks, 33 parts, own music**, built and partly played: cables "soo cool" but hard to get on, CRUMBLE had no reason to wait, GLASS could be hopped over, GAUNTLET models ugly. **Version 3.1 answers these four**, simulator 282 ok with three seeds, **not built yet** (CS2 was open). Not played yet: ladders, surf, the sky climb. Only the mode Race.
+**State 2026-12-26:** version 1: "the beat is right, but too simple". Version 2: "I like it", best parts LAUNCH and MACHINES, but the machines did not make you fall, the beeps got annoying, and he wanted much more: very hard parts, ladders, surf, a track that is not only straight and turn. **Version 3: two tracks, 33 parts, own music**, built and partly played: cables "soo cool" but hard to get on, CRUMBLE had no reason to wait, GLASS could be hopped over, GAUNTLET models ugly. **Version 3.1 answers these four**, simulator 282 ok with three seeds, built on joao-victor without errors, waiting for the play test. Not played yet: ladders, surf, the sky climb. Only the mode Race.
 
 Load: `map_workshop jail_sky_games deathrace`
 
