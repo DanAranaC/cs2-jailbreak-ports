@@ -113,7 +113,8 @@ for k, (x, y, z, w) in enumerate(((-7600, 2600, 300, 620), (7400, 3300, -300, 76
 g.fx("sunglow", "particles/environment/env_sun_floating_island.vpcf", (0, 0, 600)); setp(g.E, g.E[g.b.kids[-1]], "start_active", 1)
 for k in range(4): g.lamp(P2(300, 90 * k + 45) + (420,), 60, 700, "255 230 180")
 g.b.probe((-5000, -4100, -300), (5000, 2300, 1100), 192); g.b.probe((-1100, -1000, -60), (1100, 2100, 700), 72); g.b.cubemap((0, -300, 260), (-5200, -4200, -400), (5200, 2400, 2400), 1)
+import hub_ui; g.hud("hub", hub_ui.layout(), hub_ui.style())        # only the look
 if __name__ == "__main__":
     if "--script" not in sys.argv: art.materials(); h.materials()
     T = [(x + 24 * dx, y + 24 * dy, z + 4, yaw) for x, y, z, yaw in CELLS for dx, dy in ((-1, 0), (1, 0), (0, 1))]
-    g.finish(dict(low=-900, back=[0, -330, 8]), T[::2], [(-200 + 45 * i, HEAD[1] - 200, HZ + 4, 270) for i in range(10)], moon=h.SUN, sun=(34, 128))
+    g.finish(dict(places=[p[0] for p in hub_ui.PLACES] + ["hide"], low=-900, back=[0, -330, 8]), T[::2], [(-200 + 45 * i, HEAD[1] - 200, HZ + 4, 270) for i in range(10)], moon=h.SUN, sun=(34, 128))

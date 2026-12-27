@@ -13,7 +13,7 @@ Marks: `[ ]` open, `[x]` done, **(J)** João decides or tests.
 
 **João, 2026-12-26 (later): start the games now, one after the other**, each in its own small test map (`games/`), and use what is new in CS2: `CS2_FEATURES.md`. They count from their own middle, so they fit wherever step 3 puts them. Steps 1 to 4 stay open for the map itself.
 **Colors is done** (João, 2026-12-26, `games/colors/NOTES.md`). Timer deathrace: version 4 with the new look, look approved from pictures, **(J)** play it. Borrowed plants and water must be replaced before publishing (`games/deathrace/NOTES.md`).
-**NOW: the hub** (heavenly theme: an angel seen from above, `games/hub/HUB.md`): **(J)** walk through it, yes or changes. **And Arenas** (`games/arenas/NOTES.md`): version 1, **(J)** play it. Chess is made in another chat (branch `chess`).
+**NOW: the hub** (heavenly theme: an angel seen from above, `games/hub/HUB.md`): **(J)** walk through it, yes or changes. With the look of the HUD for guards, warden and prisoners, no function yet; João adds more for the prisoners later. **And Arenas** (`games/arenas/NOTES.md`): version 1, **(J)** play it. Chess is made in another chat (branch `chess`).
 
 ## Step 1: freeze while the islands move  <- NOW
 - [x] everybody stands still while islands fly, and can move again when they have landed
