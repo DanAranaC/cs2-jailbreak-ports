@@ -17,8 +17,18 @@ Load: `map_workshop jail_sky_games deathrace`
 | `machines.py` | the shapes of rams and arms with painted light. `python machines.py` makes a preview picture in TEMP |
 | `music.py` | makes the music and all effects (own, calculated, nobody's copyright). Runs with the map build, the wav files are not in git |
 | `deathrace.js` | beat, course, glass, machines, pads, power-ups, race, screens |
+| `scenery.py` | the island with the lagoon, the small islands of the sky climb, plants, waterfalls, far islands. Only to look at |
+| `../art.py` | **the look, shared with all next games:** painted rock, grass, limestone, clouds, sky, `island()`, `far_island()`, `plant()`, `beveled()`. |
 | `../core.js` | **shared with all next games:** helpers, menu, screens, keys, camera, bhop, events. The game gives `GAME`, `PLAY`, `ADV`, `MODS`, `game_` |
 | `../ui.py` | shared screens for `core.js` |
+
+## The look (version 4, 2026-12-26, João: "make it as pretty as cs2 permits, use 3d models", he left the design to me)
+Floating islands in the sun above a sea of clouds. Nothing of the game moved, the simulator is unchanged. New for players: the grass around the platforms of the sky climb is solid (14 lower), invisible walls behind the outer walls of the classic track, no walls between the lanes under water.
+- **BORROWED, REPLACE BEFORE ANYTHING IS PUBLISHED:** 4 plants (`BORROWED` in `art.py`: tall, tall2, sago, banana) and the water of the lagoon (`WATER`) are from **jb_san_palmora** (Workshop 3411227703, its authors). João wants them as a demo for now. They are not in git: `build.sh` copies them from the installed Workshop map with `tools/borrow.py`, so the PC must be subscribed to it. Everything else is from CS2 or made by our scripts. Nothing of jb_electric is used.
+- Blocks: `cell` and `side` get sun and shadow, `rims()` = lines of light in the color of the block. Without the rims the colors and the white warning were hard to see in the shade.
+- Sun from +x +y, so there are only low plants on that side: the shadows of tall palms made the lanes hard to read.
+- Found out: one long body with cut edges (1240 x 224) gets NO collision, so long floors are made of parts (`panels`). `build.sh` stops when that happens.
+- Pictures: `tools/cs2_shots.py`. 103 to 125 fps on joao-victor in 1920 x 1200 with the tools open (three views, nobody else on the map).
 
 ## The course
 Every stage has several parts, the script takes one of them for every race, never the same course twice after each other. A fall = back to the start of the stage. Menu > Track, Course (new every race, keep this one).

@@ -12,7 +12,8 @@ Marks: `[ ]` open, `[x]` done, **(J)** João decides or tests.
 4. Riding a flying island is buggy (the game even reported a player stuck in the hall). New idea: **freeze the players while the islands move.**
 
 **João, 2026-12-26 (later): start the games now, one after the other**, each in its own small test map (`games/`), and use what is new in CS2: `CS2_FEATURES.md`. They count from their own middle, so they fit wherever step 3 puts them. Steps 1 to 4 stay open for the map itself.
-**Colors is done** (João, 2026-12-26, `games/colors/NOTES.md`). **NOW: Timer deathrace** (`games/deathrace/NOTES.md`): version 3.1 (two tracks, 33 parts, own music, new machines), built, **(J)** play it.
+**Colors is done** (João, 2026-12-26, `games/colors/NOTES.md`). Timer deathrace: version 4 with the new look, look approved from pictures, **(J)** play it. Borrowed plants and water must be replaced before publishing (`games/deathrace/NOTES.md`).
+**The hub and the look of its HUD are approved** (João, 2026-12-26, `games/hub/HUB.md`): an angel seen from above. Functions of the HUD come later, João adds more for the prisoners. **Arenas** (`games/arenas/NOTES.md`): version 1, **(J)** play it. Chess is made in another chat (branch `chess`).
 
 ## Step 1: freeze while the islands move  <- NOW
 - [x] everybody stands still while islands fly, and can move again when they have landed
@@ -39,7 +40,7 @@ No blocks before João says yes to the drawing.
 - [ ] what is between the games: paths, heights, views, caves, shortcuts, decoration spots
 - [ ] secrets: how many, where, what they give
 - [ ] the way of a normal round, for guards and for prisoners
-- [ ] drawing from above and from the side, **(J)** yes or changes
+- [x] drawing from above and from the side: João said yes 2026-12-26, the map `hub` is the drawing, sizes, places and proposed answers to the open questions are in `games/hub/HUB.md`
 
 ## Step 4: the new block map
 - [ ] main island with its heights and paths, still without games
@@ -54,8 +55,8 @@ Order is a suggestion:
 - [ ] Sky climb: real climbing with different obstacles, not one spiral. 4 difficulties, portals opened by the guard
 - [ ] Hide and run: wider, fewer covers, fair for both sides
 - [ ] Timer deathrace (green and blue blocks): Race written, **(J)** play it. Then the modes Survival and One life
-- [ ] Arenas 1v1 and 2v2, up to 20 people
-- [ ] Wipeout, with the frog river
+- [ ] Arenas 1v1 and 2v2, up to 20 people: version 1 written, **(J)** play it
+- [ ] Wipeout, race with six parts (frog river too) and last one standing: version 1 written, **(J)** play it (`games/wipeout/NOTES.md`)
 - [ ] Sky race with the flying bomb and rings
 - [ ] Slither. First a small test: how many body parts move smoothly. Otherwise Snake
 - [ ] Guitar hero. First a small test: timing. Songs come from João and must be allowed
@@ -86,6 +87,7 @@ Order is a suggestion:
 - [ ] name, pictures, credits, Workshop
 
 ## Open questions for João (step 3)
+Answered with the approved hub: one large island, no flying games, one GUEST place that changes every round (`games/hub/HUB.md`).
 1. The big island: one large one with nearly everything, or two or three middle ones?
 2. What should the flying islands be when the games are on the big one: a few special games, secrets and treasure, or ways between places?
 3. Must every game be there every round, or may some be missing?

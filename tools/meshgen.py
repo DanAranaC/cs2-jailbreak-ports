@@ -39,7 +39,7 @@ class Builder:
     def keep(self, classes):
         E = self.E; drop_nodes(self.m, {i for i in self.kids if not (E[i]["t"] == "CMapEntity" and cls(E, E[i]) in classes)}); self.kids = world(E)["a"]["children"][1]
 
-    def mesh(self, faces, materials, physics="default", weld=.1):
+    def mesh(self, faces, materials, physics="default", weld=.1, smooth=None):
         """Closed mesh. Points closer than `weld` become one. Raises if an edge does not have exactly two faces."""
         E = self.E; k = self.clone(self._mesh); node = E[k]["a"]; me = mesh_of(E, E[k]); V = []; F = []; M = []; TX = []
         near = {}; cell = max(weld, 1e-6) * 4
@@ -88,6 +88,12 @@ class Builder:
                 continue
             for a, v in zip(L, L[1:] + L[:1]):
                 h = half[a, v]; p = V[v]; U[h] = struct.pack("<2f", *(sum(x * y for x, y in zip(p, ax)) / 128 for ax in (t, b))); N[h] = pvec(*nn); T[h] = struct.pack("<4f", *t, -1)
+        if smooth is not None:       # round things: corners get the middle of the faces around them that are turned less than this (cosine)
+            fn = [normal([V[v] for v in L]) for L in F]; at = {}
+            for f, L in enumerate(F):
+                for v in L: at.setdefault(v, []).append(f)
+            for f, L in enumerate(F):
+                for a, v in zip(L, L[1:] + L[:1]): q = [sum(fn[o][i] for o in at[v] if sum(x * y for x, y in zip(fn[o], fn[f])) > smooth) for i in range(3)]; l = sum(x * x for x in q) ** .5 or 1; N[half[a, v]] = pvec(*(x / l for x in q))
         node["physicsType"][1] = physics; return k
 
     def brush_entity(self, keyvalues, meshes):

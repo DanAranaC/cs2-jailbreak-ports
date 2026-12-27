@@ -69,7 +69,7 @@ function runKeys() {
 
 // players
 function camera(p, kind) {        // 0 = normal, 1 = from behind (modifier), 2 = the winner sees himself
-    if ((p.camera ?? 0) === kind) return; safely("camera", () => { p.camera = kind; if (!p.pawn?.IsValid()) return; const c = p.pawn.GetCustomCamera(); if (kind) { c.SetFollowConfig({ followEntity: p.pawn, followEyes: true, followOffset: V(0, 0, 6), cameraOffset: kind === 2 ? V(-150, 0, 30) : V(-120, 0, 34), clipCameraOffset: true, cameraOffsetReturnStrength: .2 }); c.SetMode(CustomCameraMode.FOLLOW_POSITION); } else c.SetMode(CustomCameraMode.DISABLED); });
+    if ((p.camera ?? 0) === kind) return; safely("camera", () => { p.camera = kind; if (!p.pawn?.IsValid()) return; const c = p.pawn.GetCustomCamera(); if (kind) { c.SetFollowConfig({ followEntity: p.pawn, followEyes: true, followOffset: V(0, 0, 6), cameraOffset: kind === 2 ? V(-150, 0, 30) : V(game_.follow?.[0] ?? -120, 0, game_.follow?.[1] ?? 34), clipCameraOffset: true, cameraOffsetReturnStrength: .2 }); c.SetMode(CustomCameraMode.FOLLOW_POSITION); } else c.SetMode(CustomCameraMode.DISABLED); });
 }
 function hop(p, on) {       // hold jump: the speed of the last moment in the air is kept
     const v = p.pawn.GetAbsVelocity(); if (!grounded(p)) { p.fly = { x: v.x, y: v.y, ticks: 0 }; return; } const f = p.fly; if (!f) return; if (++f.ticks > 4) { p.fly = undefined; return; }
