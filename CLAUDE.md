@@ -5,6 +5,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 ## Read this first
 | When | File |
 |---|---|
+| Continuing the sky islands on another PC (2026-12-26) | `CONTINUE.md` |
 | **Starting a new map: read this one first** (order of work, which way, what cost time) | `docs/9-next-port.md` |
 | The two ways in detail | `docs/6-hand-conversion.md` (**João prefers it**) or `docs/1-port-pipeline.md` (Valve's importer) |
 | Something looks, sounds or behaves wrong | `docs/2-problems-and-fixes.md` |
