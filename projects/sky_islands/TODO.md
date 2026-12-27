@@ -56,7 +56,7 @@ Order is a suggestion:
 - [ ] Hide and run: wider, fewer covers, fair for both sides
 - [ ] Timer deathrace (green and blue blocks): Race written, **(J)** play it. Then the modes Survival and One life
 - [ ] Arenas 1v1 and 2v2, up to 20 people: version 1 written, **(J)** play it
-- [ ] Wipeout, with the frog river
+- [ ] Wipeout, race with six parts (frog river too) and last one standing: version 1 written, **(J)** play it (`games/wipeout/NOTES.md`)
 - [ ] Sky race with the flying bomb and rings
 - [ ] Slither. First a small test: how many body parts move smoothly. Otherwise Snake
 - [ ] Guitar hero. First a small test: timing. Songs come from João and must be allowed
