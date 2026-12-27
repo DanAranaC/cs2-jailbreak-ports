@@ -5,6 +5,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 S = 96; FOCAL = 720        # a screen is always 1080 high in css pixels, the game looks 73.74 degrees high: 540 / tan(36.87)
 CAM = dict(eye=(0, -290, 690), pitch=71)      # white's place, black has the same turned around
 SQ, TOP, NM = 112, 92, 11        # size of a flat square, where the board begins, lines in the list
+FITS = list(range(70, 141, 2))        # how wide the player sees (fov). Servers change it and a script can not read it, so everybody shows once where the board ends
+WIDE = lambda f: 1 / math.tan(math.radians(f / 2))        # 90 = 1, 115 = 0.64: everything comes closer to the middle of the screen
 CAM4 = dict(eye=(0, -585, 425), pitch=5)      # in front of the standing frame
 def project(x, y, z=0, CAM=CAM):
     """place on the board to pixels from the middle of the screen (right, down)"""
@@ -23,7 +25,7 @@ def layout(play, adv, mods, tests):
     bar = lambda w: f'<Panel id="bar{w}" class="PBar PBar{w}"><Panel id="face{w}" class="Face"><Panel id="faceimg{w}" class="FaceImg" /></Panel><Panel class="PNames"><Panel class="PRow">{T(f"name{w}", "PName")}{T(f"info{w}", "PInfo")}</Panel><Panel class="PRow">{"".join(f"""<Panel id="cap{w}_{i}" class="Cap" />""" for i in range(15))}{T(f"plus{w}", "Plus")}</Panel></Panel><Panel id="clockbox{w}" class="Clock">{T(f"clock{w}", "ClockText")}</Panel></Panel>'
     flat = "".join('<Panel class="FRow">' + "".join(f'<Button id="q{r * 8 + c}" class="Q {"Dark" if (r + c) % 2 else "Light"}"><Panel class="D" hittest="false" /></Button>' for c in range(8)) + "</Panel>" for r in range(8))
     men = "".join(f'<Panel id="flatmx{i}" class="MX Gone" hittest="false"><Panel id="flatmy{i}" class="MY" hittest="false"><Panel id="flatmi{i}" class="MI" hittest="false" /></Panel></Panel>' for i in range(64))
-    marks = "".join(f'<Label class="Co CoF" style="margin-left: {c * SQ + SQ - 19}px;" text="{{s:co{c}}}" id="co{c}" hittest="false" />' for c in range(8)) + "".join(f'<Label class="Co" style="margin-top: {r * SQ + 3}px;" text="{{s:ra{r}}}" id="ra{r}" hittest="false" />' for r in range(8))
+    marks = "".join(f'<Label class="Co CoF CX{c}" text="{{s:co{c}}}" id="co{c}" hittest="false" />' for c in range(8)) + "".join(f'<Label class="Co CY{r}" text="{{s:ra{r}}}" id="ra{r}" hittest="false" />' for r in range(8))
     real = "".join(f'<Button id="k{i}" class="K K{i}"><Panel class="D" hittest="false" /></Button>' for i in range(64))
     moves = "".join(f'<Panel id="ml{i}" class="MRow"><Label id="mn{i}" class="MNo" text="{{s:mn{i}}}" /><Label id="mw{i}" class="MMove" text="{{s:mw{i}}}" /><Label id="mb{i}" class="MMove" text="{{s:mb{i}}}" /></Panel>' for i in range(NM))
     pick = lambda n, items: '<Panel class="PickRow">' + "".join(f'<Button id="{n}{i}" class="Pick">{W(t, "PickT")}</Button>' for i, t in enumerate(items)) + "</Panel>"
@@ -32,9 +34,10 @@ def layout(play, adv, mods, tests):
 			<Panel class="Mid" hittest="false">{bar(1)}
 				<Panel id="flat" class="Flat Off"><Panel class="Rows">{flat}</Panel><Panel class="Men" hittest="false">{men}{marks}</Panel></Panel>{bar(0)}</Panel>
 			<Panel class="Fill" hittest="false"><Panel id="side" class="Side"><Panel class="SHead">{T("opening", "SOpen")}{T("status", "SStat")}</Panel><Panel class="SList">{moves}</Panel>
-				<Panel class="SBtns">{B("view", "2D / 3D")}{B("undo", "Take back")}</Panel><Panel class="SBtns">{B("draw", "Draw?")}{B("resign", "Resign")}</Panel><Panel class="SBtns">{B("leave", "Leave the table", "CB Wide")}</Panel>{W("YOUR HAND", "Small2")}<Panel class="SBtns Low">{B("g_wave", "Wave")}{B("g_point", "Point")}{B("g_fist", "Fist")}{B("g_drum", "Hurry")}</Panel></Panel></Panel></Panel>
+				<Panel class="SBtns">{B("view", "2D / 3D")}{B("refit", "Fit 3D")}{B("undo", "Take back")}</Panel><Panel class="SBtns">{B("draw", "Draw?")}{B("resign", "Resign")}</Panel><Panel class="SBtns">{B("leave", "Leave the table", "CB Wide")}</Panel>{W("YOUR HAND", "Small2")}<Panel class="SBtns Low">{B("g_wave", "Wave")}{B("g_point", "Point")}{B("g_fist", "Fist")}{B("g_drum", "Hurry")}</Panel></Panel></Panel></Panel>
 			<Panel id="real" class="Real" hittest="false">{real}</Panel><Panel id="real4" class="Real Off" hittest="false">{"".join(f"""<Button id="fv{i}" class="FV FV{i}"><Panel class="Arrow" hittest="false" /></Button>""" for i in range(7))}</Panel>
-			<Panel id="lobby" class="Pop Lobby Off"><Label class="PopTitle" text="Play" />{T("lobbytext", "PopText")}{W("GAME", "Small2")}{pick("gm", ("Chess", "Checkers", "Reversi", "Four in a row"))}{W("AGAINST", "Small2")}{pick("vs", ("Player", "Beginner", "Easy", "Medium", "Hard"))}{W("TIME FOR EACH", "Small2")}{pick("tc", ("1 min", "3 min", "5 min", "10 min", "No clock"))}{W("BOARD", "Small2")}{pick("th", ("Green", "Wood", "Ice", "Neon", "Ruby"))}<Button id="play" class="Play">{W("Play", "PlayT")}</Button>{B("leave2", "Leave", "CB Wide")}</Panel>
+			<Panel id="fit" class="FitBox Off" hittest="false">{"".join(f"""<Button id="ft{i}" class="Ft Ft{i}"><Panel class="FtLine" hittest="false" /></Button>""" for i in range(len(FITS)))}<Panel class="FitText" hittest="false"><Label class="PopTitle" text="One click to start" /><Label class="PopText" text="Click right below your king, where the last row of squares ends." /></Panel></Panel>
+			<Panel id="lobby" class="Pop Lobby Off"><Label class="PopTitle" text="Play" />{T("lobbytext", "PopText")}<Panel id="picks" class="Picks">{W("GAME", "Small2")}{pick("gm", ("Chess", "Checkers", "Reversi", "Four in a row"))}{W("AGAINST", "Small2")}{pick("vs", ("Player", "Beginner", "Easy", "Medium", "Hard"))}{W("TIME FOR EACH", "Small2")}{pick("tc", ("1 min", "3 min", "5 min", "10 min", "No clock"))}{W("BOARD", "Small2")}{pick("th", ("Green", "Wood", "Ice", "Neon", "Ruby"))}</Panel><Button id="play" class="Play">{W("Play", "PlayT")}</Button>{B("leave2", "Leave", "CB Wide")}</Panel>
 			<Panel id="promo" class="Pop Promo Off"><Label class="PopTitle" text="Your pawn becomes" /><Panel class="PickRow">{"".join(f'<Button id="pr{i}" class="PrB"><Panel id="pi{i}" class="PrI" hittest="false" /></Button>' for i in range(4))}</Panel>{B("prno", "Back", "CB Wide")}</Panel>
 			<Panel id="offer" class="Pop Offer Off">{T("offertext", "PopText")}<Panel class="PickRow">{B("yes", "Accept", "CB Yes")}{B("no", "Decline")}</Panel></Panel>
 			<Panel id="over" class="Pop Over Off"><Panel class="OTop"><Panel id="overimg" class="OImg" />{T("overtitle", "OTitle")}{T("overwhy", "OWhy")}</Panel>{T("overinfo", "PopText")}<Button id="again" class="Play">{W("Rematch", "PlayT")}</Button><Panel class="PickRow">{B("look", "Look at the board")}{B("leave3", "Leave")}</Panel></Panel>
@@ -42,9 +45,11 @@ def layout(play, adv, mods, tests):
 		<Panel id="watch" class="Watch Off" hittest="false">{T("wa", "WName")}{T("wc", "WClock")}{T("wmove", "WMove")}{T("wd", "WClock")}{T("wb", "WName")}</Panel>"""
     return ui.layout("chess", "CHESS", play, adv, mods, extra, tests)
 def style():
-    pos = "".join(f".X{i} {{ transform: translateX({i * SQ}px); }}\n.Y{i} {{ transform: translateY({i * SQ}px); }}\n" for i in range(8)); half = 800
+    pos = "".join(f".X{i} {{ transform: translateX({i * SQ}px); }}\n.Y{i} {{ transform: translateY({i * SQ}px); }}\n" for i in range(8)) + "".join(f".CX{i} {{ margin-left: {i * SQ + SQ - 19}px; }}\n.CY{i} {{ margin-top: {i * SQ + 3}px; }}\n" for i in range(8)); half = 800
     hit = "".join(f".K{i} {{ margin-left: {round(half + l)}px; margin-top: {round(540 + t)}px; width: {round(w)}px; height: {round(h)}px; }}\n" for i, (l, t, w, h) in enumerate(areas()))
-    img = "".join(f'.i{k}{s} {{ background-image: url("file://{{images}}/custom_game/chess/{k}{s}.png"); }}\n' for k in "pnbrqkdeor" for s in "wb"); M = 8 * SQ
+    end = project(0, -384)[1]; ys = [540 + end * WIDE(f) for f in FITS]; mid = [min(1076, ys[0] * 1.5 - ys[1] * .5)] + [(a + b) / 2 for a, b in zip(ys, ys[1:])] + [ys[-1] * 1.5 - ys[-2] * .5]
+    hit += "".join(f".Ft{i} {{ margin-top: {mid[i + 1]:.1f}px; height: {mid[i] - mid[i + 1]:.1f}px; }}\n.F{i} {{ transform: scale3d({WIDE(f):.4f}, {WIDE(f):.4f}, 1); }}\n" for i, f in enumerate(FITS))
+    img = "".join(f'.i{k}{s} {{ background-image: url("file://{{images}}/custom_game/chess/{k}{s}.png"); }}\n' for k in "pnbrqkdeov" for s in "wb"); M = 8 * SQ
     themes = "".join(f".T{i} .Light {{ background-color: {a}; }}\n.T{i} .Dark {{ background-color: {b}; }}\n" for i, (a, b) in enumerate((("#ebecd0", "#739552"), ("#f0d9b5", "#b58863"), ("#e3edf7", "#6f9dc4"), ("#3b2a63", "#1a1033"), ("#f3dcd8", "#a8404a")))) + "".join(f".T{i}.Plain .Light {{ background-color: {c}; }}\n" for i, c in enumerate(("#7fa15d", "#bf946c", "#7ca8cc", "#221642", "#b24c56")))
     p4 = [project((c - 3.5) * 84, 0, 560, CAM4) + project((c - 2.5) * 84, 0, 0, CAM4) for c in range(7)]; hit += "".join(f".FV{i} {{ margin-left: {round(half + a)}px; margin-top: {round(540 + b)}px; width: {round(c - a)}px; height: {round(min(d - b, 1000 - 540 - b))}px; }}\n" for i, (a, b, c, d) in enumerate(p4))
     return ui.style(f""".Table {{ width: 100%; height: 100%; opacity: 1; transition-property: opacity; transition-duration: 0.35s; }}
@@ -54,7 +59,7 @@ def style():
 .Mid {{ width: {M}px; height: 100%; }}
 .Real {{ width: {2 * half}px; height: 100%; horizontal-align: center; }}
 .Real.Off {{ visibility: collapse; }}
-.PBar {{ width: 100%; height: 66px; margin-top: 14px; padding: 6px 8px; flow-children: right; background-color: #262421e8; border-radius: 8px; }}
+.PBar {{ width: 100%; height: 66px; margin-top: 14px; padding: 6px 8px; flow-children: right; background-color: #262421; border-radius: 8px; }}
 .PBar0 {{ margin-top: {TOP + M + 12}px; height: 64px; }}
 .Face {{ width: 52px; height: 52px; border-radius: 6px; background-color: #4b4847; }}
 .Face.White {{ background-color: #7a7672; }}
@@ -73,7 +78,7 @@ def style():
 .ClockText {{ horizontal-align: right; vertical-align: center; margin-right: 14px; font-size: 34px; font-weight: bold; color: #b8b5b2; }}
 .Run .ClockText {{ color: #262421; }}
 .Low .ClockText {{ color: #ffffff; }}
-.Side {{ width: 100%; max-width: 400px; height: {M}px; margin-top: {TOP}px; margin-left: 18px; margin-right: 12px; padding: 16px; flow-children: down; background-color: #262421e8; border-radius: 8px; }}
+.Side {{ width: 100%; max-width: 400px; height: {M}px; margin-top: {TOP}px; margin-left: 18px; margin-right: 12px; padding: 16px; flow-children: down; background-color: #262421; border-radius: 8px; }}
 .SHead {{ width: 100%; height: 84px; flow-children: down; }}
 .SOpen {{ font-size: 23px; font-weight: bold; color: #ffffff; }}
 .SStat {{ font-size: 20px; color: #a9d66c; margin-top: 6px; }}
@@ -101,7 +106,9 @@ def style():
 .FRow {{ flow-children: right; height: {SQ}px; }}
 .Q {{ width: {SQ}px; height: {SQ}px; }}
 .Men {{ width: {M}px; height: {M}px; }}
-.MX, .MY {{ width: {SQ}px; height: {SQ}px; transition-property: transform; transition-duration: 0.18s; transition-timing-function: ease-in-out; }}
+.MX {{ width: {SQ}px; height: {M}px; }}
+.MY {{ width: {SQ}px; height: {SQ}px; }}
+.MX, .MY {{ transition-property: transform; transition-duration: 0.18s; transition-timing-function: ease-in-out; }}
 .MX.Gone {{ visibility: collapse; }}
 .MI {{ width: {SQ}px; height: {SQ}px; background-size: 100% 100%; background-repeat: no-repeat; }}
 .Co {{ font-size: 19px; font-weight: bold; margin-left: 5px; color: #4b4847; }}
@@ -123,10 +130,19 @@ def style():
 .FV.Mine .Arrow {{ background-color: #7dff7ab8; box-shadow: #5cff58a0 0px 0px 14px 3px; }}
 .FV.Full .Arrow {{ background-color: #00000000; box-shadow: none; }}
 .FV.Mine:hover {{ background-color: #ffffff2a; }}
+.FitBox {{ width: 1000px; height: 100%; horizontal-align: center; }}
+.FitBox.Off {{ visibility: collapse; }}
+.FitText {{ horizontal-align: center; margin-top: 110px; padding: 16px 30px; flow-children: down; background-color: #262421; border-radius: 12px; border: 2px solid #81b64c; }}
+.Ft {{ width: 100%; }}
+.FtLine {{ width: 100%; height: 3px; vertical-align: center; background-color: #00000000; }}
+.Ft:hover .FtLine {{ background-color: #7dff7a; box-shadow: #5cff58a0 0px 0px 10px 2px; }}
+.Fit .Pop {{ visibility: collapse; }}
 .Pop {{ horizontal-align: center; vertical-align: center; width: 560px; padding: 24px 28px; flow-children: down; background-color: #262421f8; border-radius: 12px; border: 1px solid #ffffff20; box-shadow: #000000c0 0px 10px 50px 10px; opacity: 1; transform: translateY(0px); SOFT }}
 .Pop.Off {{ visibility: collapse; opacity: 0; transform: translateY(40px); }}
 .PopTitle {{ horizontal-align: center; font-size: 34px; font-weight: bold; color: #ffffff; }}
 .PopText {{ horizontal-align: center; font-size: 21px; color: #c3c0bd; margin-top: 8px; text-align: center; }}
+.Picks {{ width: 100%; flow-children: down; }}
+.Picks.Off {{ visibility: collapse; }}
 .PickRow {{ width: 100%; margin-top: 8px; flow-children: right; }}
 .Pick {{ width: fill-parent-flow(1.0); height: 52px; margin: 0px 3px; border-radius: 6px; background-color: #3d3a37; border: 2px solid #3d3a37; }}
 .Pick:hover {{ background-color: #55514d; }}

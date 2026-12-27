@@ -57,7 +57,7 @@ LOUD = dict(place=.45, lift=.3, tick=.3, low=.4, slam=.9, gong=.9, shatter=.7, d
 for n in sounds.SOUNDS: g.sound(n, "chess/" + n, 3600, LOUD.get(n, .6), 1.)
 for n, f, far, v in (("click", "ui/menu_accept", 500, .6), ("win", "ui/armsrace_level_up_e", 3500, .7), ("party", "ui/chickens/photobooth_fx_confetti_01", 3500, .6)): g.sound(n, f, far, v, 1.)
 TESTS = (("kill", "NEXT KILL"), ("crown", "PAWN TO QUEEN"), ("checkers", "CHECKERS"), ("reversi", "REVERSI"), ("four", "FOUR IN A ROW"), ("mate", "CHECKMATE"), ("draw", "DRAW"), ("grab", "GRAB ME"), ("watch", "COMPUTERS PLAY"), ("near", "MATE IN 1"), ("bots", "8 BOTS"), ("kick", "KICK BOTS"))
-g.hud("chess", cu.layout(6, 7, 3, TESTS), cu.style()); g.b.probe((-900, -900, -320), (900, 900, 760), 64); g.b.cubemap((0, 0, 300), (-900, -900, -320), (900, 900, 760), 1)
+g.hud("chess", cu.layout(6, 8, 3, TESTS), cu.style()); g.b.probe((-900, -900, -320), (900, 900, 760), 64); g.b.cubemap((0, 0, 300), (-900, -900, -320), (900, 900, 760), 1)
 def materials():
     import numpy as np; from PIL import Image
     lit("dark", (30, 32, 44), 1); glow("white"); glow("glass", (1, 1, 1), alpha=.42); out = common.OUT; col, _, rough = assets.stone("main_w"); grey = col.mean(2, keepdims=True); os.makedirs(f"{out}/materials/chess", exist_ok=True)
@@ -69,4 +69,4 @@ if __name__ == "__main__":
         materials(); sounds.make(os.path.join(common.OUT, "sounds", "chess"))
     poses, worst = S.poses(); print("fingers miss the piece by", round(float(worst), 2)); clean = lambda v: [clean(q) for q in v] if hasattr(v, "__len__") else round(float(v), 3)
     data = dict(fingers=[clean(f[:2]) for f in S.FINGERS], thumb=clean(S.THUMB[:2]), hold=clean(S.HOLD), lean=S.LEAN, poses={k: clean(v) for k, v in poses.items()}, grip=S.GRIP, cut=S.CUT, shards=SHARDS, lines=cu.NM, levels=json.load(open(os.path.join(H, "levels.json"))), cam=cu.CAM, cam4=cu.CAM4, coins=COINS, seats=SEATS, desks=[[x, y, RT + 42] for x, y in DESKS], rocks=[dict(at=a, size=s, lean=l, spin=q) for _, a, s, l, q in ROCKS], floor=RT)
-    g.finish(data, [(-600 + 80 * i, s * 740, RT + 4, -90 * s) for s in (-1, 1) for i in range(16)], [(s * 700, -240 + 80 * i, RT + 4, 90 + 90 * s) for s in (-1, 1) for i in range(7)], moon=dict(brightness="1.5", color="255 232 205", skyintensity=".9"))
+    g.finish(data, [(-600 + 80 * i, s * 740, RT + 4, -90 * s) for s in (-1, 1) for i in range(16)], [(s * 700, -280 + 80 * i, RT + 4, 90 + 90 * s) for s in (-1, 1) for i in range(8)], moon=dict(brightness="1.5", color="255 232 205", skyintensity=".9"))

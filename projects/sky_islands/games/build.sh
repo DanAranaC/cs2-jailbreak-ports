@@ -9,6 +9,7 @@ python projects/sky_islands/games/$G/build_$G.py || exit 1
 node projects/sky_islands/games/$G/$G.sim.mjs > $L/sim 2>&1 & SIM=$!
 n=0; P=(); for f in "materials/sky_games/*.vmat" "panorama/styles/custom_game/$G.css" "panorama/layout/custom_game/$G.xml" "soundevents/*.vsndevts" "postprocess/*.vpost" "sounds/$G/*.wav"; do compgen -G "$C/$f" > /dev/null || continue; "$U/game/bin/win64/resourcecompiler.exe" -nop4 -i "$C/$f" > $L/a$n 2>&1 < /dev/null & P+=($!); n=$((n+1)); done
 bad=0; for i in "${!P[@]}"; do wait ${P[$i]} || { bad=1; echo "== files $i"; tail -15 $L/a$i; }; grep -hE "compiled,|ERROR|rror:" $L/a$i; done
+if compgen -G "$C/models/$G/*.vmdl" > /dev/null; then "$U/game/bin/win64/resourcecompiler.exe" -nop4 -i "$C/models/$G/*.vmdl" > $L/models 2>&1 < /dev/null || { bad=1; echo "== models"; tail -15 $L/models; }; grep -hE "compiled,|ERROR|rror:" $L/models; fi        # after the materials: a model compiles its materials too
 wait $SIM || { cat $L/sim; exit 1; }; echo "simulator: $(tail -1 $L/sim)"; [ $bad = 0 ] || exit 1
 s=$SECONDS; cmd //c "templates\\BUILD_MAP.bat $A $G ${2:-good}" < /dev/null > $L/build 2>&1 || { grep -iE "error|fail" $L/build | head; tail -15 $L/build; exit 1; }
 echo "map seconds $((SECONDS-s))"; grep -E "BUILD OK|compiled,|failed" $L/build | tail -4; grep -iE "warning|error" $L/build | sort | uniq -c | sort -rn | head -12

@@ -30,6 +30,12 @@ Floating islands in the sun above a sea of clouds. Nothing of the game moved, th
 - Found out: one long body with cut edges (1240 x 224) gets NO collision, so long floors are made of parts (`panels`). `build.sh` stops when that happens.
 - Pictures: `tools/cs2_shots.py`. 103 to 125 fps on joao-victor in 1920 x 1200 with the tools open (three views, nobody else on the map).
 
+## João played version 4 (2026-12-27): "works pretty well, I like it, the beeps are awesome", sky climb "is fun"
+- **Invisible walls in the sky climb** (`WALLS2` in `build_deathrace.py`): from one part to the next only over the platform between them. The part `walls` of the simulator fills the air around every part and looks for a way around. Run it after moving anything.
+- **After the surf** the platform before the last part slows everybody to 250 (`calm` in `deathrace.js`), also with bhop. Before, the speed of the surf went through the last part.
+- He calls it **the race** now. "Cool as it is, just add the vibes of our theme": platforms and walls in marble with a golden line, golden frames, halos over the platforms of the sky climb, wings, columns, some clouds. Blocks, machines and places did not change.
+- State: tested in the simulator, not played again yet.
+
 ## The course
 Every stage has several parts, the script takes one of them for every race, never the same course twice after each other. A fall = back to the start of the stage. Menu > Track, Course (new every race, keep this one).
 

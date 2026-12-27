@@ -46,6 +46,12 @@ An entity gets no baked light. So each ramp has a copy in the world without coll
 - A loss of 2 to 7 percent happened 7 times by hand, mostly landings. Four of them came after a curve, cause unknown.
 - **Order: one ramp, then the whole course, then the map.** João surfs each one.
 
+## A push that can not be cancelled (measured in CS2, 2026-12-27)
+With `sv_airaccelerate 300`, S stops a push of 400 in one tick, and setting the speed again every tick does not help. What works (`runPush` in `projects/sky_islands/games/wipeout/wipeout.js`): `SetMoveType(CSMoveType.FLYGRAVITY)` at the hit and `Move({ velocity })` with the same push every tick. With S held he then flew 347 to 362 units, without S 362.
+- Go back to `WALK` on landing, after 1.2 s at most, at a teleport, at death and when the game stops.
+- In that mode the engine does not always report the ground, so also check if the height stays the same.
+- Much slower at once means he hit a wall: end the push there.
+
 ## Settings
 | Setting | Value |
 |---|---|
@@ -65,5 +71,18 @@ An entity gets no baked light. So each ramp has a copy in the world without coll
 | Swimming | the script moves the player, 200 units per second |
 | Forward ban (backwards race) | compare the view angle, send the player back |
 | Fall damage off | keep a mark per player, cancel the damage in the event |
+
+## Ladders (measured in CS2, 2026-12-27, `sv_ladder_scale_speed` 0.78)
+| What | Units per second |
+|---|---|
+| W, looking straight at it | 150 up |
+| W, looking 45 degrees up | 224 up |
+| **W + D (or A), turned 45 to 80 degrees sideways and looking up** (João's trick) | **about 300 up** |
+| W + D, turned to the wrong side | slides off |
+| crouched, W | 75 up |
+| jump, W not held | 270 straight away from the ladder, 0 up: he falls at once, 400 x time² |
+| jump while W is held | he sticks to it again |
+
+Next ladder: gap of 120 = 0.45 s = 80 lower. Over the top he hops 26 higher. In the console the side keys are `+left` and `+right`.
 
 `Move({velocity})` keeps the client smooth for small corrections, `Teleport` is for real changes of speed.

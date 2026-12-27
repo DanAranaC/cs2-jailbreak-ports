@@ -5,7 +5,7 @@ All blocks of one color, size and beat of a part are ONE entity: a switch is one
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from common import *
-import ui, art, machines as mach
+import ui, art, heaven as h, machines as mach
 A, X, PIT, L, PITCH, HALF, WALLTOP, SKY = 800, 620, -330, 1240, 260, 112, 130, 2600        # half of the island, end of the blocks, bottom, length of a lane, from lane to lane, half width, height of the light walls, middle of the second track
 DARK, WALL, PATH, CELL, WHITE, FIELD, GHOST, ICE = (M(n) for n in ("dark", "wall", "path", "cell", "white", "field", "ghost", "ice")); SIDE = M("side"); CLIP, LADDER = "materials/tools/toolsplayerclip.vmat", "materials/tools/toolsinvisibleladder.vmat"
 COLORS = [("GREEN", (40, 230, 90)), ("BLUE", (50, 110, 255)), ("RED", (255, 45, 60))]; GOLD, MACHINE, PINK, ORANGE, GLASS, DANGER = "255 196 60", "190 80 255", "255 90 200", "255 140 40", "150 225 255", "255 50 60"
@@ -224,10 +224,13 @@ for i, (a, b) in enumerate(((350, 610), (990, 1240))):
     g.train(f"slider_{i}", [tile([x - long / 2, y - 100, x + long / 2, y + 100], 0, 16)], ends[0], ends, GOLD); SLIDERS.append(dict(ends=[e[0] for e in ends], s=[a, b], long=long))
 # ---------------------------------------------------------------- platforms: start, four turns, finish. PLACES = where you are put after a fall, from the end of the lane before to the beginning of the next
 PLATFORMS = [(-A, -650, -X, -390), (X, -650, A, -130), (-A, -390, -X, 130), (X, -130, A, 390), (-A, 130, -X, 650), (X, 390, A, 650)]
+def trim(x0, y0, x1, y1, z):
+    """a golden line around a platform, only to look at"""
+    g.b.link(g.cubes([((x0 - 1.5, y0 - 1.5, z - 13), (x1 + 1.5, y0 + .5, z - 6)), ((x0 - 1.5, y1 - .5, z - 13), (x1 + 1.5, y1 + 1.5, z - 6)), ((x0 - 1.5, y0 + 1, z - 13), (x0 + .5, y1 - 1, z - 6)), ((x1 - .5, y0 + 1, z - 13), (x1 + 1.5, y1 - 1, z - 6))], h.GOLD))
 for i, (x0, y0, x1, y1) in enumerate(PLATFORMS):
-    g.block((x0, y0, -64), (x1, y1, 0), art.WOOD); y = Y[min(i, 4)]; x = x1 - 8 if x0 < 0 else x0; g.brush(f"cp_{i}", [g.cube((x, y - 118, 0), (x + 8, y + 118, .8), WHITE)], solid=False, color=GOLD if i == 5 else "70 80 120")      # the line where the next lane starts
-for s in (-1, 1): g.block(*[tuple(q) for q in zip(*[sorted(p) for p in ((s * A, s * (A + 16)), (-A, A), (-80, WALLTOP))])], art.STONE)
-for s in (-1, 1): g.block(*[tuple(q) for q in zip(*[sorted(p) for p in ((-A, A), (s * 654, s * A), (-80, 100))])], art.TILES)       # galleries for guards and for who is ready
+    g.block((x0, y0, -64), (x1, y1, 0), M("r_pave")); trim(x0, y0, x1, y1, 0); y = Y[min(i, 4)]; x = x1 - 8 if x0 < 0 else x0; g.brush(f"cp_{i}", [g.cube((x, y - 118, 0), (x + 8, y + 118, .8), WHITE)], solid=False, color=GOLD if i == 5 else "70 80 120")      # the line where the next lane starts
+for s in (-1, 1): g.block(*[tuple(q) for q in zip(*[sorted(p) for p in ((s * A, s * (A + 16)), (-A, A), (-80, WALLTOP))])], M("r_marble"))
+for s in (-1, 1): g.block(*[tuple(q) for q in zip(*[sorted(p) for p in ((-A, A), (s * 654, s * A), (-80, 100))])], M("r_pave"))       # galleries for guards and for who is ready
 def veil(lo, hi):
     """wall of light: a bright line on top, almost nothing in the middle"""
     h = hi[2] - lo[2]; return g.b.mesh([(*q, ((1, 0, 0, 0) if q[0][1] else (0, 1, 0, 0), (0, 0, -1, hi[2]), 256, h) if not q[0][2] else ((1, 0, 0, 0), (0, 1, 0, 0), 1e6, 1e6)) for q in box(lo, hi)], [FIELD], "convex_single")
@@ -241,24 +244,38 @@ g.brush("gate", [veil((-X - 4, -648, 0), (-X + 2, -392, 200))], on=False, color=
 # ---------------------------------------------------------------- boards
 def board(x0, x1, y0, y1, z0, z1):
     g.block((x0, y0, z0), (x1, y1, z1), DARK)
-    for lo, hi in (((x0 - 3, y0 - 14, z1), (x1 + 3, y1 + 14, z1 + 14)), ((x0 - 3, y0 - 14, z0 - 14), (x1 + 3, y1 + 14, z0)), ((x0 - 3, y0 - 14, z0), (x1 + 3, y0, z1)), ((x0 - 3, y1, z0), (x1 + 3, y1 + 14, z1))): g.b.link(g.cubes([(lo, hi)], art.WOOD))
+    for lo, hi in (((x0 - 3, y0 - 14, z1), (x1 + 3, y1 + 14, z1 + 14)), ((x0 - 3, y0 - 14, z0 - 14), (x1 + 3, y1 + 14, z0)), ((x0 - 3, y0 - 14, z0), (x1 + 3, y0, z1)), ((x0 - 3, y1, z0), (x1 + 3, y1 + 14, z1))): g.b.link(g.cubes([(lo, hi)], h.GOLD))
 for s in (-1, 1): board(s * 792 - 8, s * 792 + 8, -230, 230, 150, 400)
 for i in range(5): g.text(("TIMER DEATHRACE", "", "", "", "")[i], (782, 0, 372 - 46 * i), 180, .5 if i else .6, GOLD + " 255" if not i else "255 255 255 255", f"board_{i}", 64)
 for i in range(3): g.text(("TIMER", "DEATHRACE", "two tracks, a new course in every race")[i], (-782, 0, (350, 275, 200)[i]), 0, (.9, .9, .45)[i], ("40 230 90 255", "90 150 255 255", "220 225 245 255")[i], f"title_{i}", 64)
 for i, y in enumerate(Y): g.text(str(i + 1), (WAY[i] * -790, y, 112), 0 if WAY[i] > 0 else 180, .7, "255 215 90 255", "", 64); g.text("PART", (WAY[i] * -790, y, 78), 0 if WAY[i] > 0 else 180, .32, "255 255 255 255", f"name_0{i}", 64)
 DESKS = [(-500, -720, 100), (500, 720, 100)]
-for i, (x, y, z) in enumerate(DESKS): g.block((x - 16, y - 16, z), (x + 16, y + 16, z + 38), art.STONE); g.brush(f"desk_{i}", [g.cube((x - 20, y - 20, z + 38), (x + 20, y + 20, z + 46), WHITE)], color="80 255 130", at=(x, y, z + 42))
+for i, (x, y, z) in enumerate(DESKS): g.block((x - 16, y - 16, z), (x + 16, y + 16, z + 38), M("r_marble")); g.brush(f"desk_{i}", [g.cube((x - 20, y - 20, z + 38), (x + 20, y + 20, z + 46), WHITE)], color="80 255 130", at=(x, y, z + 42))
 # ---------------------------------------------------------------- the second track: platforms in the air, a gallery in the middle, a dark floor far below
 PLATFORMS2 = [(-800, -780, -520, -520, 0), (250, -780, 510, -520, 0), (250, 80, 510, 340, 256), (-560, 80, -300, 340, 256), (-560, -780, -300, -520, 512), (540, -780, 800, -520, 512), (540, 520, 800, 800, 160), (-630, 530, -360, 790, 160)]
 for i, (x0, y0, x1, y1, z) in enumerate(PLATFORMS2):
-    g.block((Q + x0, y0, z - 32), (Q + x1, y1, z), art.WOOD)
+    g.block((Q + x0, y0, z - 32), (Q + x1, y1, z), M("r_pave")); trim(Q + x0, y0, Q + x1, y1, z)
     if i < 7: f = FRAMES[1][i]; r = f.rect(-8, 0, -118, 118); g.brush(f"cp2_{i}", [g.cube((r[0], r[1], z), (r[2], r[3], z + .8), WHITE)], solid=False, color="70 80 120"); x, y = f.at(60, 0); face = ((180, 270) if f.sign > 0 else (0, 90))[f.axis]; g.text(PIECES[0]["name"], (*f.at(30, 0), z + 190), face, .45, "255 255 255 255", f"name_1{i}", 64); g.text(str(i + 1), (*f.at(30, 0), z + 230), face, .8, "255 215 90 255", "", 64)
-g.block((Q + 540, 800, 160), (Q + 800, 816, 420), art.STONE); g.block((Q - 646, 530, 128), (Q - 630, 790, 300), art.STONE)       # who comes fast is stopped here
-GALLERY = (Q - 150, -330, Q + 150, -30, 600); g.block((*GALLERY[:2], 584), (*GALLERY[2:4], 600), art.TILES)
-for s, (x, y) in enumerate(((Q, -326), (Q, -34))): g.block((Q - 150, y - 4, 600), (Q + 150, y + 4, 632), art.WOOD)
-for (x, y, z) in ((Q - 770, -750, 0), (Q, -180, 600)): g.block((x - 16, y - 16, z), (x + 16, y + 16, z + 38), art.STONE); g.brush(f"desk_{len(DESKS)}", [g.cube((x - 20, y - 20, z + 38), (x + 20, y + 20, z + 46), WHITE)], color="80 255 130", at=(x, y, z + 42)); DESKS.append((x, y, z))
+g.block((Q + 540, 800, 160), (Q + 800, 816, 420), M("r_marble")); g.block((Q - 646, 530, 128), (Q - 630, 790, 300), M("r_marble"))       # who comes fast is stopped here
+GALLERY = (Q - 150, -330, Q + 150, -30, 600); g.block((*GALLERY[:2], 584), (*GALLERY[2:4], 600), M("r_pave"))
+for s, (x, y) in enumerate(((Q, -326), (Q, -34))): g.block((Q - 150, y - 4, 600), (Q + 150, y + 4, 632), M("r_marble"))
+for (x, y, z) in ((Q - 770, -750, 0), (Q, -180, 600)): g.block((x - 16, y - 16, z), (x + 16, y + 16, z + 38), M("r_marble")); g.brush(f"desk_{len(DESKS)}", [g.cube((x - 20, y - 20, z + 38), (x + 20, y + 20, z + 46), WHITE)], color="80 255 130", at=(x, y, z + 42)); DESKS.append((x, y, z))
 board(Q - 836, Q - 820, -780, -520, 90, 330)
 for i in range(5): g.text(("SKY CLIMB", "", "", "", "")[i], (Q - 816, -650, 300 - 44 * i), 0, .42 if i else .5, GOLD + " 255" if not i else "255 255 255 255", f"board_{i}", 64)
+# invisible walls on both sides of every stage: the only way to the next one is over its platform (Joao, 2026-12-27). x0 y0 z0 x1 y1 z1, x from the middle of the track
+WALLS2 = [(-836, -439, -150, 184, -435, 360), (-836, -869, -150, 579, -865, 360), (575, -865, -150, 579, -70, 280), (180, -435, -150, 184, 64, 700),        # stage 1 and 2
+    (494, -435, 280, 498, -70, 1000), (494, -520, 274, 579, -70, 280), (494, -74, 280, 534, -70, 1000), (530, -74, -150, 579, -70, 280), (530, -70, -150, 534, 516, 1000), (494, -865, 274, 498, -435, 478),        # between 2 and 6. The surf ramp hangs over the edge of stage 2, so the wall has a step and a lid under the ramp
+    (-284, 60, 100, 184, 64, 700), (-584, 356, 100, 534, 360, 700), (-284, -439, 100, -280, 64, 1000), (-584, -435, 100, -580, 360, 1000),        # stage 3 and 4
+    (-584, -869, 360, -580, -435, 1000), (-284, -439, 360, 498, -435, 1000), (-584, -869, 360, 874, -865, 1000),        # stage 5, over stage 1
+    (575, -869, -150, 874, -865, 360), (870, -869, -150, 874, 820, 1000), (530, 816, -150, 874, 820, 1000), (530, 516, 320, 534, 820, 1000), (530, 816, 10, 534, 888, 700), (-650, 884, 10, 534, 888, 700), (-650, 432, 10, 534, 436, 700), (-650, 432, 10, -646, 888, 700)]        # stage 6 and 7. Over the platform before the last part the way is only 160 high, so everybody goes through the calm place (calm in deathrace.js)
+WALLS2 = [[Q + a, b, c, Q + d, e, f] for a, b, c, d, e, f in WALLS2]; [g.block(tuple(q[:3]), tuple(q[3:]), CLIP) for q in WALLS2]
+# heaven: halos over the platforms, wings behind the boards and at the end, columns at the corners. The marble (r_) is darker than in the hub, the sun is stronger here. Only to look at, nothing stands in the way
+HALO = h.SHINE
+for x0, y0, x1, y1, z in PLATFORMS2: h.torus(g, (Q + (x0 + x1) / 2, (y0 + y1) / 2, z + 285), 74, 5, (0, 0, 1), HALO, 40, 8)
+for s in (-1, 1):
+    for y in (-1, 1): h.column(g, s * 850, y * 850, -60, 420, 26); h.torus(g, (s * 850, y * 850, 410), 40, 5, (0, 0, 1), HALO, 32, 8)
+    h.wing(g, (Q - 495 + s * 30, 850, 300), s, 520, face=-1)        # the end of the sky climb
+    h.wing(g, (Q + s * 40, -372, 640), s, 360, face=-1)        # the gallery in the middle
 import scenery; scenery.make(g, Q, A, FRAMES[1], PLATFORMS2, GALLERY)
 # ---------------------------------------------------------------- light, effects, sounds
 for k, (x, y) in enumerate(((-400, -300), (400, -300), (400, 300), (-400, 300))): g.lamp((x, y, 240), 500, 900, "150 170 255", f"live_{k}", True)
@@ -286,7 +303,7 @@ css = """.Race { horizontal-align: center; margin-top: 98px; padding: 8px 18px; 
 .Seg.On { background-color: #ffffff; }
 """
 PLAY, ADV, MODS = 6, 10, 4; TESTS = (("bots", "8 BOTS"), ("kick", "KICK BOTS"), ("next", "NEXT LANE"), ("begin", "TO THE START"), ("win", "I WIN"), ("part", "NEXT PART"), ("course", "NEW COURSE"), ("power", "POWER-UP"))
-g.hud("deathrace", ui.layout("deathrace", "DEATHRACE", PLAY, ADV, MODS, extra, TESTS), ui.style(css))
+g.hud("deathrace", ui.layout("deathrace", "DEATHRACE", PLAY, ADV, MODS, extra, TESTS), ui.style(css).replace(ui.BOX, "background-color: gradient(linear, 0% 0%, 0% 100%, from(#1a2140f2), to(#0c0f1df2)); border: 2px solid #d9a441; border-radius: 10px;"))
 g.b.probe((-A - 20, -A, PIT - 20), (A + 20, A, 700), 64); g.b.cubemap((0, 0, 200), (-A - 20, -A, -20), (A + 20, A, 700), 1); g.b.probe((Q - A - 120, -A - 120, PIT - 20), (Q + A + 120, A + 120, 1000), 80); g.b.cubemap((Q, -180, 720), (Q - A - 120, -A - 120, PIT), (Q + A + 120, A + 120, 1000), 1); g.b.cubemap((0, -130, PIT / 2), (-A, -A, PIT), (A, A, -20), 2)
 def materials():
     import numpy as np; from PIL import Image
@@ -294,8 +311,11 @@ def materials():
     y = np.mgrid[:256, :256][0] / 256; see = .05 + .13 * np.exp(-((y - .67) / .05) ** 2) + .6 * (y < .022) + .10 * np.exp(-y / .12); glow("field", picture=pic(np.full((256, 256, 3), 255.)), mask=pic(see * 255))        # 0 = top of the wall
     # the blocks: painted panel with a bright rim, a thin groove and a soft pattern. They get sun and shadow and still shine a bit by themselves, so the colors stay clear in the shade
     y, x = (np.mgrid[:512, :512] + .5) / 256 - 1; m = np.maximum(abs(x), abs(y)); v = .80 - .10 * np.hypot(x, y) ** 2 + .035 * (((x + y) * 9) % 1 < .5); v = np.where(m > .93, 1., np.where(m > .905, .42, v)); art.shiny("cell", pic(v[..., None].repeat(3, 2) * 255), .8, .4); art.shiny("side", None, .8, .4, (.62, .62, .62))
+def darker():
+    import numpy as np; from PIL import Image
+    for a in ("pave", "marble"): p = np.asarray(Image.open(os.path.join(OUT, "materials", "sky_games", f"h_{a}_color.png")).convert("RGB")).astype(float); lit("r_" + a, None, picture=Image.fromarray(np.clip(p * (.64, .63, .62), 0, 255).astype("u1")), rough=.45)
 if __name__ == "__main__":
-    if "--script" not in sys.argv: materials(); mach.materials(); import music; music.make(os.path.join(OUT, "sounds", "deathrace"))
+    if "--script" not in sys.argv: materials(); h.materials(); darker(); mach.materials(); import music; music.make(os.path.join(OUT, "sounds", "deathrace"))
     START = [[-780 + 34 * i, -628 + 43 * j, 4] for j in range(6) for i in range(5)]
     def info(k, name, frames, plats, start, ready):
         out = []
@@ -303,5 +323,5 @@ if __name__ == "__main__":
             back = f.at(-90 if k == 0 else -80, 0); out.append(dict(f=[f.x, f.y, f.axis, f.sign, f.long], z=[f.z0, f.z1], back=[*back, f.z0], yaw=((0, 90) if f.sign > 0 else (180, 270))[f.axis], goal=plats[i + 1]))
         return dict(name=name, stages=out, first=plats[0], start=start, ready=ready)
     S2 = [[Q - 780 + 43 * i, -760 + 44 * j, 4] for i in range(5) for j in range(1, 6)] + [[Q - 560, -760 + 44 * j, 4] for j in range(1, 6)]
-    g.finish(dict(pit=PIT, seg=SEG, sky=SKY, colors=[[n, *c] for n, c in COLORS], pieces=PIECES, sets=SETS, sliders=SLIDERS, desks=[[x, y, z + 42] for x, y, z in DESKS], tracks=[info(0, "classic", FRAMES[0], [[*q, 0] for q in PLATFORMS], START, [[-300 + 60 * i, 720, 104] for i in range(11)]), info(1, "sky climb", FRAMES[1], [[Q + q[0], q[1], Q + q[2], q[3], q[4]] for q in PLATFORMS2], S2, [[Q - 120 + 60 * i, -290 + 60 * j, 604] for i in range(5) for j in (0, 1, 3)])]),
+    g.finish(dict(pit=PIT, seg=SEG, walls=WALLS2, sky=SKY, colors=[[n, *c] for n, c in COLORS], pieces=PIECES, sets=SETS, sliders=SLIDERS, desks=[[x, y, z + 42] for x, y, z in DESKS], tracks=[info(0, "classic", FRAMES[0], [[*q, 0] for q in PLATFORMS], START, [[-300 + 60 * i, 720, 104] for i in range(11)]), info(1, "sky climb", FRAMES[1], [[Q + q[0], q[1], Q + q[2], q[3], q[4]] for q in PLATFORMS2], S2, [[Q - 120 + 60 * i, -290 + 60 * j, 604] for i in range(5) for j in (0, 1, 3)])]),
         [(*q, 0) for q in START[::2]], [(-420 + 60 * i, s * 720, 104, -90 * s) for s in (-1, 1) for i in range(6)], moon=art.SUN, sun=(46, 235))

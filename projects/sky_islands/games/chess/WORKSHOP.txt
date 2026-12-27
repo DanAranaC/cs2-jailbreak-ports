@@ -1,0 +1,67 @@
+SKY CHESS
+A giant chess board floating in space, and two giant hands that play your moves.
+
+Sit down on a throne, click a piece, click a field. A huge hand of white porcelain or black obsidian comes down, picks up your piece and plays it. And when you capture something, it does not just disappear.
+
+Play against a friend or against the computer. Everybody else can watch from the gallery around the board.
+
+FOUR GAMES ON ONE TABLE
+- Chess, with castling, en passant, promotion, check and checkmate
+- Checkers, with Brazilian or English rules
+- Reversi, where the caught discs turn over like a wave
+- Four in a row, in a big blue frame that rises out of the board
+
+EVERY CHESS PIECE CAPTURES IN ITS OWN WAY
+- Pawn: tips the enemy over
+- Knight: jumps on it
+- Bishop: cuts it in two
+- Rook: flicks it across the board
+- Queen: lifts it up and crushes it without touching it
+- King: needs only one finger
+
+FEATURES
+- 2 players, or 1 player against the computer: beginner, easy, medium or hard
+- Clocks with 1, 3, 5 or 10 minutes, or no clock
+- 3D view of the real board, or a flat 2D board (not in four in a row)
+- List of moves, names of chess openings, captured pieces, draw offers and rematch
+- Take back a move when you play against the computer
+- Five boards: green, wood, ice, neon and ruby
+- Move your giant hand: wave, point, make a fist, or drum with the fingers when the other one is too slow
+- When nobody plays, the computers play against each other
+
+MADE WITH JAILBREAK IN MIND
+The guards have a green desk on the gallery. There they choose the game, the time, the computer and what happens to the loser:
+- nothing
+- loses 25 or 50 health
+- the hand of the winner grabs the loser and throws them off the island
+
+They can also let two random prisoners play, and turn on special chess rules: King of the Hill, Three Checks and Mixed Start. Without a guard on the server, everybody can use the desk.
+
+HOW TO PLAY
+1. Press E at a throne to sit down
+2. Choose the game and who you play against, then press Play
+3. Click a piece, then the field. In reversi click only the field, in four in a row the column
+4. Press Leave the table to stand up again
+
+Press F (inspect) to read the help in the game.
+
+FOR SERVER OWNERS
+Everything runs inside the map with CS2's own map scripts. No plugins are needed.
+
+FEEDBACK
+This is the first version. If you find a bug, please write in the comments which game you played and what happened just before. Ideas for more games are welcome too!
+
+----------------------------------------
+
+PORTUGUÊS
+Um tabuleiro gigante flutuando no espaço, e duas mãos gigantes que fazem as suas jogadas.
+
+Sente em um trono, clique em uma peça e depois na casa. Uma mão enorme desce, pega a peça e joga por você. Cada peça do xadrez captura de um jeito diferente: o bispo corta a outra ao meio, a torre joga longe e a dama esmaga sem encostar.
+
+- Quatro jogos: xadrez, damas, reversi e quatro em linha
+- Contra um amigo ou contra o computador, em quatro níveis
+- Damas com regras brasileiras ou inglesas
+- Relógio, visão 3D ou 2D, voltar jogada contra o computador e cinco tabuleiros
+- Para jailbreak: os guardas escolhem o jogo e o castigo de quem perde, e a mão do vencedor pode jogar o perdedor para fora da ilha
+
+Como jogar: aperte E em um trono, escolha o jogo e clique em Play. Aperte F (inspecionar) para ver a ajuda. Os textos dentro do mapa estão em inglês.

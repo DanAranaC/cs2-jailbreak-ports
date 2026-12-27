@@ -205,13 +205,18 @@ function runRace() {
     if (game.done.length >= game.need || !left.length) return finish("the safe places are taken"); if (now > game.end) return finish("the time is over");
 }
 function fell(p, quiet) { p.falls = (p.falls ?? 0) + 1; if (!quiet) sound("fall", p.at); if (racing(p)) { hurt(p, Number(options.adv.fall)); power(p); if (!alive(p)) return; message(p, "edge", .25); } backTo(p); }
+// after the surf: nobody takes its speed into the last part. True = he is on (or low over) that platform
+const CALM = 250; function calm(p) {
+    const [x0, y0, x1, y1, z] = MAP.tracks[1].stages[5].goal; if (trackOf(p) !== 1 || p.at[0] < x0 || p.at[0] > x1 || p.at[1] < y0 - 14 || p.at[1] > y1 + 14 || p.at[2] < z - 8 || p.at[2] > z + 130) return false;
+    const v = p.pawn.GetAbsVelocity(), l = Math.hypot(v.x, v.y); if (l > CALM + 5) p.pawn.Teleport({ velocity: V(v.x / l * CALM, v.y / l * CALM, v.z) }); return true;
+}
 function runPlayers(dt) {
     for (const p of players) {
         if (!p.alive) { camera(p, 0); continue; } if (!near(p)) continue; const track = trackOf(p), t = MAP.tracks[track], n = t.stages.length, guard = p.team === 3 && !game.runners.has(p.slot), top = track ? 560 : 60, gallery = p.at[2] > top && (track ? Math.abs(p.at[0] - MAP.sky) < 170 && p.at[1] > -350 && p.at[1] < -10 : Math.abs(p.at[1]) > 650);
         if (gallery) continue; if (p.at[2] < lowOf(p)) { fell(p); continue; }      // a fall is never a trap, for nobody
         if (game.count && game.runners.has(p.slot) && !on(p, t.first)) backTo(p);
         if (!game.count && p.touch) { for (let k = 0; k < n; k++) if (on(p, t.stages[k].goal)) checkpoint(p, k + 1); if (!racing(p) && !p.done && !guard && on(p, t.first)) p.cp = 0; }
-        hop(p, options.adv.bhop === "on" && !p.ride); const race = racing(p); if (race && options.mods.has("moon") && !p.ride) moon(p, dt); if (p.camera !== 2) camera(p, race && !p.bot && options.mods.has("third") ? 1 : 0);
+        const slow = !p.ride && calm(p); hop(p, options.adv.bhop === "on" && !p.ride, slow ? CALM : undefined); const race = racing(p); if (race && options.mods.has("moon") && !p.ride) moon(p, dt); if (p.camera !== 2) camera(p, race && !p.bot && options.mods.has("third") ? 1 : 0);
     }
 }
 function ranking() { const list = [...game.runners.values()].filter(alive); return [...game.done, ...list.filter(p => !p.done).sort((a, b) => far(b) - far(a))]; }

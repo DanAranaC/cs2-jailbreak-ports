@@ -14,6 +14,8 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 - Wrap each feature in `safely(...)`. Do the important thing first (reset the ball), extras after (sound, text).
 - Use **one handler per event**. The docs do not say whether a second registration replaces the first.
 - On `OnPlayerReset`, do the work inside `QueueAfterThinks`.
+- A script saved while the game runs loads anew and forgets everybody: who was frozen or had an own camera stays so. Free players that no game knows, every tick (`guard` in `slither.js`).
+- Turn the view of a player with `SetEyeAngles`. `Teleport` with a pitch in `angles` tilts his whole body, and it stays so (Slither, 2026-12-27).
 - Entities created by the script disappear on a round restart: check `IsValid()` and create them again.
 - `Teleport({ velocity })` for launches and shots. `Move({ velocity })` for small corrections every tick (ball curve): it keeps the client's smoothing.
 - Saving the file reloads the script in the open map. Only things on `globalThis` survive (and what `OnScriptReload` hands over from `before` to `after`). Everything in `const` and `let` starts from zero, but **what the script did to players stays**: camera, no movement, alpha, speed. So `after` must free every player. João was stuck in the paint room most likely because of this.
@@ -37,7 +39,7 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 | Saved records stay for ever, also wrong ones | a name with a version (`arcade surf 2`). Tests must never save |
 | Negative size, NaN position | `Math.max(0, ...)` before a square root: one NaN made a model vanish |
 
-**Camera of one player:** `pawn.GetCustomCamera()`, then `Teleport`, `SetMode(CustomCameraMode.CONTROLLED)`, `Move` every tick, and `DISABLED` at the end, also at death, new life, noclip, round start and script reload. Do not trust your own "camera is on" variable for that: ask `GetMode()` and `GetMoveType()` (`freePawn` in `undertale.js`), and repeat it for a few seconds. Used from above for agar.io and in front of the blackboard. `CONTROLLED_POSITION` leaves the aim to the mouse (Undertale's paint).
+**Camera of one player:** `pawn.GetCustomCamera()`, then `Teleport`, `SetMode(CustomCameraMode.CONTROLLED)`, `Move` every tick, and `DISABLED` at the end, also at death, new life, noclip, round start and script reload. Do not trust your own "camera is on" variable for that: ask `GetMode()` and `GetMoveType()` (`freePawn` in `undertale.js`), and repeat it for a few seconds. Used from above for agar.io and in front of the blackboard. `CONTROLLED_POSITION` leaves the aim to the mouse (Undertale's paint). In `CONTROLLED` the script sees no mouse at all, `GetEyeAngles` does not follow the hand (Slither, 2026-12-27): keys only.
 
 **Things a game takes from a player** (knife, legs, view, movement) come back at **every** way out: winning, leaving, death, stop button, new round. Write one function for the way out and call it from all of them (`blobLeave`, `endDropper`).
 
@@ -93,4 +95,7 @@ Example by Valve: addon `cs_script_demo` (`welcome.xml`, `welcome.css`, `setup.j
 - Files: `panorama/layout/custom_game/NAME.xml` and `panorama/styles/custom_game/NAME.css`. The entity points to `panorama/layout/custom_game/NAME.vxml`. Compile both with `resourcecompiler -i`.
 - Only Panel, Label, Image and Button. Text: `text="{s:NAME}"` + `SetDialogVariableStringForPlayer`. Show and hide with a css class. `SetInputCaptureEnabled(slot, true)` gives the player a cursor and stops walking, `OnCustomHudClicked` gives the id of the button. The script never learns the mouse position.
 - Ids must be unique in the whole layout, also against a shared menu: a double id shows and hides the wrong panel.
+- **Buttons over things in the 3D world only fit at fov 90.** Servers change the fov (115 on João's, 2026-12-27) and a script can not read it: let the player click once on a known edge (`FITS` in the chess game). A panel also cuts off children that move out of it.
+- **Allowed attributes** (read from `client.dll`, 2026-12-26): Panel `id class hittest`, Label also `text`, Image also `src languages`, Button only `id class`. One other attribute (`style=`, `hittest` on a Button) and CS2 throws the WHOLE screen away: console `Layout xml did not pass CustomHud validation`, no menu, and a player with a cursor is stuck. The compiler says nothing. `checked` in `projects/sky_islands/games/ui.py` stops the build. Also at most 1024 panel ids, 1024 class names and 1024 text names used by the script.
+- **CS2 translates texts by accident** (João, 2026-12-26): a text that is exactly a name in its own language file, in any case, is replaced. With CS2 in Portuguese `checkers` became Xadrez and `green` Verde. Cure: a no-break space at the end (`plain` in `core.js` and `ui.py`). The simulators check it. Arcade and Undertale do not have it.
 - To click on things in the world: fixed camera and invisible buttons calculated from the same camera numbers. This, animations by script (scenes) and computer players: `10-own-assets-and-games.md`.

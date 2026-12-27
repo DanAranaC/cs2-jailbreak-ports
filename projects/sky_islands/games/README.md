@@ -11,11 +11,13 @@
 | Game | Load | State |
 |---|---|---|
 | Colors | `map_workshop jail_sky_games colors` | done |
-| Timer deathrace 4 | `map_workshop jail_sky_games deathrace` | look approved from pictures, João has to play it |
-| Arenas 1 | `map_workshop jail_sky_games arenas` | João has to play it |
+| Timer deathrace 4 | `map_workshop jail_sky_games deathrace` | played 2026-12-27, he likes it. New: walls in the sky climb, no surf speed in the last part. **(J)** play these two |
+| Arenas 1 | `map_workshop jail_sky_games arenas` | played 2026-12-27. He wants more and bigger arenas, more options, and a waiting room for every game: proposal at the end of `arenas/NOTES.md`, wait for his yes |
 | Hub | `map_workshop jail_sky_games hub` | look of map and HUD approved, the HUD shows example texts, João adds ideas for the prisoners |
-| Wipeout 1 | `map_workshop jail_sky_games wipeout` | João has to play it. Questions: throws, camera, river on normal, time to jump and duck |
-| Chess, checkers, reversi, four in a row | `map_workshop jail_sky_chess chess` | João has to play it. What to look at: end of `chess/NOTES.md`. After a build once `buildcubemaps` |
+| Wipeout 1 | `map_workshop jail_sky_games wipeout` | played 2026-12-27, "really cool". New: own eyes, balls and fists without chance, three blades, middle closed, marble and gold instead of toys. **(J)** play it again |
+| Slither | `map_workshop jail_sky_games slither` | **played and accepted 2026-12-27** (camera `follow`, mouse steers). Open: sounds for eating, music, names stand on their head when going south (`slither/NOTES.md`) |
+| Sky climb 1 | `map_workshop jail_sky_games climb` | version 2 (2026-12-27): THE TOWER, then the harder THE MOON on top of it, race and storm (`climb/NOTES.md`). **(J)** play it |
+| Chess, checkers, reversi, four in a row | `map_workshop jail_sky_chess chess` | Ready for the Workshop (2026-12-27), upload by João. State: end of `chess/NOTES.md`. After a build once `buildcubemaps` |
 
 Next: what João says after playing. Without that, do not start a new game on your own, propose one first (`../TODO.md`, `../PLAN.md`).
 

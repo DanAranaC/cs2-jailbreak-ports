@@ -14,7 +14,7 @@ function runWaiting() { for (;;) { let first; for (const w of waiting) if (w.tim
 let turn = {}; function effect(kind, count, at, stop) { const n = `${kind}_${turn[kind] = ((turn[kind] ?? -1) + 1) % count}`; tell(n, "Stop"); put(n, at); later(.03, () => tell(n, "Start"), "effect"); later(stop, () => tell(n, "Stop"), "effect"); }
 function lights(c, bright = 1) { for (let k = 0; k < 4; k++) { tell("live_" + k, "SetColor", c.map(x => Math.round(clamp(x, 0, 255))).join(" ")); tell("live_" + k, "SetBrightnessScale", bright); } }
 function personOf(pawn) {
-    const c = pawn.GetPlayerController(), slot = c?.GetPlayerSlot() ?? -1; let p = people.get(slot); if (!p) people.set(slot, p = { slot });
+    const c = pawn.GetPlayerController(), slot = c?.GetPlayerSlot() ?? -1; let p = people.get(slot); if (!p) { people.set(slot, p = { slot }); if (slot >= 0) hud()?.ResetForPlayer?.(slot); }        // somebody new: the screen of who had this place before must not stay
     const q = pawn.GetAbsOrigin(); p.pawn = pawn; p.name = c?.GetPlayerName() ?? "?"; p.bot = !!c?.IsBot(); p.team = pawn.GetTeamNumber(); p.alive = pawn.IsAlive(); p.at = [q.x - O[0], q.y - O[1], q.z - O[2]]; return p;
 }
 const alive = p => p.pawn.IsValid() && p.pawn.IsAlive() && people.get(p.slot) === p, grounded = p => !!p.pawn.GetGroundEntity();
@@ -24,7 +24,8 @@ const near = p => game_.near ? game_.near(p) : Math.abs(p.at[0]) < 1000 && Math.
 // screens
 const hud = () => named(GAME + "_hud")[0], who = list => list === undefined ? players.filter(near) : Array.isArray(list) ? list : [list];
 const changed = (p, key, value) => { const c = p.sent ??= {}; if (c[key] === value) return false; c[key] = value; return true; };      // only what is new goes over the network
-function word(list, panel, name, text) { const h = hud(); if (h) for (const p of who(list)) if (changed(p, `${panel} ${name}=`, text)) h.SetDialogVariableStringForPlayer(p.slot, panel, name, text); }
+const plain = t => /\p{L}/u.test(t) && t.length < 60 ? t + "\u00a0" : t;        // CS2 translates a text that is exactly one of its own names (checkers = Xadrez, green = Verde). The invisible space at the end stops that
+function word(list, panel, name, text) { const h = hud(); if (h) for (const p of who(list)) if (changed(p, `${panel} ${name}=`, text)) h.SetDialogVariableStringForPlayer(p.slot, panel, name, plain(text)); }
 const say = (list, name, text) => word(list, name, name, text);
 function css(list, panel, name, on = true) { const h = hud(); if (h) for (const p of who(list)) if (changed(p, `${panel}.${name}`, !!on)) h.SetHasClassForPlayer(p.slot, panel, name, !!on); }
 function message(p, panel, seconds) { const id = p["m_" + panel] = (p["m_" + panel] ?? 0) + 1; css(p, panel, "Off", false); later(seconds, () => { if (p["m_" + panel] === id) css(p, panel, "Off"); }, "screen"); }        // a newer message keeps its full time
@@ -71,9 +72,9 @@ function runKeys() {
 function camera(p, kind) {        // 0 = normal, 1 = from behind (modifier), 2 = the winner sees himself
     if ((p.camera ?? 0) === kind) return; safely("camera", () => { p.camera = kind; if (!p.pawn?.IsValid()) return; const c = p.pawn.GetCustomCamera(); if (kind) { c.SetFollowConfig({ followEntity: p.pawn, followEyes: true, followOffset: V(0, 0, 6), cameraOffset: kind === 2 ? V(-150, 0, 30) : V(game_.follow?.[0] ?? -120, 0, game_.follow?.[1] ?? 34), clipCameraOffset: true, cameraOffsetReturnStrength: .2 }); c.SetMode(CustomCameraMode.FOLLOW_POSITION); } else c.SetMode(CustomCameraMode.DISABLED); });
 }
-function hop(p, on) {       // hold jump: the speed of the last moment in the air is kept
+function hop(p, on, most = 1e9) {       // hold jump: the speed of the last moment in the air is kept, but never more than most
     const v = p.pawn.GetAbsVelocity(); if (!grounded(p)) { p.fly = { x: v.x, y: v.y, ticks: 0 }; return; } const f = p.fly; if (!f) return; if (++f.ticks > 4) { p.fly = undefined; return; }
-    if (!on || p.menu || now < (p.hopAt ?? 0) || !p.pawn.IsInputPressed(CSInputs.JUMP)) return; const k = Math.hypot(f.x, f.y) > Math.hypot(v.x, v.y) ? f : v; p.hopAt = now + .05; p.pawn.Teleport({ velocity: V(k.x, k.y, 301.99) });
+    if (!on || p.menu || now < (p.hopAt ?? 0) || !p.pawn.IsInputPressed(CSInputs.JUMP)) return; const k = Math.hypot(f.x, f.y) > Math.hypot(v.x, v.y) ? f : v, c = Math.min(1, most / (Math.hypot(k.x, k.y) || 1)); p.hopAt = now + .05; p.pawn.Teleport({ velocity: V(k.x * c, k.y * c, 301.99) }); return true;
 }
 function moon(p, dt) { if (grounded(p)) return; const v = p.pawn.GetAbsVelocity(); p.pawn.Teleport({ velocity: V(v.x, v.y, v.z + 480 * dt) }); }
 function hurt(p, d) { if (d && alive(p)) p.pawn.TakeDamage({ damage: d, damageTypes: CSDamageTypes.SHOCK, damageFlags: CSDamageFlags.IGNORE_ARMOR }); }

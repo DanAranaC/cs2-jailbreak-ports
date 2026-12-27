@@ -1,22 +1,22 @@
 // Wipeout. RACE: six parts around the pool, who falls goes back to the start of the part. LAST ONE STANDING: the round floor in the middle. Places come from build_wipeout.py.
 // The machines are pictures that the script moves, who touches one is thrown. Player models are never changed (servers have their own skins), only the camera goes behind the player.
-import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CSHitGroup, CustomCameraMode } from "cs_script/point_script";
+import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CSHitGroup, CSMoveType, CustomCameraMode } from "cs_script/point_script";
 
 const GAME = "wipeout", MAP = /*MAPDATA*/{};
 const DEBUG = true;             // tab TEST, bots, dead players come back
 const O = [0, 0, 0];            // middle of the pool. The final map moves it
 const LEVELS = ["easy", "normal", "hard", "extreme"], RACE = "race", LAST = "last one standing";
 const PLAY = [["mode", "Mode", [RACE, LAST]], ["level", "Level", LEVELS, "normal"], ["limit", "Time for the race", ["2 min", "3 min", "4 min", "6 min"], "4 min"], ["safe", "Who is safe", ["first half", "all but one", "first 5", "first 3", "only the winner"]], ["damage", "Damage for the others", ["none", "25", "50", "deadly"]], ["cannon", "Cannons of the guards", ["on", "off"]]];
-const ADV = [["view", "View", ["from behind", "own eyes"]], ["pace", "Machines", ["auto", "slow", "fast"]], ["force", "Throws", ["normal", "soft", "wild"]], ["river", "River", ["auto", "slow", "fast"]], ["waves", "Balls on the hill", ["auto", "one", "two"]], ["arms", "Arms (last one standing)", ["auto", "one", "two", "three"]], ["flood", "The water rises", ["on", "off"]], ["film", "Flight at the start", ["on", "off"]]];
+const ADV = [["view", "View", ["own eyes", "from behind"]], ["pace", "Machines", ["auto", "slow", "fast"]], ["force", "Throws", ["normal", "soft", "wild"]], ["river", "River", ["auto", "slow", "fast"]], ["waves", "Balls on the hill", ["auto", "one", "two"]], ["arms", "Arms (last one standing)", ["auto", "one", "two", "three"]], ["flood", "The water rises", ["on", "off"]], ["film", "Flight at the start", ["on", "off"]]];
 const MODS = [["moon", "MOON", "Everybody jumps high and lands late."], ["ice", "SOAP", "The floors are wet and slippery."], ["bump", "BUMPER PEOPLE", "Who runs into somebody bounces off him."], ["rain", "WILD CANNONS", "The cannons shoot by themselves."], ["crazy", "CRAZY MACHINES", "Arms and mills change direction."], ["one", "ONE CHANCE", "Who falls starts again at part 1."]];
 // one number per level. Degrees or units per second, seconds
-const SWEEP = [48, 70, 95, 120], MILL = [34, 48, 62, 78], FIST = [3.4, 2.7, 2.2, 1.8], RIVER = [70, 95, 120, 150], DIVE = [8, 6.5, 5.5, 4.5], WAVE = [3.4, 2.9, 2.5, 2.1], ROLL = [200, 240, 285, 330], GOOD = [3, 2, 1, 1], WOBBLE = [40, 80, 125, 170], ARM = [42, 52, 62, 72], DROP = [7, 5.6, 4.6, 3.8];
-const COLOR = [[236, 54, 62], [255, 138, 34], [255, 208, 44], [72, 200, 92], [44, 134, 246], [150, 88, 236]], RED = [255, 40, 40], WHITE = [250, 250, 255];
+const SWEEP = [48, 70, 95, 120], MILL = [29, 44, 56, 70], FIST = [2.6, 2, 1.8, 1.6], RIVER = [70, 95, 120, 150], DIVE = [8, 6.5, 5.5, 4.5], WAVE = [3.4, 2.9, 2.5, 2.1], ROLL = [200, 240, 285, 330], GOOD = [3, 2, 1, 1], SWING = [0, 0, 22, 36], ARM = [42, 52, 62, 72], DROP = [7, 5.6, 4.6, 3.8];
+const COLOR = [[232, 226, 214], [214, 168, 84], [206, 214, 230], [232, 226, 214], [132, 152, 200], [214, 168, 84]], RED = [255, 40, 40], WHITE = [250, 250, 255];
 /*INCLUDE ../core.js*/
 
 const game = { on: false, phase: "off", mode: RACE, list: [], done: [], out: [], began: 0, end: 0, need: 1, best: {}, last: [] }, sent = {}, clocks = { sweep: 0, mill: 0, fist: 0, dive: 0, arm: 0, high: 0 }; let sea = MAP.water, seaTo = MAP.water, way = 1, wayAt = 0;
 const level = () => LEVELS.indexOf(options.play.level), pace = () => ({ auto: 1, slow: .7, fast: 1.35 })[options.adv.pace], force = () => ({ normal: 1, soft: .75, wild: 1.35 })[options.adv.force], running = () => game.phase !== "off", racing = p => game.on && game.mode === RACE && game.list.includes(p) && !p.place && !p.lost, fighting = p => game.on && game.mode === LAST && game.list.includes(p) && !p.lost, playing = p => racing(p) || fighting(p);
-const rad = a => a * Math.PI / 180, wrap = (a, n) => ((a % n) + n) % n, hash = (i, n) => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); }, real = f => f - Math.floor(f);
+const rad = a => a * Math.PI / 180, wrap = (a, n) => ((a % n) + n) % n, real = f => f - Math.floor(f);
 const glide = (name, at, angles, jump) => { const o = { position: V(...add(O, at)), angles: { pitch: 0, yaw: 0, roll: 0, ...angles } }; for (const e of named(name)) jump ? e.Teleport(o) : e.Move(o); };
 const left = n => { const k = Math.max(0, game.need - n); return `${k} ${k === 1 ? "place" : "places"} left`; };
 const height = p => p.pawn.GetEyePosition().z - O[2] - p.at[2] + 8;         // 72 standing, about 54 ducked
@@ -24,26 +24,35 @@ const place = n => n + (n % 10 === 1 && n % 100 !== 11 ? "ST" : n % 10 === 2 && 
 const inside = (p, [x0, y0, x1, y1], m = 0) => p.at[0] > x0 - m && p.at[0] < x1 + m && p.at[1] > y0 - m && p.at[1] < y1 + m, round = p => Math.hypot(p.at[0], p.at[1]);
 // how far from a ball (or any point) to the body of the player: feet + 16 up to the head - 16
 function reach(p, c) { const z = clamp(c[2], p.at[2] + 16, p.at[2] + Math.max(20, height(p) - 16)); return Math.hypot(p.at[0] - c[0], p.at[1] - c[1], z - c[2]); }
-function thrown(p, v, name = "punch", wait = .6) { if (now < (p.thrownAt ?? 0)) return false; p.thrownAt = now + wait; p.fly = p.old = undefined; const k = force(); p.pawn.Teleport({ velocity: V(v[0] * k, v[1] * k, v[2] * Math.sqrt(k)) }); sound(name, p.at); effect("spark", 8, add(p.at, [0, 0, 40]), .6); return true; }
+// a hit counts: until he lands (1.2 s at most) S and strafing do not change where he flies (Joao, 2026-12-27: one could just cancel it). Only the top of a big ball lets him steer
+// Measured in CS2 (2026-12-27): normal movement with S loses a push of 400 in ONE tick. With FLYGRAVITY it loses about 20 per tick, and the script gives that back. The engine does not always see the landing in that mode, so we look at the height too
+function free(p) { p.push = undefined; if (p.pawn?.IsValid() && p.pawn.GetMoveType() === CSMoveType.FLYGRAVITY) p.pawn.SetMoveType(CSMoveType.WALK); }
+function runPush() {
+    for (const p of players) {
+        const q = p.push; if (!q) continue; const v = p.pawn.GetAbsVelocity(), age = now - q.at, l = Math.hypot(q.x, q.y) || 1, along = (v.x * q.x + v.y * q.y) / l, z = p.at[2], lies = v.z < -40 && Math.abs(z - q.z) < .3; q.z = z;
+        if (!p.alive || p.pawn.GetMoveType() !== CSMoveType.FLYGRAVITY || age > 1.2 || age > .1 && (grounded(p) || lies || along < l - 90)) free(p); else if (age > 0) p.pawn.Move({ velocity: V(q.x, q.y, v.z) });        // much slower at once = he flew against a wall
+    }
+}
+function thrown(p, v, name = "punch", wait = .6, steer = false) { if (now < (p.thrownAt ?? 0)) return false; p.thrownAt = now + wait; p.fly = p.old = undefined; const k = force(); if (steer) free(p); else { p.push = { x: v[0] * k, y: v[1] * k, at: now }; p.pawn.SetMoveType(CSMoveType.FLYGRAVITY); } p.pawn.Teleport({ velocity: V(v[0] * k, v[1] * k, v[2] * Math.sqrt(k)) }); sound(name, p.at); effect("spark", 8, add(p.at, [0, 0, 40]), .6); return true; }
 
 // where he steers: the keys, turned with his view. Nothing pressed = where he flies to. Back = straight up, so nobody is thrown back when he brakes
 function wish(p) { const k = n => p.pawn.IsInputPressed(CSInputs[n]) ? 1 : 0; if (k("BACK") && !k("FORWARD")) return [0, 0]; const f = k("FORWARD"), s = k("LEFT") - k("RIGHT"), v = p.pawn.GetAbsVelocity(), l = Math.hypot(f, s); if (!l) { const q = Math.hypot(v.x, v.y); return q > 60 ? [v.x / q, v.y / q] : [0, 0]; } const a = rad(p.pawn.GetEyeAngles().yaw); return [(f * Math.cos(a) - s * Math.sin(a)) / l, (f * Math.sin(a) + s * Math.cos(a)) / l]; }
 
-// ---------------------------------------------------------------- part 1: big balls. They push you up and a bit to somewhere, in the air you steer
+// ---------------------------------------------------------------- part 1: big balls. Always the same throw: up, and to where you steer. On hard and extreme the balls swing from side to side
 const balls = MAP.balls.map(() => ({ dip: 0, turn: 0 }));
 function runBalls(dt) {
     MAP.balls.forEach(([x, y, z, r], i) => {
-        const b = balls[i]; b.dip = Math.max(0, b.dip - dt * 2.4); b.turn += dt * (14 + 90 * b.dip) * (i % 2 ? 1 : -1); const c = [x, y, z - 26 * Math.sin(b.dip * Math.PI) + 4 * Math.sin(now * 1.6 + i * 2)]; glide(`ball_${i}`, c, { yaw: b.turn, roll: 8 * Math.sin(now + i) });
+        const b = balls[i]; b.dip = Math.max(0, b.dip - dt * 2.4); b.turn += dt * (14 + 90 * b.dip) * (i % 2 ? 1 : -1); const sy = y + SWING[level()] * Math.sin(now * 1.25 + i * 1.6), c = [x, sy, z - 26 * Math.sin(b.dip * Math.PI) + 4 * Math.sin(now * 1.6 + i * 2)]; glide(`ball_${i}`, c, { yaw: b.turn, roll: 8 * Math.sin(now + i) });
         for (const p of players) if (p.alive && reach(p, c) < r + 13) {
-            const d = wish(p), dx = p.at[0] - x, dy = p.at[1] - y, l = Math.hypot(dx, dy) || 1, top = p.at[2] > z + r * .55, w = WOBBLE[level()], a = Math.random() * 2 * Math.PI, go = top ? 235 : 0, side = top ? 0 : 260;
-            if (thrown(p, [d[0] * go + dx / l * side + Math.cos(a) * w, d[1] * go + dy / l * side + Math.sin(a) * w, top ? 390 + Math.random() * 60 : 220], "boing", .3)) b.dip = 1;
+            const d = wish(p), dx = p.at[0] - x, dy = p.at[1] - sy, l = Math.hypot(dx, dy) || 1, top = p.at[2] > z + r * .55, go = top ? 235 : 0, side = top ? 0 : 260;
+            if (thrown(p, [d[0] * go + dx / l * side, d[1] * go + dy / l * side, top ? 420 : 220], "boing", .3, top)) b.dip = 1;
         }
     });
 }
-// ---------------------------------------------------------------- part 2: fists. First they shake, then they come
-const OUT = 146; function fistAt(i) { const T = FIST[level()], c = clocks.fist + i * .37, n = Math.floor(c), s = real(c) * T; if (hash(i, n) > .8) return [0, 0]; if (s < .4) return [4 * Math.sin(s * 60), 0]; if (s < .52) return [OUT * (s - .4) / .12, 1]; if (s < .72) return [OUT, 1]; return [Math.max(0, OUT * (1 - (s - .72) / .55)), 0]; }
+// ---------------------------------------------------------------- part 2: fists. A fixed beat: red (1, 3), blue (2, 4), red ... First they shake, then they come. You wait between two of them
+const OUT = 146; function fistAt(i) { const T = FIST[level()], s = real(clocks.fist + i % 2 * .5) * T; if (s < .4) return [4 * Math.sin(s * 60), 0]; if (s < .52) return [OUT * (s - .4) / .12, 1]; if (s < .72) return [OUT, 1]; return [Math.max(0, OUT * (1 - (s - .72) / .4)), 0]; }
 function runFists(dt) {
-    clocks.fist += dt * pace() / FIST[level()]; MAP.fists.forEach(([y, z], i) => { const [d, hits] = fistAt(i), f = MAP.fists[i]; glide(`fist_${i}`, [800 - d, y, z]); if (hits && !f.was) sound("whoosh", [760, y, z]); f.was = hits; if (!hits) return; for (const p of players) if (p.alive && Math.abs(p.at[1] - y) < 40 && p.at[0] + 16 > 800 - d && p.at[0] < 800 && p.at[2] < z + 28 && p.at[2] + height(p) > z - 28) thrown(p, [-430, (p.at[1] - y) * 3, 270]); });
+    clocks.fist += dt * pace() / FIST[level()]; MAP.fists.forEach(([y, z], i) => { const [d, hits] = fistAt(i), f = MAP.fists[i]; glide(`fist_${i}`, [800 - d, y, z]); if (hits && !f.was) sound("whoosh", [760, y, z]); f.was = hits; if (!hits) return; for (const p of players) if (p.alive && Math.abs(p.at[1] - y) < 38 && p.at[0] + 16 > 800 - d && p.at[0] < 800 && p.at[2] < z + 28 && p.at[2] + height(p) > z - 28) thrown(p, [-430, (p.at[1] - y) * 3, 270]); });
 }
 // ---------------------------------------------------------------- part 3: doors. Some open, the others hit back
 let doors = [];
@@ -66,12 +75,13 @@ function turtleAt(lane, k) { const T = DIVE[level()], s = real(clocks.dive + k /
 function runMills(dt) {
     if (options.mods.has("crazy")) { if (now > wayAt) { way = -way; wayAt = now + 3 + 5 * Math.random(); } } else way = 1; clocks.sweep += dt * SWEEP[level()] * pace() * way; clocks.mill += dt * MILL[level()] * pace() * way;
     MAP.discs.forEach(([x, y, r], i) => { const s = i ? -1 : 1, a = s * clocks.sweep + 70 * i; glide(`sweep_${i}`, [x, y, 0], { yaw: a % 360 }); for (const p of players) if (p.alive) { const h = barHit(p, x, y, a, r - 4, 24, 10); if (h) thrown(p, spin(p, x, y, s * way, 330, 120, 270)); } });
-    const [x, y, z, r] = MAP.mill, a = clocks.mill; glide("mill", [x, y, z], { pitch: a % 360 }); for (const p of players) if (p.alive && Math.abs(p.at[1] - y) < 30 && millHit(p, a)) thrown(p, [(Math.random() < .5 ? -1 : 1) * 300, (p.at[1] > y ? 1 : -1) * 230, 230]);
+    const [x, y, z, r] = MAP.mill, a = clocks.mill; glide("mill", [x, y, z], { pitch: a % 360 }); for (const p of players) if (p.alive && Math.abs(p.at[1] - y) < 20 && millHit(p, a)) thrown(p, [(p.at[0] < x ? -1 : 1) * 300, (p.at[1] > y ? 1 : -1) * 230, 230]);
 }
 // does a turning bar touch the player: around (x, y), angle a, long r, middle at height z, half as thick as t
 function barHit(p, x, y, a, r, z, t) { const dx = p.at[0] - x, dy = p.at[1] - y, c = Math.cos(rad(a)), s = Math.sin(rad(a)); return Math.abs(dx * c + dy * s) < r + 12 && Math.abs(-dx * s + dy * c) < t + 15 && p.at[2] < z + t - 2 && p.at[2] + height(p) > z - t + 2; }
 function spin(p, x, y, s, along, out, up) { const dx = p.at[0] - x, dy = p.at[1] - y, l = Math.hypot(dx, dy) || 1; return [-dy / l * s * along + dx / l * out, dx / l * s * along + dy / l * out, up]; }
-function millHit(p, a) { const [x, , z] = MAP.mill, h = height(p); for (let k = 0; k < 4; k++) { const b = rad(45 + 90 * k - a); for (let q = 20; q <= 92; q += 12) { const px = x + q * Math.cos(b), pz = z + q * Math.sin(b), dx = Math.max(0, Math.abs(px - p.at[0]) - 14), dz = Math.max(0, p.at[2] - pz, pz - p.at[2] - h); if (Math.hypot(dx, dz) < 13) return true; } } return false; }
+// a bit smaller than the picture: who is only brushed at the edge gets through (Joao: it was hard to pass)
+function millHit(p, a) { const [x, , z] = MAP.mill, h = height(p); for (let k = 0; k < 3; k++) { const b = rad(90 + 120 * k - a); for (let q = 20; q <= 90; q += 7) { const px = x + q * Math.cos(b), pz = z + q * Math.sin(b), dx = Math.max(0, Math.abs(px - p.at[0]) - 9), dz = Math.max(0, p.at[2] + 4 - pz, pz - p.at[2] - h + 6); if (Math.hypot(dx, dz) < 8) return true; } } return false; }
 // ---------------------------------------------------------------- part 6: balls fall out of the halo, roll down the hill and jump into the pool
 const [HX, HY0, , HY1] = MAP.hill, hillAt = y => 256 * (HY1 - y) / (HY1 - HY0), rolls = Array.from({ length: 6 }, () => ({ on: false })); let waveAt = 0;
 function runHill(dt) {
@@ -102,6 +112,7 @@ function floorAt(x, y) { const r = Math.hypot(x, y); if (r < 380) { const t = ti
 const tiles = MAP.tiles.flatMap((ring, r) => ring.map((at, k) => ({ r, k, at, state: 0, t: 0, name: `tile_${r}_${k}` }))), arms = { low: 1, low2: 0, high: 0 };
 function tileAt(x, y) { const d = Math.hypot(x, y), r = MAP.rings.findIndex(([a, b]) => d >= a - 2 && d <= b + 2); return r < 0 ? undefined : tiles[r * 12 + Math.floor(wrap(Math.atan2(y, x) * 180 / Math.PI, 360) / 30) % 12]; }
 function paint(t, c) { const k = c.map(x => Math.round(x / 8) * 8).join(); if (sent[t.name] !== k) { sent[t.name] = k; tint(t.name, c); } }
+const open = () => game.mode === LAST && (running() || !!game.party); function wall() { const o = open(); if (sent.wall !== o) { sent.wall = o; show("arena_wall", !o); } }        // the round floor is only for last one standing. Else an invisible wall stands around it
 function resetTiles() { for (const t of tiles) { t.state = 0; t.t = 0; delete sent[t.name]; show(t.name); glide(t.name, [...t.at, 0], {}, true); } }
 function drop(n) { const up = tiles.filter(t => !t.state); for (let i = 0; i < n && up.length; i++) { const w = up.map(t => (t.r + 1) * Math.random()), t = up.splice(w.indexOf(Math.max(...w)), 1)[0]; t.state = 1; t.t = 0; sound("crack", [...t.at, 10]); } }
 function runTiles(dt) {
@@ -138,21 +149,22 @@ const order = () => game.mode === RACE ? [...game.done, ...game.list.filter(p =>
 const safeCount = n => n < 2 ? 1 : clamp({ "first half": Math.ceil(n / 2), "all but one": n - 1, "first 5": 5, "first 3": 3, "only the winner": 1 }[options.play.safe], 1, n - 1);
 const candidates = () => { const list = players.filter(p => p.alive && near(p)), t = list.filter(p => p.team === 2); return t.length ? t : DEBUG ? list : []; };       // guards do not play. Only when João tests alone
 const view = p => camera(p, options.adv.view === "from behind" ? 1 : 0);
-function back(p) { const k = p.cp ?? 0, [x0, y0, x1, y1, z, yaw] = MAP.cps[k]; p.old = undefined; p.thrownAt = now + .5; move(p, k ? [(x0 + x1) / 2 + random(-60, 60), (y0 + y1) / 2 + random(-30, 30), z + 3] : [random(-530, -400), random(-780, -580), 3], yaw); }
+function back(p) { const k = p.cp ?? 0, [x0, y0, x1, y1, z, yaw] = MAP.cps[k]; p.old = undefined; free(p); p.thrownAt = now + .5; move(p, k ? [(x0 + x1) / 2 + random(-60, 60), (y0 + y1) / 2 + random(-30, 30), z + 3] : [random(-530, -400), random(-780, -580), 3], yaw); }
 function filming(p) { const f = (now - game.film) / 5, a = rad(254 + 70 * f), r = 1650 - 500 * f, at = [r * Math.cos(a), r * Math.sin(a), 800 - 440 * f], c = p.pawn.GetCustomCamera(), o = { position: V(...add(O, at)), angles: { pitch: Math.atan2(at[2] - 60, r) * 57.3, yaw: a * 57.3 + 180, roll: 0 } }; if (p.camera !== 3) { p.camera = 3; c.Teleport(o); c.SetMode(CustomCameraMode.CONTROLLED); } else c.Move(o); }
 function start(by) {
     if (running()) return; const list = candidates(); if (!list.length) { if (by) hint(by, "Nobody is here"); return; } if (game.party) endParty(); const mode = game.mode = options.play.mode, film = options.adv.film === "on" ? 5 : 0;
     game.phase = "count"; game.list = mixed(list); game.done = []; game.out = []; game.hurry = false; game.need = safeCount(list.length); seaTo = MAP.water; mixDoors(); resetTiles(); show("gate"); game.film = now;
-    game.list.forEach((p, i) => { p.cp = 0; p.place = 0; p.lost = false; p.falls = 0; if (mode === RACE) back(p); else { const a = 360 * i / list.length + 8, r = i % 2 && list.length > 8 ? 226 : 330; p.home = [r * Math.cos(rad(a)), r * Math.sin(rad(a)), 3]; move(p, p.home, a + 180); } say(p, "introtext", mode === RACE ? `${game.need} of ${list.length} will be safe. Fall into the water: back to the start of the part` : `Red and white: JUMP.  Yellow: DUCK.  The last ${game.need > 1 ? game.need + " are" : "one is"} safe`); css(p, "intro", "Off", !film); css(p, "introline", "Off", false); });
+    game.list.forEach((p, i) => { p.cp = 0; p.place = 0; p.lost = false; p.falls = 0; free(p); if (mode === RACE) back(p); else { const a = 360 * i / list.length + 8, r = i % 2 && list.length > 8 ? 226 : 330; p.home = [r * Math.cos(rad(a)), r * Math.sin(rad(a)), 3]; move(p, p.home, a + 180); } say(p, "introtext", mode === RACE ? `${game.need} of ${list.length} will be safe. Fall into the water: back to the start of the part` : `Red and white: JUMP.  Yellow: DUCK.  The last ${game.need > 1 ? game.need + " are" : "one is"} safe`); css(p, "intro", "Off", !film); css(p, "introline", "Off", false); });
     sound("horn"); later(film || 1.5, () => { for (const p of game.list) { css(p, "intro", "Off"); view(p); } }); for (const [i, n] of [3, 2, 1].entries()) later(film + .6 + i, () => { big(game.list, String(n), "", .8); sound("beep"); });
     later(film + 3.6, () => { game.phase = "play"; game.on = true; game.began = now; game.end = now + parseInt(options.play.limit) * 60; game.dropAt = now + 11; show("gate", false); sound("go"); big(game.list, "GO!", options.play.level, .9); for (const p of game.list) { css(p, "introline", "Off"); css(p, "run", "Off", false); css(p, "top", "Off", false); } }); refreshMenus();
 }
 const FLOOD = 30;
 function runGame(dt) {
     if (game.phase === "count") { if (options.adv.film === "on" && now - game.film < 5) for (const p of game.list) if (alive(p) && !p.bot) filming(p); if (game.mode === LAST) for (const p of game.list) if (alive(p) && Math.hypot(p.at[0] - p.home[0], p.at[1] - p.home[1]) > 14) move(p, p.home); }
-    for (const p of players) if (p.alive) {        // the pool, for everybody
-        const k = grounded(p) ? cpOf(p) : -1; if (!playing(p)) { if (game.on && game.mode === LAST && round(p) < 400 && p.at[2] < 60 || game.on && game.mode === RACE && round(p) < 400 && p.at[2] < 60) back(p); if (k >= 0 && !running()) p.cp = k > 5 ? 5 : k; if (p.at[2] < sea - 16) { wet(p); back(p); } continue; }
-        if (racing(p)) { if (round(p) < 400 && p.at[2] < 60 && grounded(p)) back(p); else if (k === p.cp + 1) { p.cp = k; if (k === 6) arrive(p); else { sound("check", p.at); big(p, MAP.parts[k], ["", "watch the fists", "some doors open, some hit back", "turtles shake before they dive", "jump over the arms", "up to the golden halo"][k], 1.3); } } else if (k > p.cp + 1) back(p); }
+    wall(); for (const p of players) if (p.alive) {        // the pool, for everybody
+        if (!open() && round(p) < 392 && p.at[2] > sea && p.at[2] < 200) { back(p); continue; }
+        const k = grounded(p) ? cpOf(p) : -1; if (!playing(p)) { if (game.on && game.mode === LAST && round(p) < 400 && p.at[2] < 60) back(p); if (k >= 0 && !running()) p.cp = k > 5 ? 5 : k; if (p.at[2] < sea - 16) { wet(p); back(p); } continue; }
+        if (racing(p)) { if (k === p.cp + 1) { p.cp = k; if (k === 6) arrive(p); else { sound("check", p.at); big(p, MAP.parts[k], ["", "red rams, blue rams: wait between them", "some doors open, some hit back", "round stones shake before they sink", "jump over the arms", "up to the golden halo"][k], 1.3); } } else if (k > p.cp + 1) back(p); }
         if (p.at[2] < sea - 16) { wet(p); p.falls++; if (fighting(p)) { p.lost = true; p.fellAt = p.at[2]; } else if (game.flood) { p.lost = true; game.out.push(p); camera(p, 0); css(p, "run", "Off"); back(p); result(p, false, "WASHED AWAY", "the water was high", 2.5); } else if (racing(p)) { if (options.mods.has("one")) p.cp = 0; back(p); } }
     }
     if (!game.on) return; const mode = game.mode; for (const p of [...game.list]) if (!alive(p)) drops(p);
@@ -174,24 +186,24 @@ function endParty() { forget("party"); game.party = false; for (const p of peopl
 function stop() { if (running()) { close(); big(undefined, "STOPPED", "", 1.2); } }
 
 function runPlayers(dt) {
-    const m = options.mods, act = game.list.filter(p => alive(p) && playing(p)); for (const p of act) { if (m.has("moon")) moon(p, dt); if (m.has("ice")) { const v = p.pawn.GetAbsVelocity(); if (grounded(p) && p.old && now > (p.thrownAt ?? 0)) { const k = 1 - Math.exp(-2.6 * dt), x = p.old.x + (v.x - p.old.x) * k, y = p.old.y + (v.y - p.old.y) * k; p.pawn.Move({ velocity: V(x, y, v.z) }); p.old = { x, y }; } else p.old = { x: v.x, y: v.y }; } }
+    const m = options.mods, act = game.list.filter(p => alive(p) && playing(p)); for (const p of act) { if (m.has("moon") && !p.push) moon(p, dt); if (m.has("ice")) { const v = p.pawn.GetAbsVelocity(); if (grounded(p) && p.old && now > (p.thrownAt ?? 0)) { const k = 1 - Math.exp(-2.6 * dt), x = p.old.x + (v.x - p.old.x) * k, y = p.old.y + (v.y - p.old.y) * k; p.pawn.Move({ velocity: V(x, y, v.z) }); p.old = { x, y }; } else p.old = { x: v.x, y: v.y }; } }
     if (m.has("bump")) for (let i = 0; i < act.length; i++) for (let j = 0; j < i; j++) { const a = act[i], b = act[j], dx = a.at[0] - b.at[0], dy = a.at[1] - b.at[1], l = Math.hypot(dx, dy); if (l < 34 && l > .5 && Math.abs(a.at[2] - b.at[2]) < 60 && now > (a.thrownAt ?? 0) && now > (b.thrownAt ?? 0)) { thrown(a, [dx / l * 260, dy / l * 260, 170], "boing", .5); thrown(b, [-dx / l * 260, -dy / l * 260, 170], "boing", .5); } }
     for (const p of players) if (p.alive && !p.bot && p.team === 3 && options.play.cannon === "on" && !p.cannonTold && MAP.cannons.some(c => Math.hypot(p.at[0] - c[0], p.at[1] - c[1]) < 95 && Math.abs(p.at[2] - c[2]) < 60)) { p.cannonTold = true; hint(p, "Hold E: the cannon shoots where you look", 4); }
 }
 function runScreens() {
     if (now < (sent.screenAt ?? 0)) return; sent.screenAt = now + .2; const o = order(), race = game.mode === RACE, inGame = game.list.length - game.out.length;
     if (game.on) game.list.forEach(p => { if (p.bot) return; const n = o.indexOf(p) + 1; say(p, "place", race ? place(n) : String(inGame)); say(p, "of", race ? `of ${game.list.length}` : "still in"); say(p, "clock", race ? clockText(game.end - now) : clockText(now - game.began)); say(p, "clocksmall", race ? `${left(game.done.length)}` : `${game.need} safe`); say(p, "part", race ? p.place ? "FINISHED" : MAP.parts[p.cp] ?? "" : "LAST ONE STANDING"); css(p, "dots", "Off", !race); for (let i = 0; i < 6; i++) { css(p, "dot" + i, "On", p.cp > i || !!p.place); css(p, "dot" + i, "Now", p.cp === i && !p.place); } for (let i = 0; i < 5; i++) { const q = o[i]; say(p, "top" + i, q ? `${i + 1}  ${q.name.slice(0, 14)}` : ""); } });
-    const b = game.best[options.play.level], l = game.on ? [race ? `RACE  ${clockText(game.end - now)}  ${game.done.length}/${game.need} SAFE` : `LAST ONE STANDING  ${inGame} IN`, ...o.slice(0, MAP.lines - 1).map((p, i) => `${i + 1}  ${p.name.slice(0, 14)}  ${race ? p.place ? clockText(p.time) : MAP.parts[p.cp] ?? "" : p.lost ? "OUT" : ""}`)] : game.last.length ? [`LAST GAME`, ...game.last.slice(0, MAP.lines - 2).map((n, i) => `${i + 1}  ${n.slice(0, 18)}`)] : ["WIPEOUT", "six parts, one pool", "try it: the course is open", "", "a guard starts it at the desk"]; if (!game.on && b) l[MAP.lines - 1] = `BEST ${options.play.level}  ${clockText(b.time)}  ${b.name.slice(0, 12)}`;
+    const b = game.best[options.play.level], l = game.on ? [race ? `RACE  ${clockText(game.end - now)}  ${game.done.length}/${game.need} SAFE` : `LAST ONE STANDING  ${inGame} IN`, ...o.slice(0, MAP.lines - 1).map((p, i) => `${i + 1}  ${p.name.slice(0, 14)}  ${race ? p.place ? clockText(p.time) : MAP.parts[p.cp] ?? "" : p.lost ? "OUT" : ""}`)] : game.last.length ? [`LAST GAME`, ...game.last.slice(0, MAP.lines - 2).map((n, i) => `${i + 1}  ${n.slice(0, 18)}`)] : ["WIPEOUT", "six parts, one pool", "try it: the course is open", "", "the round floor in the middle:", "second game, LAST ONE STANDING", "a guard starts it at the desk"]; if (!game.on && b) l[MAP.lines - 1] = `BEST ${options.play.level}  ${clockText(b.time)}  ${b.name.slice(0, 12)}`;
     for (let i = 0; i < MAP.lines; i++) { const t = l[i] ?? "", k = "line" + i; if (sent[k] !== t) { sent[k] = t; tell("board_" + i, "SetMessage", t); } }
 }
 const game_ = {
     follow: [-185, 50],
     near: p => Math.abs(p.at[0]) < 1100 && Math.abs(p.at[1]) < 1150 && Math.abs(p.at[2]) < 900,
-    help: ["RACE: six parts around the pool. Water: back to the start of the part.", "LAST ONE STANDING: jump over red and blue, duck under yellow. Floors fall.", "Big balls throw you up: steer in the air. Fists and turtles shake first.", "Some doors open, some hit back. Look which one the others took.", "The last 30 seconds the water rises: who falls then is out.", "Guards: E at the golden desk. Hold E at a cannon to shoot."],
+    help: ["RACE: six parts around the pool. Water: back to the start of the part.", "LAST ONE STANDING: jump over red and blue, duck under yellow. Floors fall.", "Big balls throw you up: steer in the air. Red and blue rams take turns.", "Some doors open, some hit back. Look which one the others took.", "The last 30 seconds the water rises: who falls then is out.", "Guards: E at the golden desk. Hold E at a cannon to shoot."],
     about: () => options.play.mode === RACE ? `Everybody runs at the same time. At most ${options.play.limit}.` : "All on the round floor. About one or two minutes.", locked: key => running() && ["mode", "safe", "level"].includes(key), changed: key => { if (running() && key === "view") for (const p of game.list) if (playing(p)) view(p); }, start, stop,
-    abort: () => { game.party = false; song = song && (tell("snd_" + song, "StopSound"), undefined); close(); shots.forEach((s, i) => { s.on = false; show("shot_" + i, false); }); rolls.forEach((b, i) => { b.on = false; show("roll_" + i, false); }); for (const s of logs) { s.wait = now + 1; s.still = 0; } },
-    tick: { game: runGame, balls: runBalls, fists: runFists, doors: runDoors, river: runRiver, mills: runMills, hill: runHill, cannons: runCannons, tiles: runTiles, arms: runArms, water: runWater, players: runPlayers, music, screens: runScreens },
-    reset: () => { for (const k of Object.keys(sent)) delete sent[k]; for (const r of doors) for (const d of r) d.z = undefined; for (const k of ["high", "low2"]) show("arm_" + k, !!arms[k]); show("gate", game.phase === "count"); }, spawned: p => { if (game.list.includes(p)) drops(p); p.cp = undefined; }, left: p => { p.gone = true; if (game.list.includes(p)) drops(p); },
+    abort: () => { for (const p of people.values()) free(p); game.party = false; song = song && (tell("snd_" + song, "StopSound"), undefined); close(); shots.forEach((s, i) => { s.on = false; show("shot_" + i, false); }); rolls.forEach((b, i) => { b.on = false; show("roll_" + i, false); }); for (const s of logs) { s.wait = now + 1; s.still = 0; } },
+    tick: { push: runPush, game: runGame, balls: runBalls, fists: runFists, doors: runDoors, river: runRiver, mills: runMills, hill: runHill, cannons: runCannons, tiles: runTiles, arms: runArms, water: runWater, players: runPlayers, music, screens: runScreens },
+    reset: () => { for (const k of Object.keys(sent)) delete sent[k]; for (const r of doors) for (const d of r) d.z = undefined; for (const k of ["high", "low2"]) show("arm_" + k, !!arms[k]); show("gate", game.phase === "count"); }, spawned: p => { free(p); if (game.list.includes(p)) drops(p); p.cp = undefined; }, left: p => { p.gone = true; if (game.list.includes(p)) drops(p); },
     tests: { next: p => { if (racing(p) && p.cp < 5) { p.cp++; back(p); } else if (!running()) { p.cp = ((p.cp ?? 0) + 1) % 6; back(p); } }, win: p => { if (racing(p)) { p.cp = 5; const c = MAP.cps[6]; move(p, [(c[0] + c[2]) / 2, (c[1] + c[3]) / 2, c[4] + 3]); } else hint(p, "Only in a race"); }, flood: () => { if (game.on && game.mode === RACE) game.end = now + FLOOD; else seaTo = seaTo > MAP.water ? MAP.water : -18; }, tile: () => { drop(4); if (!running()) later(5, resetTiles, "effect"); }, throw: p => thrown(p, [random(-300, 300), random(-300, 300), 400]) },
 };
 mixDoors(); run();

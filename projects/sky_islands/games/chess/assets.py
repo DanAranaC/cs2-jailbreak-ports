@@ -91,9 +91,10 @@ def icons(out):
         for s in SIDES:
             keep = COLORS["main_b"]; COLORS["main_b"] = (.13, .13, .16); c, a = render([(m, s, S.rot(0, 90 if k == "k" else 0, 0), (0, 0, 0))], (n, n), np.array([0, -900., tall / 2 + 40]), (0, 0, tall / 2), grow, True, (-.5, -.8, .7)); COLORS["main_b"] = keep
             A = Image.fromarray((a * 255).astype("u1")); rim = A.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(1.5)); edge = Image.new("RGB", (n, n), (58, 46, 34) if s == "w" else (214, 206, 192)); edge.paste(Image.fromarray((c * 255).astype("u1")), mask=A); edge.putalpha(rim); edge.resize((128, 128), Image.LANCZOS).save(f"{d}/{k}{s}.png")
-    for s in SIDES:       # d = coin, e = king (two coins), o = disc of reversi
-        for k, l in (("d", [(S.coin(), 0)]), ("e", [(S.coin(), -9), (S.coin(), 9)]), ("o", [(S.coin(), 0)]), ("r", [(S.coin(*["main" if s == "w" else "ruby"] * 2), 0)])):
-            keep = COLORS["main_b"]; COLORS["main_b"] = (.13, .13, .16); up = k in "or"; c, a = render([(m, s, np.eye(3), (0, 0, z)) for m, z in l], (n, n), np.array([0, -300. if up else -640., 900.]), (0, 0, 0), 4.3 if not up else 4.5, True, (-.5, -.8, .9)); COLORS["main_b"] = keep
+    assert not set(S.PIECES) & set("deov"), "a disc would take the picture of a piece"
+    for s in SIDES:       # d = coin, e = king (two coins), o = disc of reversi, v = disc of four in a row (it was r once and took the place of the rook)
+        for k, l in (("d", [(S.coin(), 0)]), ("e", [(S.coin(), -9), (S.coin(), 9)]), ("o", [(S.coin(), 0)]), ("v", [(S.coin(*["main" if s == "w" else "ruby"] * 2), 0)])):
+            keep = COLORS["main_b"]; COLORS["main_b"] = (.13, .13, .16); up = k in "ov"; c, a = render([(m, s, np.eye(3), (0, 0, z)) for m, z in l], (n, n), np.array([0, -300. if up else -640., 900.]), (0, 0, 0), 4.3 if not up else 4.5, True, (-.5, -.8, .9)); COLORS["main_b"] = keep
             A = Image.fromarray((a * 255).astype("u1")); rim = A.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(1.5)); edge = Image.new("RGB", (n, n), (58, 46, 34) if s == "w" else (214, 206, 192)); edge.paste(Image.fromarray((c * 255).astype("u1")), mask=A); edge.putalpha(rim); edge.resize((128, 128), Image.LANCZOS).save(f"{d}/{k}{s}.png")
 def make(out):
     materials(out); [write_model(out, n, *m) for n, m in models().items()]; icons(out)

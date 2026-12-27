@@ -1,5 +1,14 @@
 """Screens that every game after Colors shares: menu with tabs, help card, big words, hints. The texts come from the script (core.js). A game adds its own panels and css.
     layout(name, title, play, adv, mods, extra)   style(extra)"""
+import re
+ALLOWED = dict(Panel="id class hittest", Label="id class hittest text", Image="id class hittest src languages", Button="id class")        # from client.dll. Anything else (style=, hittest on a Button) and CS2 throws the WHOLE screen away: no menu, no buttons
+def checked(xml):
+    """stops the build when CS2 would not accept the screen: the compiler says nothing about it"""
+    for tag, rest in re.findall(r'<(\w+)((?:\s+[\w-]+="[^"]*")*)\s*/?>', re.sub(r"<styles>.*?</styles>", "", xml, flags=re.S)):
+        if tag == "root": continue
+        bad = set(re.findall(r'([\w-]+)="', re.sub(r'"[^"]*"', '""', rest))) - set(ALLOWED.get(tag, "").split()); assert tag in ALLOWED and not bad, f"CS2 does not accept <{tag}{rest}>: {bad or 'type'}"
+    return xml
+def plain(xml): return re.sub(r'(<Label[^>]* text="[^"{]*[^\W\d_][^"{]*)"', '\\1\u00a0"', xml)        # the same as `plain` in core.js: CS2 does not translate it by accident
 T = lambda i, c: f'<Label id="{i}" class="{c}" text="{{s:{i}}}" />'
 W = lambda t, c="BtnText": f'<Label class="{c}" text="{t}" />'
 def layout(name, title, play, adv, mods, extra="", tests=()):

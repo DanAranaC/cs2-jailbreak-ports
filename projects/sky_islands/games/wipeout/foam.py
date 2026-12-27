@@ -1,20 +1,24 @@
-"""Soft inflatable shapes for Wipeout: pads, tubes, balls, letters. A shape = list of faces (normal, points, material name), made closed. solid(g, faces) turns them into a mesh."""
+"""Shapes for Wipeout: plates, tubes, balls, letters, in marble and gold (until 2026-12-27 inflatable toys, Joao: too much Fall Guys). The names of the colors stayed: yellow = gold, white and pink = marble, red = wine, blue and dark = night blue. A shape = list of faces (normal, points, material name), made closed. solid(g, faces) turns them into a mesh."""
 import math, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from common import *
 import art
-COLORS = dict(red=(236, 54, 62), orange=(255, 138, 34), yellow=(255, 208, 44), green=(72, 200, 92), blue=(44, 134, 246), sky=(96, 206, 250), purple=(150, 88, 236), pink=(255, 112, 176), white=(244, 244, 248), dark=(34, 36, 54), tint=(255, 255, 255))
+COLORS = dict(red=(178, 32, 46), orange=(196, 132, 62), yellow=(226, 170, 68), green=(92, 140, 120), blue=(40, 74, 160), sky=(178, 192, 212), purple=(110, 92, 150), pink=(186, 178, 168), white=(208, 203, 196), dark=(24, 30, 58), tint=(255, 255, 255))
+VEINS = ("white", "pink", "sky")        # these are marble
 RAINBOW = ["red", "orange", "yellow", "green", "blue", "purple"]
 def materials():
     import numpy as np; from PIL import Image
     n = 256; f = .93 + .09 * art.noise(n, 41, 1.6); pic = lambda a: Image.fromarray(np.clip(a, 0, 255).astype("u1"))
-    for k, c in COLORS.items(): art.shiny("w_" + k, pic(np.array(c, float) * f[..., None]), .3, .28)
+    m = 1024; warp, soft = art.noise(m, 47, 1.8), art.noise(m, 48, 2); vein = np.exp(-abs(warp - .5) / .010)[..., None]; fine = np.exp(-abs(soft - .5) / .006)[..., None]; big = (.94 + .08 * soft)[..., None]
+    for k, c in COLORS.items():
+        if k in VEINS: p = np.array(c, float) * big; p = p * (1 - .26 * vein) + np.array((146, 142, 148.)) * .26 * vein; p = p * (1 - .42 * fine) + np.array((214, 158, 58.)) * .42 * fine; art.shiny("w_" + k, pic(p), .3, .3)
+        else: art.shiny("w_" + k, pic(np.array(c, float) * f[..., None]), .34 if k == "yellow" else .3, .24)
     for i, k in enumerate(RAINBOW): glow("w_bow" + str(i), tuple(x / 255 * .6 + .4 for x in COLORS[k]), .42)
     glow("w_halo", (1, .86, .42)); n = 1024
     # water: bright lines where a noise crosses its middle, like light on the ground of a pool
-    a, b, c = art.noise(n, 42, 1.9), art.noise(n, 43, 1.9), art.noise(n, 44, 1.5); net = lambda q, w: np.exp(-abs(q - .5) / w); l = np.clip(net(a, .02) + .8 * net(b, .016), 0, 1); base = np.array((26, 176, 208.)) * (.9 + .2 * c)[..., None]
+    a, b, c = art.noise(n, 42, 1.9), art.noise(n, 43, 1.9), art.noise(n, 44, 1.5); net = lambda q, w: np.exp(-abs(q - .5) / w); l = np.clip(net(a, .02) + .8 * net(b, .016), 0, 1); base = np.array((54, 138, 180.)) * (.9 + .2 * c)[..., None]
     glow("w_water", picture=pic(base + (np.array((190, 255, 250.)) - base) * (l * .55)[..., None]), mask=pic(255 * (.52 + .3 * l))); l2 = np.clip(net(art.noise(n, 45, 1.8), .018) + net(art.noise(n, 46, 2.0), .012), 0, 1); glow("w_foam", picture=pic(np.full((n, n, 3), 250.)), mask=pic(255 * .5 * l2))
-    y, x = np.mgrid[:n, :n]; s = np.minimum(np.minimum(x % 64, 63 - x % 64), np.minimum(y % 64, 63 - y % 64)); R = np.random.default_rng(3).uniform(.9, 1.08, (16, 16)); t = np.array((70, 196, 214.)) * (R[y // 64, x // 64] * np.where(s < 2, 1.18, 1))[..., None]; lit("w_pool", None, picture=pic(t * (.8 + .5 * l)[..., None]), rough=.3)
+    y, x = np.mgrid[:n, :n]; s = np.minimum(np.minimum(x % 64, 63 - x % 64), np.minimum(y % 64, 63 - y % 64)); R = np.random.default_rng(3).uniform(.9, 1.08, (16, 16)); t = np.array((150, 182, 200.)) * (R[y // 64, x // 64] * np.where(s < 2, 1.18, 1))[..., None]; lit("w_pool", None, picture=pic(t * (.8 + .5 * l)[..., None]), rough=.3)
 sub = lambda a, b: [x - y for x, y in zip(a, b)]; dot = lambda a, b: sum(x * y for x, y in zip(a, b)); cross = lambda a, b: [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 def unit(a): l = math.sqrt(dot(a, a)); return [x / l for x in a]
 def face(pts, inside, mat):

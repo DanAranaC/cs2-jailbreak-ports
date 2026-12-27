@@ -8,7 +8,8 @@ const ORDERS = [["GO TO ARENAS", "stay together, no shortcuts", 45], undefined, 
 const SECRETS = ["A pot near you is awake", "One feather is not a feather", "The horn is quiet for 60 seconds"], sent = new Map(), hold = new Map(), open = new Set();
 const hud = () => Entities.FindByName("hub_hud")[0];
 function once(key, value) { if (sent.get(key) === value) return false; sent.set(key, value); return true; }
-const word = (s, id, t) => { if (once(s + id, t)) hud()?.SetDialogVariableStringForPlayer(s, id, id, t); }, css = (s, id, c, on) => { if (once(s + id + "." + c, on)) hud()?.SetHasClassForPlayer(s, id, c, on); };
+const plain = t => /\p{L}/u.test(t) && t.length < 60 ? t + "\u00a0" : t;        // CS2 translates a text that is exactly one of its own names (checkers = Xadrez, green = Verde). The invisible space at the end stops that
+const word = (s, id, t) => { if (once(s + id, t)) hud()?.SetDialogVariableStringForPlayer(s, id, id, plain(t)); }, css = (s, id, c, on) => { if (once(s + id + "." + c, on)) hud()?.SetHasClassForPlayer(s, id, c, on); };
 function map(s, on) { if (on) open.add(s); else open.delete(s); css(s, "menu", "Off", !on); hud()?.SetInputCaptureEnabled(s, on); }
 function screen(s, c, p, now, warden) {
     const live = p.IsAlive(), guard = live && p.GetTeamNumber() === 3, prisoner = live && p.GetTeamNumber() === 2, step = Math.floor(now / SHOW), order = ORDERS[step % ORDERS.length], since = now - step * SHOW;

@@ -56,7 +56,7 @@ class Game:
     def fx(self, name, file, pos=(0, 0, 100)): return self.b.point(dict(classname="info_particle_system", targetname=name, effect_name=file, start_active=0), pos)
     def sound(self, name, files, far=2600, volume=.7, pitch=1.0): self.sounds[name] = (files if isinstance(files, (list, tuple)) else [files], far, volume, pitch); self.b.point(dict(classname="point_soundevent", targetname="snd_" + name, soundName=self.say + "." + name, startOnSpawn=0, toLocalPlayer=0, stopOnNew=1), (0, 0, 80))
     def hud(self, name, xml, css):
-        put(f"panorama/layout/custom_game/{name}.xml", xml); put(f"panorama/styles/custom_game/{name}.css", css)
+        import ui; put(f"panorama/layout/custom_game/{name}.xml", ui.plain(ui.checked(xml))); put(f"panorama/styles/custom_game/{name}.css", css)
         self.b.point(dict(classname="custom_hud_layout", targetname=name + "_hud", layout=f"panorama/layout/custom_game/{name}.vxml", observable=1), (0, 0, 300))
     def finish(self, data, t, ct, moon=dict(brightness=".35", color="150 175 255", skyintensity=".35"), sun=(48, 215)):
         """t, ct = lists of (x, y, z, yaw)"""

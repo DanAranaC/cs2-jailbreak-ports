@@ -30,3 +30,11 @@ Load: `map_workshop jail_sky_games arenas`
 
 ## Only the game can show
 Does a knockout feel right (no death, no lag)? Is the arena too small for the AWP? Are 30 seconds right? Do guns, knife and the hit sounds work between prisoners? Are the bars easy to read?
+
+## João played it (2026-12-27), and a PROPOSAL (not agreed, build nothing before his yes)
+He said: more arenas, really custom ones, some bigger. The game is too big for the main island, so it goes behind a portal like Wipeout (do not make it smaller). More options. Every minigame needs a room where the players who join stand, the guard locks it and starts, and something for the winners.
+
+**1. Waiting room, the same for every game (first step, it decides how the arenas start).** On the main island, next to the portal of each game: a room of about 400 x 300 for 30 people with a door. Walk in = you are in the list, walk out = you are not. The guard locks the door at the desk, sees the names, starts: everybody in the room is taken to the game. Who is out or done comes back to a stand to watch. Written once (`core.js`, `common.py`), so each game only says where its room is.
+**2. Winners, the same for every game.** A podium 1, 2, 3 in front of the waiting room. The safe players come back there, the others into the locked room, so the guard has both groups apart.
+**3. Arenas.** The 10 small ones stay for the ladder. New: 4 or 5 big ones with an own theme, one fight at a time, the others watch. Ideas: bridge over nothing (fall = lost), low gravity towers, dark maze with torches, ice hall, roofs of a small village.
+**4. Options.** Modes: ladder, knockout cup, king of the hill (winner stays), team against team, all against all. Per game: which arena, guns by class, best of 1, 3, 5.

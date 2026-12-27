@@ -32,7 +32,8 @@ const near = p => Math.abs(p.at[0]) < 1000 && Math.abs(p.at[1]) < 1000 && Math.a
 // ---------------------------------------------------------------- screens
 const hud = () => named("colors_hud")[0], who = list => list === undefined ? players.filter(near) : Array.isArray(list) ? list : [list];
 const changed = (p, key, value) => { const c = p.sent ??= {}; if (c[key] === value) return false; c[key] = value; return true; };      // only what is new goes over the network
-function word(list, panel, name, text) { const h = hud(); if (h) for (const p of who(list)) if (changed(p, `${panel} ${name}=`, text)) h.SetDialogVariableStringForPlayer(p.slot, panel, name, text); }
+const plain = t => /\p{L}/u.test(t) && t.length < 60 ? t + "\u00a0" : t;        // CS2 translates a text that is exactly one of its own names (checkers = Xadrez, green = Verde). The invisible space at the end stops that
+function word(list, panel, name, text) { const h = hud(); if (h) for (const p of who(list)) if (changed(p, `${panel} ${name}=`, text)) h.SetDialogVariableStringForPlayer(p.slot, panel, name, plain(text)); }
 function css(list, panel, name, on = true) { const h = hud(); if (h) for (const p of who(list)) if (changed(p, `${panel}.${name}`, !!on)) h.SetHasClassForPlayer(p.slot, panel, name, !!on); }
 function message(p, panel, seconds) { const id = p[panel] = (p[panel] ?? 0) + 1; css(p, panel, "Off", false); later(seconds, () => { if (p[panel] === id) css(p, panel, "Off"); }, "screen"); }        // a newer message keeps its full time
 function big(list, text, small = "", seconds = 1) { for (const p of who(list)) { word(p, "bigtext", "bigtext", text); word(p, "bigsmall", "bigsmall", small); message(p, "big", seconds); } }

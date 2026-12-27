@@ -52,13 +52,14 @@ No blocks before João says yes to the drawing.
 For each game: 1. look at other maps, 2. short plan and drawing, **(J)** yes, 3. blocks, 4. script and simulator, 5. **(J)** plays it, 6. fix, done. Then the next one.
 Order is a suggestion:
 - [x] Colors: 30 commands, 4 levels, menu, modifiers. Done, João 2026-12-26
-- [ ] Sky climb: real climbing with different obstacles, not one spiral. 4 difficulties, portals opened by the guard
+- [ ] Sky climb: version 2 (2026-12-27): the tower, on top of it a second harder climb up to the moon, with a real ladder climb and a real song, **(J)** play it (`games/climb/NOTES.md`)
 - [ ] Hide and run: wider, fewer covers, fair for both sides
-- [ ] Timer deathrace (green and blue blocks): Race written, **(J)** play it. Then the modes Survival and One life
-- [ ] Arenas 1v1 and 2v2, up to 20 people: version 1 written, **(J)** play it
-- [ ] Wipeout, race with six parts (frog river too) and last one standing: version 1 written, **(J)** play it (`games/wipeout/NOTES.md`)
+- [ ] Timer deathrace (green and blue blocks): Race played, he likes it, **(J)** try the walls and the calm platform. Then the modes Survival and One life
+- [ ] Arenas 1v1 and 2v2, up to 20 people: version 1 played (2026-12-27). Next: more and bigger arenas behind a portal, **(J)** says yes to the proposal in `games/arenas/NOTES.md`
+- [ ] **For every game (João, 2026-12-27):** a waiting room the guard can lock and start the game from, and a place for the winners. Same proposal
+- [ ] Wipeout, race with six parts (frog river too) and last one standing: version 1 played, changed after it, **(J)** play it again (`games/wipeout/NOTES.md`)
 - [ ] Sky race with the flying bomb and rings
-- [ ] Slither. First a small test: how many body parts move smoothly. Otherwise Snake
+- [x] Slither. Played and accepted by João 2026-12-27 (`games/slither/NOTES.md`). 30 GIANTS: 350+ fps, so no Plan B. Later: eating sound, music, names that turn with the view
 - [ ] Guitar hero. First a small test: timing. Songs come from João and must be allowed
 - [ ] Chess, then other board games
 - [ ] Arcade machines: frog, pinball (last)
