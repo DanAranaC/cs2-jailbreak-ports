@@ -224,6 +224,7 @@ All gray, one small map `sky_test1`. Each test has a clear end.
 - **Tests:** every game in the simulator, 1000 shuffles without a mistake, every island in every dock, every road walked at each speed.
 - `DEBUG` switch and test commands from the first day: `!shuffle`, `!dock color north`, `!weather storm`, `!road 3 fast`, `!seed`, `!go`.
 - Made on one PC only. Suggested: felipe, the stronger graphics card (RTX 3060, 12 GB).
+- **Never heavier than 2 GB** (João, 2026-12-26), all compiled files together. Check: `python tools/map_size.py ADDON ...`. On that day all test maps of the games were 0.21 GB (10 %): light, materials with 2K pictures and later music and `buildcubemaps` are what grows.
 
 ### Order, with a gate after every step
 | Step | What | Gate: go on only when |
