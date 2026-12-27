@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import shapes as S
 MODELDOC = '<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:modeldoc28:version{fb63b6ca-f435-4aa0-a2c7-c66ddc651dca} -->\n'
-SIDES = "wb"; COLORS = dict(main_w=(.93, .89, .82), main_b=(.085, .09, .125), trim_w=(1., .72, .28), trim_b=(.95, .52, .36), skin_w=(.95, .92, .88), skin_b=(.075, .075, .10), hot=(1., .55, .15))       # the rough colors, for icons and previews
+SIDES = "wb"; COLORS = dict(azure=(.07, .20, .60), ruby=(.80, .06, .05), main_w=(.93, .89, .82), main_b=(.085, .09, .125), trim_w=(1., .72, .28), trim_b=(.95, .52, .36), skin_w=(.95, .92, .88), skin_b=(.075, .075, .10), hot=(1., .55, .15))       # the rough colors, for icons and previews
 def noise(n, seed, power=1.9, low=1, aspect=1):
     """soft noise that repeats without a seam, about -1 to 1"""
     r = np.random.default_rng(seed); y, x = np.meshgrid(np.fft.fftfreq(n) * n, np.fft.fftfreq(n * aspect) * n * aspect, indexing="ij"); f = np.hypot(y, x); f[f < low] = 1e9; z = np.fft.ifft2(np.exp(2j * math.pi * r.random(f.shape)) / f ** power).real; return z / z.std() / 2
@@ -34,6 +34,7 @@ def materials(out):
         col, metal, rough = stone(k); save(col ** (1 / 2.2) if k[-1] == "b" else col, P(k + "_color")); save(np.repeat(metal[..., None], 3, 2), P(k + "_metal")); save(np.repeat(rough[..., None], 3, 2), P(k + "_rough")); vmat(out, k, "csgo_complex", TextureColor=T(k + "_color"), F_METALNESS_TEXTURE=1, TextureMetalness=T(k + "_metal"), TextureRoughness=T(k + "_rough"))
     for k in ("trim_w", "trim_b"): save(np.ones((16, 16, 3)) * COLORS[k], P(k + "_color")); vmat(out, k, "csgo_complex", TextureColor=T(k + "_color"), g_flMetalness="1.000", TextureRoughness=flat(.22))
     for k, c in (("hot", COLORS["hot"]), ("hot_w", (1, .85, .5)), ("hot_b", (1, .3, .2))): save(np.ones((16, 16, 3)) * c, P(k + "_color")); vmat(out, k, "csgo_unlitgeneric", TextureColor=T(k + "_color"))
+    for k in ("azure", "ruby"): save(np.ones((16, 16, 3)) * COLORS[k], P(k + "_color")); vmat(out, k, "csgo_complex", TextureColor=T(k + "_color"), TextureRoughness=flat(.2))
     save(sky(), P("sky_color")); vmat(out, "sky", "csgo_unlitgeneric", TextureColor=T("sky_color"), F_RENDER_BACKFACES=1)
 
 def write_model(out, name, parts, side="w"):
@@ -58,6 +59,8 @@ def models():
     for s in SIDES:
         for k, m in hand.items(): out[f"hand_{s}_{k}"] = [{**p, "mat": "hot_" + s} if p["mat"] == "hot" else p for p in m], s
         for k in range(4): out[f"shard_{s}_{k}"] = S.shard(k), s
+    for s in SIDES: out[f"coin_{s}"] = S.coin(), s
+    out["chip"] = S.coin("ruby", "ruby"), "w"; out["flip"] = S.coin("main_w", "main_b"), "w"; out["frame4"] = S.frame4(), "w"
     out["dome"] = S.dome(), "w"; return out
 
 # ---------------------------------------------------------------- a small renderer: icons for the screens and previews
@@ -87,6 +90,10 @@ def icons(out):
         m = f(); tall = S.HEIGHT[k]; grow = dict(p=2.7, r=2.62, n=2.5, b=2.3, q=2.13, k=2.02)[k]
         for s in SIDES:
             keep = COLORS["main_b"]; COLORS["main_b"] = (.13, .13, .16); c, a = render([(m, s, S.rot(0, 90 if k == "k" else 0, 0), (0, 0, 0))], (n, n), np.array([0, -900., tall / 2 + 40]), (0, 0, tall / 2), grow, True, (-.5, -.8, .7)); COLORS["main_b"] = keep
+            A = Image.fromarray((a * 255).astype("u1")); rim = A.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(1.5)); edge = Image.new("RGB", (n, n), (58, 46, 34) if s == "w" else (214, 206, 192)); edge.paste(Image.fromarray((c * 255).astype("u1")), mask=A); edge.putalpha(rim); edge.resize((128, 128), Image.LANCZOS).save(f"{d}/{k}{s}.png")
+    for s in SIDES:       # d = coin, e = king (two coins), o = disc of reversi
+        for k, l in (("d", [(S.coin(), 0)]), ("e", [(S.coin(), -9), (S.coin(), 9)]), ("o", [(S.coin(), 0)]), ("r", [(S.coin(*["main" if s == "w" else "ruby"] * 2), 0)])):
+            keep = COLORS["main_b"]; COLORS["main_b"] = (.13, .13, .16); up = k in "or"; c, a = render([(m, s, np.eye(3), (0, 0, z)) for m, z in l], (n, n), np.array([0, -300. if up else -640., 900.]), (0, 0, 0), 4.3 if not up else 4.5, True, (-.5, -.8, .9)); COLORS["main_b"] = keep
             A = Image.fromarray((a * 255).astype("u1")); rim = A.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(1.5)); edge = Image.new("RGB", (n, n), (58, 46, 34) if s == "w" else (214, 206, 192)); edge.paste(Image.fromarray((c * 255).astype("u1")), mask=A); edge.putalpha(rim); edge.resize((128, 128), Image.LANCZOS).save(f"{d}/{k}{s}.png")
 def make(out):
     materials(out); [write_model(out, n, *m) for n, m in models().items()]; icons(out)

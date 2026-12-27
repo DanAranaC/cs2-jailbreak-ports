@@ -39,6 +39,7 @@ for kv, pos in POINT:
 def pic(path, size=None, q=88):
     im = Image.open(path).convert("RGB"); im = im.resize(size) if size else im; f = io.BytesIO(); im.save(f, "JPEG", quality=q); return "data:image/jpeg;base64," + base64.b64encode(f.getvalue()).decode()
 m = f"{OUT}/materials/chess/"; tex = {}
+for k in ("azure", "ruby"): tex[k] = pic(m + k + "_color.png")
 for k in ("main_w", "main_b", "skin_w", "skin_b"):
     tex[k] = pic(m + k + "_color.png"); a, r = (np.asarray(Image.open(m + k + e + ".png").convert("L")) for e in ("_metal", "_rough")); f = io.BytesIO(); Image.fromarray(np.dstack([a, r, r * 0])).resize((256, 256)).save(f, "JPEG", quality=90); tex[k + "_mr"] = "data:image/jpeg;base64," + base64.b64encode(f.getvalue()).decode()
 tex["sky"] = pic(m + "sky_color.png", None, 85); tex["slab"] = pic(m + "slab_color.png"); tex["cell"] = pic(m + "cell_color.png", (256, 256)); icons = {n[:-4]: "data:image/png;base64," + base64.b64encode(open(f"{OUT}/panorama/images/custom_game/chess/{n}", "rb").read()).decode() for n in os.listdir(f"{OUT}/panorama/images/custom_game/chess")}

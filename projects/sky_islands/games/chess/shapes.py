@@ -147,6 +147,31 @@ def palm():
     cuff = [moved(q, A([[0, 0, 1], [0, 1.22, 0], [-.88, 0, 0]], float), (-98, 0, 0)) for q in lathe([("trim", [(20, -16)] + bead(30, -16, 7) + [(29, -9), (29, 5)] + bead(30, 5, 7) + [(20, 12)]), ("skin", [(20, 12), (0, 12)])], 36)] + [moved(q, A([[0, 0, 1], [0, 1.22, 0], [-.88, 0, 0]], float), (-114, 0, 0)) for q in lathe([("hot", [(0, 0), (20, 0), (20, 2)])], 24)]
     for q in cuff: q["F"] = [f for f in q["F"]]
     return [net("skin", f, (-104, -60, -44), (80, 72, 34), 2.6)] + cuff
+# ---------------------------------------------------------------- the other games: coins (origin in the middle), discs with two colors, the standing frame
+COIN_R, COIN_H = 38, 16; CELL4 = 84; BASE4 = 20      # a field of the frame, height of its lowest line
+def coin(top="main", low="main"):
+    return lathe([(low, [(0, -6.2), (22, -6.2)]), ("trim", [(23, -7.6), (27, -7.6)]), (low, [(28, -6.2), (30, -8), (36, -8), (38, -6), (38, -2)]), ("trim", [(39, -1.6), (39, 1.6)]), (top, [(38, 2), (38, 6), (36, 8), (30, 8), (28, 6.2)]), ("trim", [(27, 7.6), (23, 7.6)]), (top, [(22, 6.2), (0, 6.2)])], 40, 35)
+def frame4():
+    """7 x 6 fields, stands on the board along x. Two plates with round holes, the coins fall between them"""
+    V, N, F = [], [], []; n = 32; h = CELL4 / 2; R = 33.5; out = []
+    def quad(p, m):       # always seen from the side of its normal
+        if np.cross(A(p[1]) - p[0], A(p[2]) - p[0]) @ A(m[0]) < 0: p, m = p[::-1], m[::-1]
+        F.append(range(len(V), len(V) + 4)); V.extend(p); N.extend(m)
+    for c in range(7):
+        for r in range(6):
+            x, z = (c - 3) * CELL4, BASE4 + h + r * CELL4
+            for k in range(n):
+                a, b = (2 * math.pi * (k + i) / n for i in (0, 1)); ca, sa, cb, sb = math.cos(a), math.sin(a), math.cos(b), math.sin(b); ea, eb = h / max(abs(ca), abs(sa)), h / max(abs(cb), abs(sb)); P = lambda q, co, si, y: (x + q * co, y, z + q * si)
+                for s in (-1, 1):
+                    for y, d in ((s * 13, s), (s * 9.2, -s)):
+                        p = [P(R, ca, sa, y), P(ea, ca, sa, y), P(eb, cb, sb, y), P(R, cb, sb, y)]; quad(p if d < 0 else p[::-1], [(0, d, 0)] * 4)
+                    y0, y1 = sorted((s * 9.2, s * 13)); quad([P(R, ca, sa, y0), P(R, ca, sa, y1), P(R, cb, sb, y1), P(R, cb, sb, y0)][::-1], [(-cb, 0, -sb), (-cb, 0, -sb), (-ca, 0, -sa), (-ca, 0, -sa)])
+            ring = lathe([("trim", [(37.5, 0), (35.5, 2.2), (33.2, 0)])], 32)[0]
+            for s in (-1, 1): m = A([[1, 0, 0], [0, 0, s], [0, -s, 0]], float); out.append(moved(ring, m, (x, s * 13, z)))
+    w, t = 3.5 * CELL4, BASE4 + 6 * CELL4; box_ = lambda mat, lo, hi: out.append(box(mat, lo, hi))
+    for s in (-1, 1): x0, x1 = sorted((s * w, s * (w + 16))); box_("azure", (x0, -20, 0), (x1, 20, t + 10)); box_("trim", (x0 - 2, -22, t + 10), (x1 + 2, 22, t + 16)); box_("trim", (x0 - 6, -70, 0), (x1 + 6, 70, 8)); box_("azure", (x0, -44, 8), (x1, 44, 26))
+    for y0, y1 in ((-14, -9.2), (9.2, 14)): box_("trim", (-w, y0, t), (w, y1, t + 4))
+    box_("azure", (-w, -13, 6), (w, 13, BASE4)); box_("trim", (-w, -15, 2), (w, 15, 6)); return [part("azure", V, N, F)] + out
 def hand_parts():
     out = dict(palm=palm()); [out.__setitem__(f"f{i}{j}", bone(l, r * (1 - .1 * j), r * (.9 - .1 * j), j == 2)) for i, (_, L, r) in enumerate(FINGERS) for j, l in enumerate(L)]; out["t0"] = bone(THUMB[1][0], THUMB[2], 12.8); out["t1"] = bone(THUMB[1][1], 12.8, 11, True); return out
 
@@ -181,7 +206,7 @@ def solve(i, goal, start, soft, lo, hi):
 LEAN = 38; HOLD = A([50., 26, -74])      # how far the hand is pitched when it holds a piece, and where it holds it (in the hand)
 def poses():
     c, s = math.cos(math.radians(LEAN)), math.sin(math.radians(LEAN)); ahead = A([c, 0, s]); side = A([0, 1, 0]); out = {}; worst = 0
-    for name, r in (("g8", 8), ("g12", 12), ("g16", 16), ("g22", 22), ("open", 38)):
+    for name, r in (("g8", 8), ("g12", 12), ("g16", 16), ("g22", 22), ("g37", 38.5), ("open", 38), ("wide", 52)):
         fs = []
         for i, a in enumerate((38, -38)): d = ahead * math.cos(math.radians(a)) + side * math.sin(math.radians(a)); q, e = solve(i, HOLD + d * r, (-6 - 6 * i, 45, 50), .02, (-8, -20, 5), (8, 95, 110)); fs.append(q); worst = max(worst, e)
         fs += [A([-3, 38 if r < 30 else 22, 52 if r < 30 else 34]), A([4, 30 if r < 30 else 14, 46 if r < 30 else 28])]; t, e = solve(4, HOLD - ahead * r, (55, 10, 40, 30), .03, (0, -50, -30, 4), (110, 60, 110, 80)); worst = max(worst, e); out[name] = [list(map(float, np.round(q, 2))) for q in fs + [t]]
