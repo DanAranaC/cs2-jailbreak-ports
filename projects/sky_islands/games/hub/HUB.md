@@ -1,4 +1,4 @@
-# The hub: an angel in the sky (design, waiting for João's yes)
+# The hub: an angel in the sky (design, approved by João 2026-12-26, with the look of the HUD)
 
 João, 2026-12-26: "heavenly theme (sky things), angel, golden stuff". The rest is my proposal. This map is the drawing of TODO step 3, but you can walk in it: `map_workshop jail_sky_games hub`.
 It is a design, not the final map: right sizes, places and look. Doors, armory, sky table and games do not work here.
