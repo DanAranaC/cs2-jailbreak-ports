@@ -35,3 +35,4 @@ Every game keeps its own world on its place. The hub is what connects them.
 `build_hub.py` = the map, `../heaven.py` = the look (marble, gold, feathers, wings, columns, halos, clouds), also for the games that want it, `hub.js` = only brings back who falls.
 Angel statue: CS2's own model (`de_cbble`). The plants and the water of the fountain are borrowed from jb_san_palmora (`../art.py`, `BORROWED` and `WATER`): **replace before publishing**.
 Build: `bash projects/sky_islands/games/build.sh hub` (CS2 closed). Test: `node projects/sky_islands/games/hub/hub.sim.mjs`.
+**State 2026-12-26:** built with good light, 86 to 132 fps on joao-victor in 1920 x 1200 with the tools open (nobody else on the map). Lowest: looking down a whole wing. No vis yet. The fountain water is dark until `buildcubemaps` is made in a final build.
