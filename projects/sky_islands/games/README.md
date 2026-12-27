@@ -1,11 +1,15 @@
-# Start here: the games of our own map (2026-12-26, moved from joao-victor to the other PC)
+# Start here: the games of our own map (2026-12-27, everything is on `main`)
 
-**This branch, `chess`, has everything:** all of `main` (a5689bc) plus the board games, `docs/10-own-assets-and-games.md` and the 2 GB limit. `main` does not have these three. Get it with `git fetch origin`, `git status` (nothing of this PC uncommitted?), `git switch chess`, `git pull`. Joining it into `main`: only when João says so, then work on `main` again.
+**Changing the PC:** on the old one commit and push, on the new one `git switch main`, `git pull`, then the steps below. The branch `chess` is old, do not use it. Work on one PC at a time.
+
+**Only on felipe, not in git:**
+- the song of the climb: copy `climb/song.wav` into the same folder (`song.wav.txt` is in git). Without it the climb builds, but has no music
+- the built maps: `build_games.sh` makes them again
 
 ## Once on a PC after `git pull`
 1. Steam: be subscribed to **jb_san_palmora** (Workshop 3411227703). Trees and some water are borrowed from it for now, the scripts copy them, they are never in git.
 2. Python 3 with `numpy` and `pillow`, and Node.
-3. CS2 closed, then `bash projects/sky_islands/games/build_games.sh`. It makes all six test maps (`jail_sky_games`, and the board games in `jail_sky_chess`). One alone: `build_games.sh wipeout`.
+3. CS2 closed, then `bash projects/sky_islands/games/build_games.sh`. It makes all eight test maps (`jail_sky_games`, and the board games in `jail_sky_chess`). One alone: `build_games.sh wipeout`.
 
 ## Where every game stands
 | Game | Load | State |
