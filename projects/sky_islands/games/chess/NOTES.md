@@ -7,6 +7,9 @@ Own addon `jail_sky_chess`, map `chess`. Made on branch `chess` while another se
     buildcubemaps                                             once after a build with light: without it the gold and the polish have no real reflections
     node projects/sky_islands/games/chess/chess.sim.mjs       the script with a fake engine, about 10 s. engine.sim.mjs = only the rules, 23 s
     python preview.py FOLDER page.html                        the whole game in a browser (first GAMES_OUT=FOLDER python build_chess.py)
+    node film.mjs page.html film/out.mp4 1080 1350 9          the movie mode of that page as a video with sound (width, height, mbit), about 80 s
+
+The browser page (`preview.html`) has its own title screen, glow, reflections, echo, a movie mode (`SHOTS` = cameras) and a layout for upright phones. Slow devices get a simpler picture by themselves. `film/` and `page/` are not in git.
 
 ## What it is
 A board of 8 x 96 units floats in a nebula. Two giant hands (white porcelain, black obsidian, 15 parts each, moved by the script) pick up the pieces. The players look from above through an own camera and play with a screen like chess.com. Everybody else watches from the gallery.
