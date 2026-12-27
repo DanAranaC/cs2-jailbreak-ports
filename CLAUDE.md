@@ -107,7 +107,7 @@ bash projects/undertale/build_all.sh N fine              Undertale: generate, co
 bash projects/undertale/build_final.sh N                  Undertale: after build_all.sh, the final build with vis (felipe only, CS2 closed, 15 minutes)
 python projects/undertale/make_radar.py                    Undertale: installs the original minimap (felipe only, no map build)
 bash projects/undertale/all_sims.sh [extras]             Undertale, all games of the whole map (felipe only). extras: the new modes that are kept for a future map
-bash projects/sky_islands/games/build.sh colors          Sky islands: one game as its own test map (both PCs, CS2 closed). Same for deathrace. Tests: node projects/sky_islands/games/GAME/GAME.sim.mjs
+bash projects/sky_islands/games/build.sh colors          Sky islands: one game as its own test map (both PCs, CS2 closed). Same for deathrace, arenas, hub. Tests: node projects/sky_islands/games/GAME/GAME.sim.mjs
 python tools/cs2_shots.py OUT "NAME x y z pitch yaw" ... --before "noclip 1"   pictures from a running CS2 (-tools -netconport 29000, map loaded): NAME.jpg and sheet.jpg. Its window comes to the front. Set the cvars back after it
 python tools/borrow.py WORKSHOP_ID ADDON models/a.vmdl ...   models of an installed Workshop map, ONLY to try out: other people's work, never in git, never published
 node sim/run.mjs [SCRIPT.js]                            simulated match for jail_electric.js
@@ -122,6 +122,6 @@ Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's import
 ## Next
 Both ports are finished (2026-12-26), their lessons are in `docs/9-next-port.md`. Undertale is on the Workshop for friends. João uploads Arcade himself after `buildcubemaps`.
 
-**Now: our own map**, its games first, one by one (João, 2026-12-26). `projects/sky_islands/PLAN.md`, **work only on what is marked NOW in `projects/sky_islands/TODO.md`**. The first block map was played, its layout will be thought through again. Do not skip the gates in part 10. **Colors is done (2026-12-26). Now: Timer deathrace, `games/deathrace/NOTES.md`.** New games use `games/core.js` and `games/ui.py`.
+**Now: our own map**, its games first, one by one (João, 2026-12-26). `projects/sky_islands/PLAN.md`, **work only on what is marked NOW in `projects/sky_islands/TODO.md`**. The first block map was played, its layout will be thought through again. Do not skip the gates in part 10. **Colors is done (2026-12-26). Timer deathrace waits for the play test. Now: the hub (`games/hub/HUB.md`, heavenly theme, look in `games/heaven.py`) and Arenas (`games/arenas/NOTES.md`).** New games use `games/core.js` and `games/ui.py`.
 
 Open, for the next map: make a general script engine and generator out of `undertale.js` and `build_full.py`, try `paint_light.py` on a hand made map, and take the fixed paths and room numbers out of Arcade's light tools (`light_compare.py`, `fit_arcade.py`, `make_light_boxes.py`).

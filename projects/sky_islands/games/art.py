@@ -55,7 +55,7 @@ def loft(g, start, loops, end, mats, physics="none", size=512):
     for i, (p, q) in enumerate(zip(loops, loops[1:])):
         for j in range(n): k = (j + 1) % n; f += [([p[j], q[j], q[k]], mats[i + 1]), ([p[j], q[k], p[k]], mats[i + 1])]
     f += [([end, loops[-1][(j + 1) % n], loops[-1][j]], mats[-1]) for j in range(n)]
-    return g.b.link(g.b.mesh([(normal(p), p, names.index(m), wrap(normal(p), size if m == ROCK else 256)) for p, m in f], names, physics, smooth=.5))
+    return g.b.link(g.b.mesh([(normal(p), p, names.index(m), wrap(normal(p), size if m in (ROCK, M("h_ivory")) else 256)) for p, m in f], names, physics, smooth=.5))
 def under(outline, top, deep, seed=0, rings=6, cliff=0, point=(0, 0)):
     """the loops of the rock below an island. cliff = how far it goes straight down first"""
     R = random.Random(seed); n = len(outline); cx, cy = sum(p[0] for p in outline) / n + point[0], sum(p[1] for p in outline) / n + point[1]; lump = [1 + .2 * math.sin(k * 2.4 + seed) * R.uniform(.4, 1) for k in range(n)]; out = []
@@ -65,9 +65,9 @@ def under(outline, top, deep, seed=0, rings=6, cliff=0, point=(0, 0)):
         for j, (x, y) in enumerate(outline): m = max(.03, min(1.03, k * (1 + (lump[j] - 1) * min(1, 2 * t)) * R.uniform(.92, 1.07))); ring.append((cx + (x - cx) * m, cy + (y - cy) * m, top - cliff - (deep - cliff) * t ** 1.2 * R.uniform(.94, 1.04)))
         out.append(ring)
     return out, (cx, cy, min(p[2] for p in out[-1]) - (deep - cliff) * .07)
-def island(g, outline, top, deep, seed=0, ground=GRASS, bump=0, physics="none", rings=6):
+def island(g, outline, top, deep, seed=0, ground=GRASS, bump=0, physics="none", rings=6, rock=ROCK):
     R = random.Random(seed + 50); low, tip = under(outline, top, deep, seed, rings); n = len(outline); cx, cy = sum(p[0] for p in outline) / n, sum(p[1] for p in outline) / n
-    inner = [(cx + (x - cx) * .55, cy + (y - cy) * .55, top + bump * R.uniform(.5, .9)) for x, y in outline]; return loft(g, (cx, cy, top + bump), [inner, [(x, y, top) for x, y in outline], *low], tip, [ground, ground] + [ROCK] * (len(low) + 1), physics)
+    inner = [(cx + (x - cx) * .55, cy + (y - cy) * .55, top + bump * R.uniform(.5, .9)) for x, y in outline]; return loft(g, (cx, cy, top + bump), [inner, [(x, y, top) for x, y in outline], *low], tip, [ground, ground] + [rock] * (len(low) + 1), physics)
 def ring(x0, y0, x1, y1, n=28, seed=0, rough=0, grow=(0, 0, 0, 0), cut=1.42):
     """n points around a rectangle, counterclockwise. rough = how irregular, grow = more on the side of -x, -y, +x, +y, cut = how round the corners are (1.42 = not)"""
     R = random.Random(seed); cx, cy, w, h = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2; out = []
@@ -80,23 +80,23 @@ def beveled(r, z, deep, mats, e=2):
     x0, y0, x1, y1 = r; A = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]; B = [(x0 + e, y0 + e), (x1 - e, y0 + e), (x1 - e, y1 - e), (x0 + e, y1 - e)]; lo, mi, hi = [(*p, z - deep) for p in A], [(*p, z - e) for p in A], [(*p, z) for p in B]; w, d = x1 - x0, y1 - y0; f = [((0, 0, -1), lo[::-1], 0), ((0, 0, 1), hi, 1, ((1, 0, 0, -x0), (0, -1, 0, y1), w, d))]
     for i, n in enumerate(((0, -1, 0), (1, 0, 0), (0, 1, 0), (-1, 0, 0))): j = (i + 1) % 4; f += [(n, [lo[i], lo[j], mi[j], mi[i]], 0), ((n[0], n[1], 1), [mi[i], mi[j], hi[j], hi[i]], 0)]
     return f, mats
-def sheet(g, name, pts, mat, u, v, w, h, back=False):
+def sheet(g, name, pts, mat, u, v, w, h, color="255 255 255"):
     """thin flat thing: 4 corners, picture axes (x, y, z, move) and size"""
     n = normal(pts); q = [tuple(a - 2 * b for a, b in zip(p, n)) for p in pts]; f = [(n, pts, 0, (u, v, w, h)), ([-a for a in n], q[::-1], 1)]
     for i in range(4): j = (i + 1) % 4; s = [pts[i], q[i], q[j], pts[j]]; f.append((normal(s), s, 1))
-    return g.brush(name, [g.b.mesh(f, [mat, NODRAW], "none")], solid=False)
-def cloud_floor(g, middle, half=15000, z=-2100):
+    return g.brush(name, [g.b.mesh(f, [mat, NODRAW], "none")], solid=False, color=color)
+def cloud_floor(g, middle, half=15000, z=-2100, color="255 255 255"):
     x, y = middle; q = lambda h: [(x - half, y - half, h), (x + half, y - half, h), (x + half, y + half, h), (x - half, y + half, h)]
-    sheet(g, "sky_floor", q(z), CLOUD, (1, 0, 0, 0), (0, -1, 0, 0), 9000, 9000); sheet(g, "sky_layer", q(z + 330), CLOUDS, (.9, .43, 0, 0), (.43, -.9, 0, 0), 5200, 5200)
-def puffs(g, middle, count=14, far=(5200, 8600), seed=3):
+    sheet(g, "sky_floor", q(z), CLOUD, (1, 0, 0, 0), (0, -1, 0, 0), 9000, 9000, color); sheet(g, "sky_layer", q(z + 330), CLOUDS, (.9, .43, 0, 0), (.43, -.9, 0, 0), 5200, 5200, color)
+def puffs(g, middle, count=14, far=(5200, 8600), seed=3, color="255 255 255"):
     R = random.Random(seed)
     for i in range(count):
         a = 2 * math.pi * (i + R.uniform(-.3, .3)) / count; d = R.uniform(*far); w = d * R.uniform(.22, .42); h = w * .8; x, y, z = middle[0] + d * math.cos(a), middle[1] + d * math.sin(a), R.uniform(-1500, 900); s, c = math.sin(a), -math.cos(a); P = lambda k, up: (x + s * k * w, y + c * k * w, z + up)
         pts = [P(1, -h), P(-1, -h), P(-1, h), P(1, h)]; u = (-s, -c, 0); mv = -sum(p * q for p, q in zip(pts[0], u)); pts = pts if sum(q * r for q, r in zip(normal(pts), (-math.cos(a), -math.sin(a), 0))) > 0 else pts[::-1]
-        sheet(g, f"sky_puff_{i}", pts, PUFF, (*u, mv), (0, 0, -1, z + h), 2 * w, 2 * h)
-def sky(g, middle=(0, 0), look="sky_de_vertigo"):
-    g.sky = f"materials/skybox/{look}.vmat"; g.skylight = ".8"; cloud_floor(g, middle); puffs(g, middle)
-    g.b.point(dict(classname="env_gradient_fog", targetname="haze", StartDisabled=0, fogcolor="196 220 250", fogstrength="1", fogmaxopacity=".55", fogstart=2500, fogend=15000, fogfalloffexponent="1.4", heightfog=0, fadetime=1, farz=-1), (0, 0, 400))
+        sheet(g, f"sky_puff_{i}", pts, PUFF, (*u, mv), (0, 0, -1, z + h), 2 * w, 2 * h, color)
+def sky(g, middle=(0, 0), look="sky_de_vertigo", tint="255 255 255", haze="196 220 250"):
+    g.sky = f"materials/skybox/{look}.vmat"; g.skylight = ".8"; cloud_floor(g, middle, color=tint); puffs(g, middle, color=tint)
+    g.b.point(dict(classname="env_gradient_fog", targetname="haze", StartDisabled=0, fogcolor=haze, fogstrength="1", fogmaxopacity=".55", fogstart=2500, fogend=15000, fogfalloffexponent="1.4", heightfog=0, fadetime=1, farz=-1), (0, 0, 400))
 SUN = dict(brightness="2.6", color="255 238 210", skyintensity="1.7")
 def plant(g, kind, pos, R, size=(.8, 1.25), sink=2, lean=4): g.prop(MODEL[kind], (pos[0], pos[1], pos[2] - sink), R.uniform(0, 360), round(R.uniform(*size), 2), (R.uniform(-lean, lean), R.uniform(-lean, lean)))
 def far_island(g, x, y, z, w, seed, trees=5):

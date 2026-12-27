@@ -12,7 +12,8 @@ Marks: `[ ]` open, `[x]` done, **(J)** João decides or tests.
 4. Riding a flying island is buggy (the game even reported a player stuck in the hall). New idea: **freeze the players while the islands move.**
 
 **João, 2026-12-26 (later): start the games now, one after the other**, each in its own small test map (`games/`), and use what is new in CS2: `CS2_FEATURES.md`. They count from their own middle, so they fit wherever step 3 puts them. Steps 1 to 4 stay open for the map itself.
-**Colors is done** (João, 2026-12-26, `games/colors/NOTES.md`). **NOW: Timer deathrace** (`games/deathrace/NOTES.md`): version 4 (3.1 with two tracks, 33 parts, own music, plus the new look: islands in the sun), built, **(J)** play it. Borrowed plants and water must be replaced before publishing (`games/deathrace/NOTES.md`).
+**Colors is done** (João, 2026-12-26, `games/colors/NOTES.md`). Timer deathrace: version 4 with the new look, look approved from pictures, **(J)** play it. Borrowed plants and water must be replaced before publishing (`games/deathrace/NOTES.md`).
+**NOW: the hub** (heavenly theme: an angel seen from above, `games/hub/HUB.md`): **(J)** walk through it, yes or changes. **And Arenas** (`games/arenas/NOTES.md`): version 1, **(J)** play it. Chess is made in another chat (branch `chess`).
 
 ## Step 1: freeze while the islands move  <- NOW
 - [x] everybody stands still while islands fly, and can move again when they have landed
@@ -39,7 +40,7 @@ No blocks before João says yes to the drawing.
 - [ ] what is between the games: paths, heights, views, caves, shortcuts, decoration spots
 - [ ] secrets: how many, where, what they give
 - [ ] the way of a normal round, for guards and for prisoners
-- [ ] drawing from above and from the side, **(J)** yes or changes
+- [ ] drawing from above and from the side, **(J)** yes or changes: the map `hub` is the drawing, sizes, places and proposed answers to the open questions are in `games/hub/HUB.md`
 
 ## Step 4: the new block map
 - [ ] main island with its heights and paths, still without games
@@ -54,7 +55,7 @@ Order is a suggestion:
 - [ ] Sky climb: real climbing with different obstacles, not one spiral. 4 difficulties, portals opened by the guard
 - [ ] Hide and run: wider, fewer covers, fair for both sides
 - [ ] Timer deathrace (green and blue blocks): Race written, **(J)** play it. Then the modes Survival and One life
-- [ ] Arenas 1v1 and 2v2, up to 20 people
+- [ ] Arenas 1v1 and 2v2, up to 20 people: version 1 written, **(J)** play it
 - [ ] Wipeout, with the frog river
 - [ ] Sky race with the flying bomb and rings
 - [ ] Slither. First a small test: how many body parts move smoothly. Otherwise Snake
