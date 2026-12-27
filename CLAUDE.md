@@ -16,7 +16,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | How each minigame was made | `docs/8-minigames.md` |
 | Own models, sounds, animations by script, clicking on the world, computer players | `docs/10-own-assets-and-games.md` |
 | **Our own map: islands in the sky** (started 2026-12-26, felipe only) | `projects/sky_islands/TODO.md` (one step at a time), then `PLAN.md` and `map/NOTES.md` |
-| **Games of our own map, one by one** (test maps, addon `jail_sky_games`, both PCs: everything is made by the scripts in the repo) | `projects/sky_islands/games/GAME/NOTES.md`, ideas and new CS2 features: `projects/sky_islands/CS2_FEATURES.md` |
+| **Games of our own map, one by one** (test maps, addon `jail_sky_games`, both PCs: everything is made by the scripts in the repo) | **`projects/sky_islands/games/README.md`: where every game stands**, then `projects/sky_islands/games/GAME/NOTES.md`, ideas and new CS2 features: `projects/sky_islands/CS2_FEATURES.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
 | Arcade (finished 2026-12-26, PC joao-victor, upload by João) | `projects/arcade/NOTES.md`, from "START HERE" |
 | Changing Undertale again (finished 2026-12-26 with build 19, friends-only on the Workshop, PC felipe). New minigame modes for a future map: `projects/undertale/extras/README.md` | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |
@@ -111,6 +111,8 @@ bash projects/undertale/build_final.sh N                  Undertale: after build
 python projects/undertale/make_radar.py                    Undertale: installs the original minimap (felipe only, no map build)
 bash projects/undertale/all_sims.sh [extras]             Undertale, all games of the whole map (felipe only). extras: the new modes that are kept for a future map
 bash projects/sky_islands/games/build.sh colors          Sky islands: one game as its own test map (both PCs, CS2 closed). Same for deathrace, arenas, hub. Tests: node projects/sky_islands/games/GAME/GAME.sim.mjs
+bash projects/sky_islands/games/build_games.sh          Sky islands: all test maps after a pull (CS2 closed)
+bash projects/sky_islands/games/pictures/pictures.sh wipeout OUT   Sky islands: build one game, start CS2, pictures and fps
 python tools/cs2_shots.py OUT "NAME x y z pitch yaw" ... --before "noclip 1"   pictures from a running CS2 (-tools -netconport 29000, map loaded): NAME.jpg and sheet.jpg. Its window comes to the front. Set the cvars back after it
 python tools/borrow.py WORKSHOP_ID ADDON models/a.vmdl ...   models of an installed Workshop map, ONLY to try out: other people's work, never in git, never published
 node sim/run.mjs [SCRIPT.js]                            simulated match for jail_electric.js
