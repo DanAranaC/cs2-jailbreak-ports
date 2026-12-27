@@ -50,6 +50,12 @@ def needs(addon, name):
         n = todo.pop()
         if n in seen: continue
         seen.add(n); c = n + "_c"
+        q = re.fullmatch(r"panorama/layout/custom_game/(\w+)\.vxml", n)
+        if q:        # a screen names its style and pictures only in the source. Without this the hub was packed with eight menus without a look (2026-12-27)
+            todo.append(f"panorama/styles/custom_game/{q[1]}.vcss")
+            for f in (f"layout/custom_game/{q[1]}.xml", f"styles/custom_game/{q[1]}.css"):
+                f = os.path.join(base, "panorama", f)
+                if os.path.exists(f): t = open(f, encoding="utf8").read(); todo += [f"panorama/images/{norm(i)}_{e.lower()}.vtex" for i, e in re.findall(r"\{images\}/([\w/]+)\.(png|jpg)", t)] + [f"panorama/styles/{norm(i)}.vcss" for i in re.findall(r"panorama/styles/([\w/]+)\.v?css", t)]
         if c in own: continue
         if c in have:
             got[have[c]] = 0
