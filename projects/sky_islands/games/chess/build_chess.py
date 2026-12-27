@@ -5,7 +5,7 @@ H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, os.path.join(
 import common; common.ADDON = "jail_sky_chess"; common.OUT = os.environ.get("GAMES_OUT") or os.path.join(common.CS2, "content", "csgo_addons", common.ADDON); common.GAME = os.path.join(common.CS2, "game", "csgo_addons", common.ADDON)
 from common import *
 import ui, chess_ui as cu, shapes as S, assets, sounds
-g = Game("chess"); C = lambda n: f"materials/chess/{n}.vmat"; DARK, FLOOR, WHITE, GLASS = M("dark"), M("floor"), M("white"), M("glass"); CELL, GOLD, PALE = C("cell"), C("frame"), C("pale"); CLIP = "materials/tools/toolsplayerclip.vmat"
+g = Game("chess"); C = lambda n: f"materials/chess/{n}.vmat"; DARK, FLOOR, WHITE, GLASS = M("dark"), C("slab"), M("white"), M("glass"); CELL, GOLD, PALE = C("cell"), C("frame"), C("pale"); CLIP = "materials/tools/toolsplayerclip.vmat"
 RT, OUTER, IX, IY = 170, 800, 664, 486        # height of the gallery, its outer and inner edges
 # ---------------------------------------------------------------- the board: 64 fields that the script colors. A polished stone under a thin sheet that shines by itself, so it is never dark
 for i in range(64):
@@ -55,9 +55,9 @@ TESTS = (("kill", "NEXT KILL"), ("crown", "PAWN TO QUEEN"), ("mate", "CHECKMATE"
 g.hud("chess", cu.layout(5, 6, 3, TESTS), cu.style()); g.b.probe((-900, -900, -320), (900, 900, 760), 64); g.b.cubemap((0, 0, 300), (-900, -900, -320), (900, 900, 760), 1)
 def materials():
     import numpy as np; from PIL import Image
-    lit("dark", (30, 32, 44), 1); lit("floor", (74, 78, 104), .8, 128); glow("white"); glow("glass", (1, 1, 1), alpha=.42); out = common.OUT; col, _, rough = assets.stone("main_w"); grey = col.mean(2, keepdims=True); os.makedirs(f"{out}/materials/chess", exist_ok=True)
+    lit("dark", (30, 32, 44), 1); glow("white"); glow("glass", (1, 1, 1), alpha=.42); out = common.OUT; col, _, rough = assets.stone("main_w"); grey = col.mean(2, keepdims=True); os.makedirs(f"{out}/materials/chess", exist_ok=True)
     for n, c in (("cell", np.repeat(.55 + .45 * grey / grey.max(), 3, 2)), ("pale", col), ("frame", np.ones((16, 16, 3)) * (1., .72, .30))): assets.save(c, f"{out}/materials/chess/{n}_color.png")
-    assets.vmat(out, "cell", "csgo_complex", TextureColor="materials/chess/cell_color.png", TextureRoughness="[0.1800 0.1800 0.1800 0.0000]"); assets.vmat(out, "pale", "csgo_complex", TextureColor="materials/chess/pale_color.png", TextureRoughness="[0.3000 0.3000 0.3000 0.0000]"); assets.vmat(out, "frame", "csgo_complex", TextureColor="materials/chess/frame_color.png", g_flMetalness="1.000", TextureRoughness="[0.2500 0.2500 0.2500 0.0000]")
+    assets.vmat(out, "cell", "csgo_complex", TextureColor="materials/chess/cell_color.png", TextureRoughness="[0.1800 0.1800 0.1800 0.0000]"); slab, _, _ = assets.stone("skin_b"); assets.save(np.clip(slab * .7, 0, 1) ** (1 / 2.2), f"{out}/materials/chess/slab_color.png"); assets.vmat(out, "slab", "csgo_complex", TextureColor="materials/chess/slab_color.png", TextureRoughness="[0.2600 0.2600 0.2600 0.0000]"); assets.vmat(out, "pale", "csgo_complex", TextureColor="materials/chess/pale_color.png", TextureRoughness="[0.3000 0.3000 0.3000 0.0000]"); assets.vmat(out, "frame", "csgo_complex", TextureColor="materials/chess/frame_color.png", g_flMetalness="1.000", TextureRoughness="[0.2500 0.2500 0.2500 0.0000]")
 if __name__ == "__main__":
     if "--script" not in sys.argv:
         if "--map" not in sys.argv: assets.make(common.OUT)
