@@ -116,7 +116,14 @@ Cause: the mesh has the same material twice in its `materials` list. The compile
 - **Light leaking through a closed secret door:** set `lightmapstatic` = `1` on the door so it blocks light in the bake. **[likely]**
 
 ### A wide flat floor has no collision, "ExtrudeReplaceHull failed" (Undertale, 2026-12-25)
+If the part is only a picture (a turning gear), give every mesh of it `physics="none"` (2026-12-27).
 Cause: a big flat box as `convex_single` in a `func_brush` with **nodraw on its underside** (seen with 576 x 898 x 16; 576 x 128 x 16 was fine). Splitting it or physics type `default` did not help. Fix: a visible material underneath. Search the build log for `Failed to create physics hulls`.
+
+### Bullets go through a wall made of `toolsblockbullets` (Hide and run, 2026-12-27) **[confirmed]**
+`materials/tools/toolsblockbullets.vmat` (core) is like concrete: an AWP goes through about 24 units. Use `materials/tools/toolsblockbullets_cs.vmat`, its surface `blockbullets` lets nothing pass. How far bullets go for every surface: `scripts/surfaceproperties_game.txt` in `csgo/pak01`. To ask the game itself: `Instance.TraceBullet` with damage 115, rangeModifier .99, penetration 2.5 (AWP).
+
+### "func_brush with solids and clip brush contents ... not well supported" (Hide and run, 2026-12-27) **[confirmed]**
+One func_brush has a clip and a solid brush together. Make two with the same name, the script then moves both.
 
 ### Something thin is invisible or flickers in front of a wall
 - Check what else is there: a lightmapped copy, decals, a second brush. Paint in Undertale was 0.1 units in front of the canvas, but a copy of the canvas was 0.2 in front.

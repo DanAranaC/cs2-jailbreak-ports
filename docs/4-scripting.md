@@ -75,6 +75,16 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 - Own files: put `mp3` in `content/.../sounds/FOLDER`, convert, then use a `point_soundevent` with inputs `StartSound` / `StopSound`.
 - Level songs to about -14 LUFS with ffmpeg first. Downloads differed by 11 LU.
 
+## Things that move and stop people and bullets (Hide and run, 2026-12-27) **[played]**
+Example: `projects/sky_islands/games/hiderun/hiderun.js`.
+- Two entities: what you see (not solid, may turn and shake) and `solid_NAME` (straight box, player clip and `toolsblockbullets_cs`). Away = 3000 units below, nothing is switched on or off.
+- Keep all solid boxes straight. Then one list of boxes answers everything: who sees whom, bullets, bots, and the simulator uses the same list.
+- `shove`: a wall gives who stands in its way its own speed + 30. If he is still there, it stops before it is in him. Nothing comes up or closes on somebody.
+- Bots by script: the code that moves the bots must run before the code that pushes players, or it undoes the push.
+- One bullet = `OnGunFire`, `OnBulletImpact` (every hit) and `OnModifyPlayerDamage`. Do not count on the order of the first two: keep the impacts with the game time.
+- **Melody:** one bell file, `pitch` = 2 ** (half tones / 12) for every note, so it is in tune. Notes in one string per bar (`JOY`). Only songs that are free, for example Beethoven.
+- A `//` comment in the middle of a long line switches off the rest of the line. It cost us standing gears.
+
 ## Testing without the game
 `node sim/run.mjs` runs a simulated match against a small stand-in for the engine. For a new map copy `sim/electric_revamp.test.mjs`. It finds logic errors, not feel.
 - `bash sim/all.sh` runs all of them side by side in under a minute. Random parts use a seed: `SEED=5` repeats a failed run.

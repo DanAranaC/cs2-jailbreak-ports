@@ -53,7 +53,7 @@ For each game: 1. look at other maps, 2. short plan and drawing, **(J)** yes, 3.
 Order is a suggestion:
 - [x] Colors: 30 commands, 4 levels, menu, modifiers. Done, João 2026-12-26
 - [ ] Sky climb: version 2 (2026-12-27): the tower, on top of it a second harder climb up to the moon, with a real ladder climb and a real song, **(J)** play it (`games/climb/NOTES.md`)
-- [ ] Hide and run: wider, fewer covers, fair for both sides
+- [ ] Hide and run: version 3 (2026-12-27), seven kinds of moving zones, bullets tested by João. **(J)** a whole round with people (`games/hiderun/NOTES.md`)
 - [ ] Timer deathrace (green and blue blocks): Race played, he likes it, **(J)** try the walls and the calm platform. Then the modes Survival and One life
 - [ ] Arenas 1v1 and 2v2, up to 20 people: version 1 played (2026-12-27). Next: more and bigger arenas behind a portal, **(J)** says yes to the proposal in `games/arenas/NOTES.md`
 - [ ] **For every game (João, 2026-12-27):** a waiting room the guard can lock and start the game from, and a place for the winners. Same proposal

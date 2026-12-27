@@ -21,6 +21,7 @@
 | Wipeout 1 | `map_workshop jail_sky_games wipeout` | played 2026-12-27, "really cool". New: own eyes, balls and fists without chance, three blades, middle closed, marble and gold instead of toys. **(J)** play it again |
 | Slither | `map_workshop jail_sky_games slither` | **played and accepted 2026-12-27** (camera `follow`, mouse steers). Open: sounds for eating, music, names stand on their head when going south (`slither/NOTES.md`) |
 | Sky climb 1 | `map_workshop jail_sky_games climb` | version 2 (2026-12-27): THE TOWER, then the harder THE MOON on top of it, race and storm (`climb/NOTES.md`). **(J)** play it |
+| Hide and run 3 | `map_workshop jail_sky_games hiderun` | seven kinds of moving zones, the angel or guards as snipers. Bullets tested by João 2026-12-27, "it is good". New after that: the organ plays Ode to Joy (`hiderun/NOTES.md`). **(J)** try a whole round with people |
 | Chess, checkers, reversi, four in a row | `map_workshop jail_sky_chess chess` | Ready for the Workshop (2026-12-27), upload by João. State: end of `chess/NOTES.md`. After a build once `buildcubemaps` |
 
 Next: what João says after playing. Without that, do not start a new game on your own, propose one first (`../TODO.md`, `../PLAN.md`).

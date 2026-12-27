@@ -19,6 +19,7 @@ From Undertale (U), Arcade (A) and Electric Revamp (E). "Played" = João played 
 | **Dodge course** (U, played) | platform = `func_tracktrain`, players ride it smoothly. Pistons = `func_movelinear` | kill just before the piston arrives, or the engine pushes the player away. Smash sound on impact, from the nearest piston only |
 | **Jumprope** (U, A) | real `func_rotating`, the script reads its angle | a fast rope turns 8 degrees per tick: check the whole way in steps of 2 degrees. One hit per pass |
 | **Spleef** (U, played) | tiles are `func_brush`, life counted in the script, bullets found with the hit point | all tiles back at round start. Low gravity by script |
+| **Hide and run** (own map, bullets tested by João) | snipers above a lane of moving cover: wings, gears, falling columns, boats, rolling halos, an organ, lightning rods. 5 of 7 kinds per round | three boxes in a row were "not creative enough", moving things were right. Thin columns were too hard: 8 thick ones, two always stand, the angel aims 1.35 s. Details: `projects/sky_islands/games/hiderun/NOTES.md` |
 | **Volleyball** (U) | `func_physbox`, box of the ball follows it for the triggers | not reported by itself, ask how hitting feels |
 | **Soccer** (E, played) | physics ball with mass 3, kicks by script | numbers in `4-scripting.md` |
 | **Roulette** (U) | original logic | not reported by itself |
