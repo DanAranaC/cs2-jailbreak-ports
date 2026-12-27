@@ -1,6 +1,6 @@
 """Shared parts for the test map of ONE game (joao-victor or felipe). Each game is made around its own middle (0, 0, 0) and fits the island box of 1600 x 1600.
     from common import *;  g = Game("colors"); g.block(lo, hi, MAT); g.brush(name, [mesh]); ... g.finish(DATA)"""
-import json, math, os, re, shutil, sys
+import json, math, os, re, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..")); sys.path.insert(0, os.path.join(ROOT, "tools"))
 from meshgen import *
 CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; ADDON = "jail_sky_games"
@@ -28,6 +28,12 @@ def glow(name, color=(1, 1, 1), alpha=None, picture=None, mask=None):
     a = f'\t"F_BLEND_MODE"\t\t"1"\n\t"F_RENDER_BACKFACES"\t\t"1"\n\t"TextureTranslucency"\t\t"{see}"\n' if alpha or mask else '\t"F_BLEND_MODE"\t\t"0"\n'
     put(M(name), f'"Layer0"\n{{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n\t"TextureColor"\t\t"{c}"\n{a}}}\n')
 
+def song_mp3(wav, game, kbit=192):
+    """a song as sounds/GAME/song/NAME.mp3 (2 minutes: 23 -> 3 MB). The encoder of Windows makes it: CS2's compiler has none. An mp3 can not loop in CS2, the script starts it again (music() in climb.js). Loops on a beat stay wav"""
+    out = os.path.join(OUT, "sounds", game, "song", os.path.splitext(os.path.basename(wav))[0] + ".mp3"); os.makedirs(os.path.dirname(out), exist_ok=True)
+    if os.path.exists(out) and os.path.getmtime(out) > os.path.getmtime(wav): return
+    subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(ROOT, "tools", "to_mp3.ps1"), wav, out, str(kbit)], check=True)
+
 class Game:
     def __init__(self, name, sky="materials/skybox/sky_rain_night_01.vmat"):
         self.name = name; self.sky = sky; self.skylight = ".6"; self.b = Builder(os.path.join(TEMPLATE, "maps", "xxx_mapname_xxx.vmap")); self.E = self.b.E; self.sounds = {}; self.say = "Games" if name == "colors" else name.capitalize()       # first part of the sound names: all games share one sound file
@@ -46,10 +52,10 @@ class Game:
         return k
     def text(self, message, pos, face, px=.4, color="255 255 255 255", name="", size=60):
         """face = the direction the text looks to, in degrees"""
-        k = self.b.text(message, pos, (0, (face + 90) % 360, 90), px, color); e = self.E[k]; setp(self.E, e, "targetname", name); setp(self.E, e, "font_size", size); return k
-    def prop(self, model, pos, yaw=0, size=1.0, tilt=(0, 0), color="255 255 255"):
-        """a model only to look at, baked light"""
-        import struct; k = self.b.point(dict(classname="prop_static", model=model, solid=0, rendercolor=color), pos, (tilt[0], yaw, tilt[1])); self.E[k]["a"]["scales"][1] = struct.pack("<3f", size, size, size); return k
+        q = max(1, min(4, 144 / size)); k = self.b.text(message, pos, (0, (face + 90) % 360, 90), round(px / q, 5), color); e = self.E[k]; setp(self.E, e, "targetname", name); setp(self.E, e, "font_size", round(size * q)); return k        # bigger letters, smaller pixels: same size in the world, sharp edges. Not over 160: at 200 a W is missing, at 256 most letters are (measured in CS2)
+    def prop(self, model, pos, yaw=0, size=1.0, tilt=(0, 0), color="255 255 255", probed=False):
+        """a model only to look at, baked light. probed = light of the probes instead of the lightmap: smaller map, for plants near the players (needs a probe volume around it)"""
+        import struct; k = self.b.point(dict(classname="prop_static", model=model, solid=0, rendercolor=color, **(dict(bakelighting=0, baketoworld=1) if probed else {})), pos, (tilt[0], yaw, tilt[1])); self.E[k]["a"]["scales"][1] = struct.pack("<3f", size, size, size); return k
     def lamp(self, pos, lumens, reach=900, color="255 255 255", name="", live=False):
         """live = the script can change color and brightness while playing. Otherwise baked"""
         return self.b.point({**OMNI, "targetname": name, "directlight": 2 if live else 1, "bouncelight": 0 if live else 1, "castshadows": 0 if live else 2, "color": color, "brightness_lumens": lumens, "range": reach}, pos)

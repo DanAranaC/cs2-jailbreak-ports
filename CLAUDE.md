@@ -110,9 +110,15 @@ bash projects/undertale/build_final.sh N                  Undertale: after build
 python projects/undertale/make_radar.py                    Undertale: installs the original minimap (felipe only, no map build)
 bash projects/undertale/all_sims.sh [extras]             Undertale, all games of the whole map (felipe only). extras: the new modes that are kept for a future map
 bash projects/sky_islands/games/build.sh colors          Sky islands: one game as its own test map (both PCs, CS2 closed). Same for deathrace, arenas, hub. Tests: node projects/sky_islands/games/GAME/GAME.sim.mjs
+bash projects/sky_islands/games/build.sh hub fine         Sky islands: the hub with ALL games in one map and portals (`hub/HUB.md`, `world.py`). First build the games that changed
 bash projects/sky_islands/games/build_games.sh          Sky islands: all test maps after a pull (CS2 closed)
 bash projects/sky_islands/games/pictures/pictures.sh wipeout OUT   Sky islands: build one game, start CS2, pictures and fps
 python tools/cs2_shots.py OUT "NAME x y z pitch yaw" ... --before "noclip 1"   pictures from a running CS2 (-tools -netconport 29000, map loaded): NAME.jpg and sheet.jpg. Its window comes to the front. Set the cvars back after it
+python tools/pack_game.py MAP                            one game as its own clean addon jail_sky_MAP. Upload THAT one, never jail_sky_games (Colors: 21 instead of 270 MB)
+python tools/map_needs.py ADDON MAP ...                  which files does a map really use, what is heavy?
+python tools/check_flicker.py MAP.vmap                    two materials at the same height, which flicker when the camera moves (z-fighting)
+python tools/fps.py ADDON MAP VIEWS.txt                  work of GPU and CPU per frame from fixed views (running CS2, window in front)
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/to_mp3.ps1 IN.wav OUT.mp3 192   wav to mp3 with the encoder of Windows (CS2 has none)
 python tools/borrow.py WORKSHOP_ID ADDON models/a.vmdl ...   models of an installed Workshop map, ONLY to try out: other people's work, never in git, never published
 node sim/run.mjs [SCRIPT.js]                            simulated match for jail_electric.js
 node sim/arcade.test.mjs                                simulated match for jail_arcade.js
@@ -129,6 +135,6 @@ Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's import
 ## Next
 Both ports are finished (2026-12-26), their lessons are in `docs/9-next-port.md`. Undertale is on the Workshop for friends. João uploads Arcade himself after `buildcubemaps`.
 
-**Now: our own map**, its games first, one by one (João, 2026-12-26). `projects/sky_islands/PLAN.md`, **work only on what is marked NOW in `projects/sky_islands/TODO.md`**. The first block map was played, its layout will be thought through again. Do not skip the gates in part 10. **Colors is done (2026-12-26). Timer deathrace waits for the play test. The hub look is approved (`games/hub/HUB.md`, heavenly theme, look in `games/heaven.py`). Arenas (`games/arenas/NOTES.md`) and Wipeout (`games/wipeout/NOTES.md`, soft shapes in `foam.py`) wait for the play test too.** Slither is accepted, Sky climb version 2 waits for the play test (2026-12-27). **Changing the PC: `games/README.md` says what is missing there.** New games use `games/core.js` and `games/ui.py`.
+**Now: our own map**, its games first, one by one (João, 2026-12-26). `projects/sky_islands/PLAN.md`, **work only on what is marked NOW in `projects/sky_islands/TODO.md`**. The first block map was played, its layout will be thought through again. Do not skip the gates in part 10. **Colors is done (2026-12-26). Timer deathrace waits for the play test. The hub look is approved (`games/hub_jail/HUB.md`, heavenly theme, look in `games/heaven.py`). Arenas (`games/arenas/NOTES.md`) and Wipeout (`games/wipeout/NOTES.md`, soft shapes in `foam.py`) wait for the play test too.** Slither is accepted, Sky climb version 2 waits for the play test (2026-12-27). **Since 2026-12-27 `hub` is a hub for all minigames in one map, jailbreak waits (`games/hub/HUB.md`).** **Changing the PC: `games/README.md` says what is missing there.** New games use `games/core.js` and `games/ui.py`.
 
 Open, for the next map: make a general script engine and generator out of `undertale.js` and `build_full.py`, try `paint_light.py` on a hand made map, and take the fixed paths and room numbers out of Arcade's light tools (`light_compare.py`, `fit_arcade.py`, `make_light_boxes.py`).

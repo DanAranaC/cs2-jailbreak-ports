@@ -1,7 +1,7 @@
 """The screens of Colors (custom_hud_layout). Movement on the screen is done by css transitions: the script only switches classes.
 The menu knows no names: g0.. (commands), a0.. (advanced), m0.. (modifiers) get their text from the script. More of them = change the numbers here."""
 COLORS = [("RED", (255, 34, 34)), ("YELLOW", (255, 226, 24)), ("BLUE", (30, 84, 255)), ("GREEN", (30, 215, 60)), ("WHITE", (245, 245, 245)), ("PURPLE", (140, 30, 235)), ("ORANGE", (255, 124, 10)), ("CYAN", (20, 225, 240)), ("PINK", (255, 90, 190))]
-KINDS, ADVANCED, MODS, TILES = 30, 15, 6, 12
+KINDS, ADVANCED, MODS, TILES = 33, 15, 6, 12
 BAR = 60        # steps of the time bar, the same number is in colors.js
 TABS = [("play", "PLAY"), ("games", "COMMANDS"), ("adv", "ADVANCED"), ("mods", "MODIFIERS"), ("test", "TEST")]
 def layout():

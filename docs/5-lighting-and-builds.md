@@ -126,12 +126,23 @@ A map script is **not** inside the map .vpk: it compiles to its own file `maps/s
 ## Screenshots
 `sv_cheats 1; cl_drawhud 0; r_drawviewmodel 0`. The console still opens with the HUD hidden.
 
+## Size and frame rate of a map (2026-12-27)
+**The upload packs the whole addon folder**, not the map. Colors was 270 MB on the Workshop because `jail_sky_games` holds all games, the song of the climb and borrowed plants. The map itself needs 21 MB.
+- `python tools/pack_game.py MAP` makes a clean addon `jail_sky_MAP` with only the files this map uses. It stops when files of other authors are in it, and says when the reflections are missing. Order: build, `buildcubemaps`, pack, upload **the packed addon**.
+- `python tools/map_needs.py ADDON MAP ...` lists what a map uses and what is biggest. It follows the references in the compiled files. Sounds: all events of a group count (`Climb.` ...), because scripts put names together.
+- **Songs:** a wav stays a wav (23 MB for 2 minutes), an mp3 stays an mp3 (3 MB). `song_mp3(WAV, "GAME")` in `games/common.py` converts with the encoder of Windows (`tools/to_mp3.ps1`). The `encoding.txt` way of Valve does not work here: it needs `lame_enc.dll`, which CS2 does not have. **An mp3 does not loop**, also not with loop times in `encoding.txt` (six forms tried, `m_nLoopStart` stays -1): the script starts it again. Loops that must fit on the beat stay wav.
+- **Models and textures of CS2 cost nothing**, copied ones cost everything. Look in `pak01_dir.vpk` with `tools/vpk.py ls` before taking something from another map.
+- **Plants near players:** `g.prop(..., probed=True)` = `bakelighting` 0 and `baketoworld` 1. They stay merged into one piece, but no longer fill the lightmap and `lightmap_query_data.kv3` (one entry per corner of every plant). They need a probe volume around them.
+- **Far islands:** flat palms (`palm_tree_card_01`, 4 KB) look the same from there as trees of 150 KB.
+- **Measure:** `python tools/fps.py ADDON MAP VIEWS.txt`. The fps are capped by the screen (180 on felipe), so read `gpu` and `cpu`, the work per frame. The game must be in front.
+- `cl_ticktiming print summary` gives the time of the server ("sim"). In Colors 100 crates, 14 bots, the script and the floor together were 0.5 ms, an empty map has about 4.3 with the tools open. So look at the numbers before making a script "faster".
+
 ## Publishing (own maps, or with the author's permission)
 0. Before the build: João says the map is done, the author agreed, `DEBUG` is off in the script (test commands), the tests know that. Music and pictures of others: tell João about the risk, he decides (he kept the songs in Arcade).
 1. Back up the installed map. Final build, paint the light, checks, install. Delete old `.vpk` files in `game\csgo_addons\ADDON\maps`, or the wrong one may be uploaded.
    Then João runs `buildcubemaps` with the map loaded in the Workshop Tools, and loads the map again. **Every new or painted build needs it**, or metal is black. Check: `python tools/vpk.py ls MAP.vpk cubemap`; the file grows from about 35 to 170 MB.
 2. Asset Browser > Tools > **Counter-Strike 2 Workshop Manager** > **New Submission**.
-3. Choose the addon, title, description, 16:9 preview image, game mode **Custom** for Jailbreak.
+3. Choose the addon (a game of our own map: the packed one, `jail_sky_MAP`, never `jail_sky_games`), title, description, 16:9 preview image, game mode **Custom** for Jailbreak.
 4. Upload as **Hidden** (or **Friends-only**, João's choice for Undertale), subscribe, test that copy, then make it Public.
    Keep a copy of the `.vpk` after `buildcubemaps`: that is the published map, a new build does not give the same file. Updates: open the same item again.
 5. Title, text and credits: write a `WORKSHOP.md` in the project (`projects/arcade/WORKSHOP.md`).

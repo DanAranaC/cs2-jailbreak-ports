@@ -23,7 +23,7 @@ g.block((-W, BACK, 0), (W, REST, BALCONY), MARBLE); gold((-W, REST - 2, BALCONY 
 for x in range(-560, 561, 112): h.lathe(g, (x, REST - 12, BALCONY), [(7, 32), (4, 26), (7, 12), (5, 0)], GOLD, 10)
 gold((-W, REST - 18, BALCONY + 32), (W, REST - 6, BALCONY + 37)); g.block((-W, REST - 16, BALCONY), (W, REST - 8, 640), CLIP); g.block((-W, BACK - 20, 0), (W, BACK, BALCONY + 60), MARBLE); g.block((-W, BACK - 20, BALCONY + 60), (W, BACK, 640), CLIP)
 for y in (L + 7, -L - 7): gold((-W, y - 7, -.5), (W, y + 7, 1))
-h.disc(g, (0, -1650), 140, -.5, 1, PLAZA, GOLD, 40, True)
+h.disc(g, (0, -1650), 140, -.5, 1.6, PLAZA, GOLD, 40, True)
 for x in (-490, -330, 330, 490): h.torus(g, (x, REST + 5, 100), 60, 5, (0, 1, 0), SHINE, 32, 8)
 g.brush("gate", [g.cube((-W + 1, L + 12, 0), (W - 1, L + 28, 132), MARBLE), g.cubes([((-W + 1, L + 10, z), (W - 1, L + 30, z + 6)) for z in (50, 126)], GOLD)], at=(0, 0, 0))
 # ---------------------------------------------------------------- the lane: 5 zones, 4 slabs each. They fall one zone after the other
@@ -47,7 +47,7 @@ for i in range(1):
         solid(f"post_{i}_{j}", (-15, -15, 0), (15, 15, 176)); solid(f"wing_{i}_{j}", WING[:2] + [0], WING[2:])
         for k, s in enumerate((-1, 1)): g.brush(f"wing_{i}_{j}_{k}", own(lambda: fan(s)), solid=False, at=(0, 0, 0))
     for j in range(2):
-        T_ = 24; gear = own(lambda: (h.poly(g, [P2(RADIUS, 7.5 * k) for k in range(48)], -6, 1.2, PAVE, GOLD, physics="none"), h.poly(g, [P2(60, 11.25 * k) for k in range(32)], -5, 2.6, PLAZA, GOLD, ((1, 0, 0, 60), (0, -1, 0, 60), 120, 120), physics="none")))
+        T_ = 24; gear = own(lambda: (h.poly(g, [P2(RADIUS, 7.5 * k) for k in range(48)], -6, 1.2, PAVE, GOLD, physics="none"), h.disc(g, (0, 0), 60, -5, 2.6, PLAZA, GOLD, 32, True, physics="none")))
         for r0, r1, z1 in ((RADIUS - 20, RADIUS, 2.4), (ORBIT - 60, ORBIT - 52, 2), (ORBIT + 52, ORBIT + 60, 2)): gear += own(lambda: h.arc(g, r0, r1, 0, 360, -4, z1, GOLD, GOLD, physics="none"))
         for k in range(T_): a = 360 / T_ * (k + .5 * j); gear += own(lambda: h.poly(g, [P2(RADIUS - 2, a - 3.4), P2(RADIUS + 18, a - 2), P2(RADIUS + 18, a + 2), P2(RADIUS - 2, a + 3.4)], -5, 2.4, GOLD, physics="none"))
         for k in range(8): gear += own(lambda: h.poly(g, [P2(62, 45 * k - 4), P2(ORBIT - 60, 45 * k - 2.4), P2(ORBIT - 60, 45 * k + 2.4), P2(62, 45 * k + 4)], -4, 2, GOLD, physics="none"))
@@ -132,7 +132,7 @@ for k, (y, face, z) in enumerate(((YARD - 5, 270, 306), (REST + 4, 90, 110))):
     if not k: g.b.link(g.cubes([((-330, YARD - 4, 118), (330, YARD - .5, 322))], M("dark")))
     for i in range(LINES if not k else 1): g.text("", (0, y + s * 2, z - 28 * i), face, (.9 if k else .5) if not i else .4, "255 205 100 255" if not i else "255 255 255 255", f"board_{k}_{i}", 64)
 DESKS = [(0, 1786, 42), (0, BACK + 60, BALCONY + 42)]
-for i, (x, y, z) in enumerate(DESKS): h.lathe(g, (x, y, z - 42), [(22, 38), (24, 32), (14, 26), (12, 10), (24, 0)], [GOLD, MARBLE, MARBLE, GOLD], 16, "default"); g.brush(f"desk_{i}", [g.cube((x - 18, y - 18, z - 4), (x + 18, y + 18, z + 3), WHITE)], color="255 205 90", at=(x, y, z))
+for i, (x, y, z) in enumerate(DESKS): h.desk(g, x, y, z - 42, (90, 270)[i])
 STARTS = [(x, y) for y in (1575, 1645, 1715) for x in range(-540, 541, 120)]; ENDS = [(x, y) for y in (-1560, -1640, -1720) for x in range(-540, 541, 120)]
 STANDS = [(x, REST - 70) for x in (0, -180, 180, -360, 360, -520, 520, -90, 90, -270, 270)]; SEATS = [(s * 700, y, WALL + 4, 90 + 90 * s) for y in range(1300, -1301, -130) for s in (-1, 1)]
 # ---------------------------------------------------------------- light, effects, sounds, screens

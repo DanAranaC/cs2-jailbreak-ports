@@ -13,8 +13,6 @@ function rise(o, name, to, wait = 0) { put(name, [to[0], to[1], to[2] - 42]); la
 const shapeOf = (o, safe) => { o.shape = true; o.safe = safe; };
 const mine = (p, text) => { word(p, "minetext", "minetext", text); css(p, "mine", "Off", !text); };
 
-// waves from different sides (hard, extreme) come one after the other: two at once can not always be jumped (simulator, 2026-12-26)
-const WAVE_SPEED = [290, 330, 370, 410], WAVES = [2, 3, 3, 4], GAP = [2.2, 2, 3.4, 3.1];
 const LAVA = { rounds: [3, 3, 4, 4], go: [3, 2.6, 2.3, 1.7], flood: 1.5, wide: [3, 3, 2, 2], reach: [260, 260, 240, 200], least: [6, 5, 4, 3] };      // reach: so far away is the next island at most, running 200 takes 0.8 s
 const KINDS = [
 // ---- places
@@ -48,10 +46,7 @@ const KINDS = [
         for (const p of players_in()) { const landed = p.landed === now, touch = landed || grounded(p); if (!touch || !low(p, 20)) continue; if (cellsUnder(p).some(i => safe.has(i))) { heat.set(p.slot, 0); mine(p, ""); continue; }
             const h = (heat.get(p.slot) ?? 0) + (landed ? .2 : 0) + dt; heat.set(p.slot, h); if (h < .2 || now < (again.get(p.slot) ?? 0) || o.lucky?.has(p.slot)) continue; again.set(p.slot, now + .55); if (!o.failed.has(p.slot)) fail(o, p, "you burned in the lava"); else { hurt(p); sound("bad", p.at); } if (alive(p) && game.inside.has(p.slot)) mine(p, "YOU BURN! GET OUT"); } };
     o.paint = (i, x, y) => { if (safe.has(i)) return WHITE; const into = (now - o.at) - turn * long - go; if (!flood) return into > -1 && noise(i + turn * 31) < into + 1 ? [130, 34, 0] : (col(i) + row(i)) % 2 ? [30, 28, 38] : [38, 36, 48]; const k = wobble(x * 1.4, y * 1.4, Math.floor(now * 6) / 6 * 1.8); return k > .62 ? [255, 130, 0] : k > .42 ? [240, 60, 0] : [190, 24, 0]; }; return { text: "GO TO WHITE" }; } },
-{ id: "wave", name: "JUMP THE WAVE", group: "crazy", time: L => 1.4 + (WAVES[L] - 1) * GAP[L] + (2 * H + 160) / WAVE_SPEED[L], make(o, L) {
-    const v = WAVE_SPEED[L], side = random(0, 3), waves = Array.from({ length: WAVES[L] }, (_, k) => ({ at: o.at + 1.4 + k * GAP[L], d: L < 2 ? side : random(0, 3) })), along = (d, x, y) => [y, x, -y, -x][d], place = q => -H - 60 + (now - q.at) * v; o.waves = waves; o.place = place; o.along = along;
-    o.tick = () => { for (const q of waves) { const s = place(q); if (s < -H - 40 || s > H + 40) continue; for (const p of players_in()) if (low(p) && Math.abs(along(q.d, p.at[0], p.at[1]) - s) < 38) fail(o, p, "the wave hit you"); } };
-    o.paint = (i, x, y) => { let c = dim(base(i), .2); for (const q of waves) { if (now < q.at) continue; const d = place(q) - along(q.d, x, y); if (Math.abs(d) < 32) return WHITE; if (d > 0 && d < 240) c = blend(CYAN, c, d / 240); } return c; }; return { text: "JUMP OVER THE WAVE" }; } },
+...CRAZY,
 // ---- things to do
 { id: "look", name: "LOOK AT A SIGN", group: "what", make(o) { const d = random(0, 3); o.tests.push([p => looksAt(p, d), `you did not look at the ${MAP.signs[d]}`]); return { text: `LOOK AT ${MAP.signs[d]}` }; } },
 { id: "updown", name: "LOOK UP / DOWN", group: "what", make(o) { const up = random(0, 1); o.tests.push([p => up ? p.pawn.GetEyeAngles().pitch < -50 : p.pawn.GetEyeAngles().pitch > 50, `you did not look ${up ? "up" : "down"}`]); return { text: up ? "LOOK UP" : "LOOK DOWN" }; } },
@@ -63,12 +58,6 @@ const KINDS = [
     const rest = p => p.since === undefined ? 0 : now - p.since; o.tests.push([p => p.jumps >= 2 && rest(p) < .5, "you stopped jumping"]);
     if (alone) o.tick = () => { if (now > o.at + 1.5) for (const p of players_in()) if (rest(p) > .5) fail(o, p, "you stopped jumping"); }; return { text: "KEEP JUMPING" }; } },
 { id: "still", name: "DO NOT MOVE", group: "what", make(o, L, alone) { o.tests.push([p => speed(p) < 15, "you moved"]); if (alone) o.tick = () => { if (now > o.at + 1.3) for (const p of players_in()) if (speed(p) > 25 || !grounded(p)) fail(o, p, "you moved"); }; return { text: "DO NOT MOVE" }; } },
-{ id: "lights", name: "RED LIGHT", group: "crazy", time: at([12, 13, 13, 14]), make(o, L) {      // green, then yellow as a warning, then red. After red there is time to react and to stop
-    const soon = [1, .85, .7, .5][L], grace = [1.3, 1.15, 1.05, .86][L], need = [250, 350, 450, 600][L], way = new Map(); let phase = "go", until = now + 2.2, red = 0; o.phase = () => phase;
-    const LOOK = { go: ["GO", 3, LIME], soon: ["STOP SOON", 1, GOLD], stop: ["STOP", 0, [255, 30, 40]] };
-    o.tick = dt => { if (now > until && (phase !== "go" || now < o.end - 2.2)) { phase = { go: "soon", soon: "stop", stop: "go" }[phase]; if (phase === "stop") red = now; until = now + { go: 1.3 + Math.random() * 1.3, soon, stop: grace + .6 + Math.random() * .8 }[phase]; const [text, color, c] = LOOK[phase]; sound({ go: "go", soon: "beep", stop: "bad" }[phase]); lights(c, 2); chips(undefined, [{ text, color }]); }
-        for (const p of players_in()) { const v = speed(p); if (phase !== "stop") way.set(p.slot, (way.get(p.slot) ?? 0) + v * dt); else if (now > red + grace && ((p.jumpedAt ?? 0) > red + grace || grounded(p) && v > 60 && now > (p.since ?? now) + .5)) fail(o, p, "you moved on red"); } };      // who is in the air when it turns red may land first
-    o.tests.push([p => (way.get(p.slot) ?? 0) >= need, "you did not move enough"]); o.paint = (i, x, y) => { const k = phase === "go" ? frac((x + y) / 400 - now * .9) < .5 : (col(i) + row(i)) % 2; return dim(LOOK[phase][2], k ? .95 : .45); }; return { text: "GREEN: RUN   RED: STOP" }; } },
 // ---- things that come out of the floor
 { id: "boxes", name: "HIDE IN A BOX", group: "crazy", time: at([10, 9, 8, 7.5]), make(o, L) {
     const n = players_in().length, how = options.adv.boxes, want = Math.max(1, how === "everybody" || how === "auto" && L === 0 ? n : how === "half" ? Math.ceil(n / 2) : how === "one less" || L === 1 ? n - 1 : Math.ceil(n * (L === 2 ? .8 : .65))); let free = freeSpots(o); if (free.length < want) free = [...free, ...freeSpots(o, false).filter(i => !free.some(k => Math.abs(col(k) - col(i)) < 2 && Math.abs(row(k) - row(i)) < 2))];

@@ -46,7 +46,7 @@ function chips(list, parts) {
     }
 }
 const BAR = 60; function bar(list, part) { const n = clamp(Math.round(part * BAR), 0, BAR); for (const p of who(list)) if (p.bar !== n) { css(p, "bar", "w" + n); if (p.bar !== undefined) css(p, "bar", "w" + p.bar, false); p.bar = n; } }      // the script sets the length twice per second. One long css transition over the whole order was empty at once in the game (João, 2026-12-26)
-const HELP = ["Do what the screen says before the time is over.", "The floor shows lines and shapes: stand on WHITE.", "Two orders at once? Do both.", "STAR, HEART, MOON, BOLT are the signs on the towers.", "Hold jump to hop. Math and words: click the buttons.", "Guards: press E at the green desk."];
+const HELP = ["Do what the screen says before the time is over.", "The floor shows lines and shapes: stand on WHITE.", "Two orders at once? Do both.", "STAR, HEART, MOON, BOLT are the signs on the towers.", "Hold jump to hop. Math and words: click the buttons.", "Guards: press E at the golden desk."];
 function card(p, on) { p.card = on; if (on) HELP.forEach((t, i) => word(p, `help${i}`, `help${i}`, t)); css(p, "card", "Off", !on); }
 // the towers: three lines, long words wrap, letters come one after the other
 const tower = { text: "", at: 0, sent: ["", "", ""], next: 0, page: 0, turn: 0, last: "" }, WIDE = 14;
@@ -62,6 +62,7 @@ function runTowers() {
 }
 
 /*INCLUDE floor.js*/
+/*INCLUDE crazy.js*/
 /*INCLUDE kinds.js*/
 // ---------------------------------------------------------------- settings of the guards
 const LEVELS = ["easy", "medium", "hard", "extreme"], MODES = ["classic", "drops"], DAMAGES = [0, 25, 50, 100], TIME = [5, 4.5, 4.2, 5.2], SHORTEST = [5, 4.5, 3, 3.7], HIDE_FROM = 10, HIDE_AFTER = 2, MIX_EVERY = [3, 2, 1, 1], PAUSE = { short: .1, normal: .4, long: 1.6 };
@@ -163,7 +164,7 @@ function runPlayers(dt) {
     for (const p of players) {
         if (!p.alive) { camera(p, 0); continue; }
         const floorBelow = grounded(p); if (!floorBelow) p.since = undefined; else if (p.since === undefined) p.since = p.landed = now; hop(p, floorBelow); const plays = game.on && game.inside.has(p.slot); if (p.camera !== 2) camera(p, plays && !p.bot && options.mods.has("third") ? 1 : 0);
-        if (inside(p, 40) && p.at[2] < -150 && p.at[2] > MAP.pit - 100) { const played = game.inside.has(p.slot); if (played) result(p, false, "you fell, you are out"); bringOut(p); continue; }       // the hole is never a trap for anybody
+        if (inside(p, 40) && p.at[2] < -150 && p.at[2] > MAP.pit - 100) { const played = game.inside.has(p.slot); if (played && game.order?.fell && MODES[options.mode] === "classic") { game.order.fell(p); continue; } if (played) result(p, false, "you fell, you are out"); bringOut(p); continue; }       // the hole is never a trap for anybody
         if (!plays) continue; if (!floorBelow && options.mods.has("moon")) { const v = p.pawn.GetAbsVelocity(); p.pawn.Teleport({ velocity: V(v.x, v.y, v.z + 480 * dt) }); }
         const m = H - 18; if (p.at[2] > -10 && (Math.abs(p.at[0]) > m + 4 || Math.abs(p.at[1]) > m + 4)) { const v = p.pawn.GetAbsVelocity(), at = [clamp(p.at[0], -m, m), clamp(p.at[1], -m, m), p.at[2]]; p.pawn.Teleport({ position: V(...add(O, at)), velocity: V(at[0] === p.at[0] ? v.x : -.3 * v.x, at[1] === p.at[1] ? v.y : -.3 * v.y, v.z) }); p.at = at; }       // the wall of light
     }
@@ -235,7 +236,7 @@ function settings() { for (const [k, v] of Object.entries(SETTINGS)) safely("set
 function clean() {      // everything to the beginning: new round, script saved again
     if (game.order) finishOrder(); waiting = []; found.clear(); const wish = game.keepWish; for (const p of people.values()) { menu(p, false); camera(p, 0); card(p, false); } Object.assign(game, fresh(), { party: undefined, wish, keepWish: wish }); floor.map = floor.old = PLAIN; floor.wipe = undefined; floor.idle = undefined; floor.fx = []; if (options.adv.idle !== "auto") nextIdle(options.adv.idle); Object.assign(tower, { text: "", info: undefined, sent: ["-", "-", "-"], turn: 0, lines: ["", "", ""] });
     floor.shown.fill(""); floor.rim.fill(""); floor.solid.fill(true); hud()?.Reset(); for (const p of people.values()) { p.told = false; p.sent = {}; p.bar = undefined; }
-    const send = () => { if (game.on) return; for (const i of ALL) show("cell_" + i); for (let i = 0; i < 24; i++) { show("block_" + i, false); show("box_" + i, false); } for (let k = 0; k < 4; k++) { show("target_" + k, false); show("sign_" + k); for (let j = 0; j < 4; j++) show(`pad_${k}_${j}`, false); } show("field", false); tower.sent = ["-", "-", "-"]; tower.info = undefined; screens(undefined, "press E at the desk"); lights([150, 170, 255], 1); }; send(); later(1, send, "refresh"); later(3, send, "refresh");      // an input at the moment of the round start can get lost
+    const send = () => { if (game.on) return; for (const i of ALL) show("cell_" + i); for (let i = 0; i < 24; i++) { show("block_" + i, false); show("box_" + i, false); } for (const [n, count] of MAP.hidden) for (let k = 0; k < count; k++) show(n + k, false); for (let k = 0; k < 4; k++) { show("target_" + k, false); show("sign_" + k); for (let j = 0; j < 4; j++) show(`pad_${k}_${j}`, false); } show("field", false); tower.sent = ["-", "-", "-"]; tower.info = undefined; screens(undefined, "press E at the desk"); lights([150, 170, 255], 1); }; send(); later(1, send, "refresh"); later(3, send, "refresh");      // an input at the moment of the round start can get lost
 }
 function tick() {
     Instance.SetNextThink(Instance.GetGameTime()); const dt = clamp(Instance.GetGameTime() - now, 0, .1); now = Instance.GetGameTime(); players = [];

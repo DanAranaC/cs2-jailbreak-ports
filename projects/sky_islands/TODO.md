@@ -12,8 +12,10 @@ Marks: `[ ]` open, `[x]` done, **(J)** João decides or tests.
 4. Riding a flying island is buggy (the game even reported a player stuck in the hall). New idea: **freeze the players while the islands move.**
 
 **João, 2026-12-26 (later): start the games now, one after the other**, each in its own small test map (`games/`), and use what is new in CS2: `CS2_FEATURES.md`. They count from their own middle, so they fit wherever step 3 puts them. Steps 1 to 4 stay open for the map itself.
-**Colors is done** (João, 2026-12-26, `games/colors/NOTES.md`). Timer deathrace: version 4 with the new look, look approved from pictures, **(J)** play it. Borrowed plants and water must be replaced before publishing (`games/deathrace/NOTES.md`).
-**The hub and the look of its HUD are approved** (João, 2026-12-26, `games/hub/HUB.md`): an angel seen from above. Functions of the HUD come later, João adds more for the prisoners. **Arenas** (`games/arenas/NOTES.md`): version 1, **(J)** play it. Chess is made in another chat (branch `chess`).
+**Colors is done** (João, 2026-12-26, `games/colors/NOTES.md`). Timer deathrace: version 4 with the new look, look approved from pictures, **(J)** play it. Borrowed plants and water are replaced (2026-12-27).
+**The hub and the look of its HUD are approved** (João, 2026-12-26, `games/hub_jail/HUB.md`): an angel seen from above. Functions of the HUD come later, João adds more for the prisoners. **Arenas** (`games/arenas/NOTES.md`): version 1, **(J)** play it. Chess is made in another chat (branch `chess`).
+
+**Hub of the minigames (João, 2026-12-27, jailbreak waits):** all games in one map with portals, `games/hub/HUB.md`. **(J)** play the second build. Then: pictures in the portals, fps with everything in one map
 
 ## Step 1: freeze while the islands move  <- NOW
 - [x] everybody stands still while islands fly, and can move again when they have landed
@@ -40,7 +42,7 @@ No blocks before João says yes to the drawing.
 - [ ] what is between the games: paths, heights, views, caves, shortcuts, decoration spots
 - [ ] secrets: how many, where, what they give
 - [ ] the way of a normal round, for guards and for prisoners
-- [x] drawing from above and from the side: João said yes 2026-12-26, the map `hub` is the drawing, sizes, places and proposed answers to the open questions are in `games/hub/HUB.md`
+- [x] drawing from above and from the side: João said yes 2026-12-26, the map `hub_jail` is the drawing, sizes, places and proposed answers to the open questions are in `games/hub_jail/HUB.md`
 
 ## Step 4: the new block map
 - [ ] main island with its heights and paths, still without games
@@ -52,7 +54,7 @@ No blocks before João says yes to the drawing.
 For each game: 1. look at other maps, 2. short plan and drawing, **(J)** yes, 3. blocks, 4. script and simulator, 5. **(J)** plays it, 6. fix, done. Then the next one.
 Order is a suggestion:
 - [x] Colors: 30 commands, 4 levels, menu, modifiers. Done, João 2026-12-26
-- [ ] Sky climb: version 2 (2026-12-27): the tower, on top of it a second harder climb up to the moon, with a real ladder climb and a real song, **(J)** play it (`games/climb/NOTES.md`)
+- [ ] Sky climb: version 2 (2026-12-27): the tower, on top of it a second harder climb up to the moon, with a real ladder climb and a real song. Played, then: difficulty up to insane, feathers solid everywhere, more room between the parts, F for the music. Third round: "impossible", shortcuts, springs, three star ways, harder tower, hop and wind, **(J)** play it again (`games/climb/NOTES.md`)
 - [ ] Hide and run: version 3 (2026-12-27), seven kinds of moving zones, bullets tested by João. **(J)** a whole round with people (`games/hiderun/NOTES.md`)
 - [ ] Timer deathrace (green and blue blocks): Race played, he likes it, **(J)** try the walls and the calm platform. Then the modes Survival and One life
 - [ ] Arenas 1v1 and 2v2, up to 20 people: version 1 played (2026-12-27). Next: more and bigger arenas behind a portal, **(J)** says yes to the proposal in `games/arenas/NOTES.md`
@@ -88,7 +90,7 @@ Order is a suggestion:
 - [ ] name, pictures, credits, Workshop
 
 ## Open questions for João (step 3)
-Answered with the approved hub: one large island, no flying games, one GUEST place that changes every round (`games/hub/HUB.md`).
+Answered with the approved hub: one large island, no flying games, one GUEST place that changes every round (`games/hub_jail/HUB.md`).
 1. The big island: one large one with nearly everything, or two or three middle ones?
 2. What should the flying islands be when the games are on the big one: a few special games, secrets and treasure, or ways between places?
 3. Must every game be there every round, or may some be missing?

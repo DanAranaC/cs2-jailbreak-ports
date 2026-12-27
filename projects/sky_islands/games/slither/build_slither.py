@@ -78,7 +78,7 @@ for a in range(0, 360, 30):
     if a not in (90, 270): x, y = P2(OUTER + 40, a); h.column(g, x, y, -260, 260 + TOP + 354, 20); h.lathe(g, (x, y, TOP + 372), [(1, 44), (15, 38), (22, 22), (15, 6), (1, 0)], h.SHINE, 14)
 h.torus(g, (0, 0, TOP + 360), OUTER + 40, 7, (0, 0, 1), GOLD, 72, 8)
 DESKS = [(0, -870, TOP + 42)]
-for i, (x, y, z) in enumerate(DESKS): h.lathe(g, (x, y, TOP), [(22, 38), (24, 32), (14, 26), (12, 10), (24, 0)], [GOLD, MARBLE, MARBLE, GOLD], 16, "default"); g.brush(f"desk_{i}", [g.cube((x - 18, y - 18, TOP + 38), (x + 18, y + 18, TOP + 45), M("white"))], color="255 205 90", at=(x, y, z))
+for i, (x, y, z) in enumerate(DESKS): h.desk(g, x, y, z - 42, 90)
 LINES = 8; BY = 850; g.block((-300, BY, TOP + 70), (300, BY + 14, TOP + 340), M("dark")); [g.b.link(g.cubes([q], GOLD)) for q in (((-308, BY - 3, TOP + 62), (308, BY + 17, TOP + 70)), ((-308, BY - 3, TOP + 340), (308, BY + 17, TOP + 348)), ((-308, BY - 3, TOP + 70), (-300, BY + 17, TOP + 340)), ((300, BY - 3, TOP + 70), (308, BY + 17, TOP + 340)))]
 for i in range(LINES): g.text("", (0, BY - 2, TOP + 314 - 32 * i), 270, .5 if i else .6, "255 215 90 255" if not i else "255 255 255 255", f"board_{i}", 64)
 [h.wing(g, (s * 300, BY + 40, TOP + 40), s, 620, face=-1) for s in (-1, 1)]

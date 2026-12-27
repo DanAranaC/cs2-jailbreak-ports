@@ -1,16 +1,22 @@
 # The second climb: THE MOON. Part of build_climb.py (exec). It starts on the terrace over the globe and winds around a crystal spire up to a crescent moon.
-# Two sections above each other (k and k + 2) need 170 of room, so a flat one always follows a rising one.
+# TS = how far around each section goes. No terrace may stand over another one and nothing over a jump: crowded() in build_climb.py stops the build (João saw signs inside the cones, 2026-12-27).
+# Difficulty: LONG JUMPS, HOP and STRAFES exist more than once, step["lv"] = the difficulties it is there for (0 normal, 1 hard, 2 insane, 3 impossible). The script shows one.
 MOON, CRYSTAL, WIND, GLASS, PLATE = (M(n) for n in ("m_moon", "m_crystal", "m_wind", "m_glass", "m_plate")); NAMES = ["LADDERS", "LONG JUMPS", "HOP", "CLOCK HANDS", "WIND", "STRAFES"]
-W2 = dict(name="THE MOON", at=270, color=[205, 180, 255]); T2 = 180; UP = [480, 0, 180, 0, 560, 0]; Z2 = [TOP + sum(UP[:k]) for k in range(7)]; TOP2 = Z2[6] + 300; LONG2 = math.radians(T2 - 2 * HALF) * RAD; ladder_ = "materials/tools/toolsinvisibleladder.vmat"
-deg = lambda s: math.degrees(s / RAD); HANDS = []; STREAMS = []; WALLS = []; first = terrace(0, 0, TOP, W2, False, NAMES[0]); first["a"] %= 360; rests = [first]; sections = []
+W2 = dict(name="THE MOON", at=270, color=[205, 180, 255]); TS = [180, 190, 240, 190, 180, 200]; AT2 = [sum(TS[:k]) for k in range(7)]; UP = [480, 0, 280, 0, 560, 0];
+Z2 = [TOP + sum(UP[:k]) for k in range(7)]; TOP2 = Z2[6] + 300; ladder_ = "materials/tools/toolsinvisibleladder.vmat"
+deg = lambda s: math.degrees(s / RAD); HANDS = []; STREAMS = []; WALLS = []; BULGE = {}; from numpy import interp as np_interp; GROUPS = []; n_shapes = lambda: len(SHAPES); q0 = n_shapes(); first = terrace(0, 0, TOP, W2, False, NAMES[0]); GROUPS.append(("terrace 0", q0, n_shapes())); first["a"] %= 360; rests = [first]; sections = []
 SOLID.append(["globe terrace", 0, 0, 330, TOP - 30, TOP])
+def group(name, make): a = n_shapes(); r = make(); GROUPS.append((name, a, n_shapes())); return r
 def plate_(part, a, b, z, r0=335, r1=465, **q):        # a piece of a ring with a golden edge
     h.arc(g, r0, r1, a, b, z - 22, z, PAVE, MARBLE, step=8); SOLID.append([part, r0, r1, a, z - 22, z, b]); n = max(3, round((b - a) / 4))
     for r in (r0 - 1, r1 + 1): show(w.tube([(*P2(r, a + (b - a) * i / n), z - 5) for i in range(n + 1)], 4, (0, 0, 1), "yellow", 8))
     for t in (a, b): show(w.tube([(*P2(r0 - 1, t), z - 5), (*P2(r1 + 1, t), z - 5)], 4, (0, 0, 1), "yellow", 8))
     m = P2((r0 + r1) / 2, (a + b) / 2); h.lathe(g, (*m, z - 22), [(34, 0), (24, -20), (3, -70)], [GOLD, CRYSTAL], 8); return dict(x=round(m[0], 1), y=round(m[1], 1), z=z, r=60, arc=[round(a % 360, 2), round(b - a, 2), r0, r1], **q)
+def level_set(name, lv, make):        # one thing of the map that is there for one difficulty only, solid as a whole
+    def all_(): made = own(make); MOVES.update({m: name for m in made}); g.brush(f"{name.split()[0].lower()}_{lv}", made, on=lv == 0, solid=True, at=(0, 0, Z2[1]))
+    group(f"{name}@{lv}", all_)
 for k, part in enumerate(NAMES):
-    A, z0, z1 = W2["at"] + T2 * k, Z2[k], Z2[k + 1]; lo, hi = A + HALF, A + T2 - HALF; steps = []; edge = lambda a, r=RAD, z=0: (*P2(r, a), z)
+    T2 = TS[k]; A, z0, z1 = W2["at"] + AT2[k], Z2[k], Z2[k + 1]; lo, hi = A + HALF, A + T2 - HALF; LONG2 = math.radians(T2 - 2 * HALF) * RAD; q0 = n_shapes(); steps = []; edge = lambda a, r=RAD, z=0: (*P2(r, a), z)
     if part == "LADDERS":        # a real ladder climb, no floor at all: climb, let go of W, jump, catch the next one (idea: jb_mreow, 21 small ladders). Measured in CS2: up 150 with W, 224 looking up, 300 with W + D turned sideways and looking up (João's trick), a jump throws 270 away from the ladder and 0 up, with W held he sticks to it
         n = 17; GOLD_ = 11; s_ = [84 + 886 * j / (n - 1) for j in range(n)]; at2 = [P2(490 if j % 2 == 0 else 335, lo + deg(v)) for j, v in enumerate(s_)]; goal = [*at2[1:], P2(370, hi + deg(10))]
         face = []; far_ = []; aim = goal[-1]        # every ladder looks at the place where he takes the next one (24 in front of it): counted from the last to the first
@@ -18,7 +24,7 @@ for k, part in enumerate(NAMES):
         far_[-1] = 106; drop = [400 * (v / 270) ** 2 for v in far_]; t0, t1 = z0 + 108, z1 + 8 + drop[-1] + 16; tops = [t0 + (t1 - t0) * j / (n - 1) for j in range(n)]
         come = [w.unit([a - b for a, b in zip(at2[0], P2(350, lo - deg(10)))] + [0])[:2], *face[:-1]]; turn_ = [round(a[0] * b[0] + a[1] * b[1], 2) for a, b in zip(come, face)]; print("ladders: seen from the front (1 = straight)", [-v for v in turn_], "falls", [round(v) for v in drop], "high", [round(b - a) for a, b in zip([t0 - 94] + [tops[j] - 8 - drop[j] for j in range(n - 1)], tops)]); assert max(turn_) < -.38, "a ladder shows its side to who comes"
         for j, (c, (nx, ny), z) in enumerate(zip(at2, face, tops)):
-            foot = z0 + 14 if j == 0 else tops[j - 1] - 8 - drop[j - 1] + (12 if j < GOLD_ else 26); half = 18 if j < GOLD_ else 15; ux, uy = -ny, nx; at3 = lambda s, d, zz: (c[0] + ux * s + nx * d, c[1] + uy * s + ny * d, zz); steps.append(dict(x=round(c[0], 1), y=round(c[1], 1), z=round(z, 1), r=0, ladder=[round(foot, 1), round(nx, 4), round(ny, 4), half], **({"hold": 1.3} if j >= GOLD_ else {}))); SOLID.append([f"ladder {j}", *c, half, foot, z])
+            foot = z0 + 14 if j == 0 else tops[j - 1] - 8 - drop[j - 1] + (12 if j < GOLD_ else 26); half = 18 if j < GOLD_ else 15; ux, uy = -ny, nx; at3 = lambda s, d, zz: (c[0] + ux * s + nx * d, c[1] + uy * s + ny * d, zz); steps.append(dict(x=round(c[0], 1), y=round(c[1], 1), z=round(z, 1), r=0, ladder=[round(foot, 1), round(nx, 4), round(ny, 4), half], **({"hold": 2.0} if j >= GOLD_ else {}))); SOLID.append([f"ladder {j}", *c, half, foot, z])
             q = [[at3(-half, -3, foot), at3(half, -3, foot), at3(half, 3, foot), at3(-half, 3, foot)], [at3(-half, -3, z), at3(half, -3, z), at3(half, 3, z), at3(-half, 3, z)]]; q += [[q[0][i], q[0][(i + 1) % 4], q[1][(i + 1) % 4], q[1][i]] for i in range(4)]; m = (*c, (foot + z) / 2); g.brush(f"ladder_{j}", [g.b.mesh([(outward(f, m), f, 0) for f in q], [ladder_], "convex_single")])
             first_ = len(g.b.kids)        # the violet ones fall: their picture is a thing of its own
             for s in (-half, half): show(w.tube([at3(s, 0, foot - 4), at3(s, 0, z + 5)], 2.6, (nx, ny, 0), "yellow", 10)); show(w.tube([at3(s, 0, z + 5), at3(s * .15, 0, z + 62)], .8, (nx, ny, 0), M("c_line"), 6))
@@ -27,21 +33,36 @@ for k, part in enumerate(NAMES):
             thing(f"lit_{j}", [w.solid(g, w.tube([at3(-half + 1, 0, zz), at3(half - 1, 0, zz)], 2.5, (0, 0, 1), SHINE, 8)) for zz in rz], (*c, z), on=False)        # shines while somebody is on it
             show([(outward(p, at3(0, 0, z + 68)), p, m_) for _, p0, m_ in w.turn(star(8, -2, 2, M("c_starside"), M("c_star")), 90, 0) for p in [[at3(a, b, zz + z + 68) for a, b, zz in p0]]])
             tt = [math.radians(200 + 140 * i / 14) for i in range(15)]; show(w.tube([at3((half + 5) * math.cos(t), 0, foot - 3 + (half + 5) * math.sin(t)) for t in tt], [.8 + 4.4 * math.sin(math.pi * i / 14) for i in range(15)], (nx, ny, 0), MOON, 10))        # a small moon at the foot
-            if j >= GOLD_: look = g.b.kids[first_:]; del g.b.kids[first_:]; thing(f"lad_{j}", look, (*c, z))
+            if j >= GOLD_: new = g.b.kids[first_:]; look = [i for i in new if g.E[i]["t"] == "CMapMesh"]; g.b.kids[first_:] = [i for i in new if i not in look]; thing(f"lad_{j}", look, (*c, z))
             body = lambda zz: (*[c[i] + (nx, ny)[i] * 27 for i in (0, 1)], zz); stay = {f"ladder {j}", f"ladder {j + 1}", "globe terrace"}; FLIGHTS.append((f"ladder {j}", [body(foot + (z - 8 - foot) * i / 12) for i in range(13)], stay, 0, 1))
             p = body(z - 8); fly(f"ladder {j} jump", p, (p[0] + nx * far_[j], p[1] + ny * far_[j], p[2] - drop[j]), None, 0, skip=(*stay, *(["terrace"] if j == n - 1 else [])))
         p = P2(350, lo - deg(6)); fly("onto the ladders", (*p, z0), (*[at2[0][i] + face[0][i] * 27 for i in (0, 1)], z0 + 16), 90, skip=("ladder 0", "globe terrace"))
-    elif part == "LONG JUMPS":        # flat, every gap a little longer
-        gaps = [160, 172, 182, 190]; long = (LONG2 - sum(gaps)) / 3; a = lo
-        for j, gap in enumerate(gaps):
-            fly(part, edge(a + deg(10), z=z0), edge(a + deg(gap - 10), z=z0), long + 16 if j else 130, skip=(part,)); a += deg(gap)
-            if j < 3: steps.append(plate_(part, a, a + deg(long), z0)); a += deg(long)
-    elif part == "HOP":        # small plates of light: they hold for a moment
-        r, n, hold = 34, 5, .7; gap = (LONG2 - 2 * r * n) / (n + 1); pos = [(lo + deg(gap * (j + 1) + r * (2 * j + 1)), z0 + round((z1 - z0) * (j + 1) / (n + 1), 1)) for j in range(n)]; ends = [(lo - deg(r), z0), *pos, (hi + deg(r), z1)]
-        for j, (a, z) in enumerate(pos):
-            x, y = at_(a); e = f"hop_{j}"; steps.append(dict(x=x, y=y, z=z, r=r, e=e, fea=1, hold=hold)); g.brush("solid_" + e, [cyl(x, y, r, z - 12, z)], at=(x, y, z)); SOLID.append([part, x, y, r, z - 12, z])
-            thing(e, [w.solid(g, w.shift(f, (x, y, z))) for f in (w.pad(w.circle((0, 0), r, 8), -10, 0, "dark", 3, 2), w.pad(w.circle((0, 0), r - 8, 8), -3, .8, "halo", 1, 2))] + own(lambda: (h.torus(g, (x, y, z - 5), r + 1, 3, (0, 0, 1), GOLD, 24, 8), h.lathe(g, (x, y, z - 10), [(r - 8, 0), (r * .5, -22), (2, -74)], [CRYSTAL, CRYSTAL], 8))), (x, y, z))
-        for i, (p, q) in enumerate(zip(ends, ends[1:])): fly(part, (*P2(RAD, p[0] + deg(r + 10)), p[1]), (*P2(RAD, q[0] - deg(r + 8)), q[1]), 2 * r + 20 if i else 120, skip=(part,))
+    elif part == "LONG JUMPS":        # flat, every gap a little longer. The ring lies outside and gaps are measured at its inner edge, the shortest way (before, that way was 40 shorter)
+        r0, r1 = 440, 540; turn = lambda gap: math.degrees(2 * math.asin(gap / 2 / r0))
+        for lv, gaps in enumerate(((175, 184, 192, 198), (199, 205, 210, 214), (212, 217, 221, 225), (228, 234, 239, 244))):
+            long = (hi - lo - sum(map(turn, gaps))) / 3; a = lo; name = f"{part}@{lv}"; spans = []
+            for j, gap in enumerate(gaps):
+                over = math.degrees(15 / (r0 + 10)); fly(name, edge(a + over, r0 + 10, z0), edge(a + turn(gap) - over, r0 + 10, z0), math.radians(long) * r0 + 16 if j else 130, skip=(name,), air=AIR[lv]); a += turn(gap)
+                if j < 3: spans.append((a, a + long)); a += long
+            level_set(part, lv, lambda: steps.extend(plate_(name, *q, z0, r0, r1, lv=[lv]) for q in spans)); print(f"long jumps {lv}: gaps {gaps}, plates {math.radians(long) * r0:.0f} long")
+    elif part == "HOP":        # small plates of light: they hold for a moment. They swing outwards, around the wind and the terrace over them
+        hold = .7; bow = lambda f: float(np_interp(f, (0, .12, .25, .84, 1), (455, 545, 592, 592, 468))); way_ = [(lo + (hi - lo) * i / 400, bow(i / 400)) for i in range(401)]; dist = [0]
+        for p, q in zip(way_, way_[1:]): dist.append(dist[-1] + math.dist(P2(p[1], p[0]), P2(q[1], q[0])))
+        for part_, (r, n, lvs, swings) in enumerate(((34, 9, [0], (5,)), (34, 9, [1], (3, 6)), (33, 9, [2], (3, 6)), (31, 8, [3], (2, 4, 6)))):
+            gap = (dist[-1] - 2 * r * n) / (n + 1); name = f"{part}@{'+'.join(map(str, lvs))}"; pos = []
+            for j in range(n): i = min(range(401), key=lambda i: abs(dist[i] - gap * (j + 1) - r * (2 * j + 1))); pos.append((*(round(v, 1) for v in P2(way_[i][1], way_[i][0])), z0 + round((z1 - z0) * (j + 1) / (n + 1), 1)))
+            def make_():
+                for j, (x, y, z) in enumerate(pos):
+                    e = f"hop_{part_}_{j}"; steps.append(dict(x=x, y=y, z=z, r=r, e=e, fea=1, hold=hold, lv=lvs, n=j)); g.brush("solid_" + e, [cyl(x, y, r, z - 12, z)], on=0 in lvs, at=(x, y, z)); SOLID.append([name, x, y, r, z - 12, z])
+                    thing(e, [w.solid(g, w.shift(f, (x, y, z))) for f in (w.pad(w.circle((0, 0), r, 8), -10, 0, "dark", 3, 2), w.pad(w.circle((0, 0), r - 8, 8), -3, .8, "halo", 1, 2))] + own(lambda: (h.torus(g, (x, y, z - 5), r + 1, 3, (0, 0, 1), GOLD, 24, 8), h.lathe(g, (x, y, z - 10), [(r - 8, 0), (r * .5, -22), (2, -74)], [CRYSTAL, CRYSTAL], 8))), (x, y, z), on=0 in lvs)
+            def hang_():        # golden pendulums over some gaps. They swing like a wave: who keeps the beat (land, two steps, jump) meets all of them at the same moment of their swing
+                up_ = (z1 - z0) / (n + 1); beat = (302 + math.sqrt(302 ** 2 - 1600 * up_)) / 800 + .14; fixed = []
+                for i in swings:
+                    p, q = pos[i - 1], pos[i]; x, y, zm = [(a + b) / 2 for a, b in zip(p, q)]; o_ = 1 + 40 / math.hypot(x, y); x, y = x * o_, y * o_; top = zm + 226; a = math.degrees(math.atan2(q[1] - p[1], q[0] - p[0])) + 90; pend(1, x, y, top, a, -beat * i / 2.6, lvs)
+                    fixed += own(lambda: (show(w.ball((x, y, top), 12, "yellow", 14, 8)), h.torus(g, (x, y, top), 20, 2.6, (math.cos(math.radians(a - 90)), math.sin(math.radians(a - 90)), 0), SHINE, 28, 6), h.lathe(g, (x, y, top + 46), [(2, 0), (10, -14), (5, -34)], [CRYSTAL, GOLD], 8)))
+                MOVES.update({m: f"hophang_{part_}" for m in fixed}); g.brush(f"hophang_{part_}", fixed, on=0 in lvs, solid=False, at=(0, 0, z0)); ONLY.append([f"hophang_{part_}", lvs])
+            group(name, make_); group(name, hang_); ends = [(*P2(bow(0), lo), z0), *pos, (*P2(bow(1), hi), z1)]; print(f"hop {lvs}: {n} plates, gaps {gap:.0f}, every one {(z1 - z0) / (n + 1):.0f} higher")
+            for i, (p, q) in enumerate(zip(ends, ends[1:])): d = math.dist(p[:2], q[:2]); u = [(q[c] - p[c]) / d for c in (0, 1)]; s0, s1 = (r + 10 if i else 10), (r + 8 if i < n else 8); fly(name, (p[0] + u[0] * s0, p[1] + u[1] * s0, p[2]), (q[0] - u[0] * s1, q[1] - u[1] * s1, q[2]), 2 * r + 20 if i else 120, skip=(name, "terrace") if i in (0, n) else (name,), air=AIR[lvs[0]])
     elif part == "CLOCK HANDS":        # half a clock, its hands sweep over it: over the golden, under the silver ones
         steps.append(plate_(part, lo - .5, hi + .5, z0, 318, 482)); SOLID[-1][0] = "clock floor"
         for i in range(13): a = lo + (hi - lo) * i / 12; big_ = i % 3 == 0; show(w.shift(w.turn(boxes((436 if big_ else 454, -5 if big_ else -2.5, 0), (474, 5 if big_ else 2.5, 1.2), GOLD), a), (0, 0, z0)))
@@ -57,14 +78,20 @@ for k, part in enumerate(NAMES):
             h.torus(g, (x, y, z0 + d0), r + 8, 7, (0, 0, 1), GOLD, 40, 10); h.lathe(g, (x, y, z0 + d0 - 8), [(r, 0), (r * .5, -30), (4, -90)], [CRYSTAL, GOLD], 8); h.torus(g, (x, y, z0 + d1), r + 4, 3.5, (0, 0, 1), SHINE, 40, 8)
             for q in range(3): thing(f"gust_{j}_{q}", own(lambda: h.torus(g, (0, 0, 0), r - 8, 2.2, (0, 0, 1), SHINE, 36, 6)), (0, 0, 0))
     else:        # STRAFES: a wall of glass in every gap, fly around it: outside, inside, outside, inside
-        gap = 118; long = (LONG2 - 4 * gap) / 3; a = lo
-        for j in range(4):
-            out = j % 2 == 0; m = a + deg(gap / 2); r0, r1 = (130, 492) if out else (308, 640); t = deg(8); SOLID.append(["glass wall", r0, r1, m - t, z0 - 40, z0 + 190, m + t]); WALLS.append([round(m % 360, 2), r0, r1])
-            f = w.turn(boxes((r0, -7, z0 - 40), (r1, 7, z0 + 190), 0), m); g.b.link(g.b.mesh([(n_, p, 0, art.wrap(n_, 512)) for n_, p, _ in f], [GLASS], "convex_single"))
-            show(w.tube([(*P2(q, m), zz) for q, zz in ((r0, z0 - 40), (r1, z0 - 40), (r1, z0 + 190), (r0, z0 + 190))], 8, (-math.sin(math.radians(m)), math.cos(math.radians(m)), 0), "yellow", 10, True)); d = 490 if out else 310
-            fly(part, edge(a + deg(9), d, z0), edge(a + deg(gap - 9), d, z0), 120, bulge=28 if out else -26, skip=(part,), top=265); a += deg(gap)
-            if j < 3: steps.append(plate_(part, a, a + deg(long), z0, 318, 482)); a += deg(long)
-    sections.append(dict(kind=part.lower().split()[0], steps=steps)); rests.append(terrace(k + 1, T2 * (k + 1), z1, W2, k == 5, NAMES[k + 1] if k < 5 else None))
+        for lv, (gap, speed_) in enumerate(((118, 215), (124, 236), (130, 256), (138, 285))):        # speed_ = so fast he must be to get around the end of the wall (250 = without any strafing). From it: how long the wall is
+            wide_ = gap; long = (LONG2 - 4.8 * gap) / 3; name = f"{part}@{lv}"        # inside the circle is small: there the gap is wider
+            def make_():
+                a = lo
+                for j in range(4):
+                    out = j % 2 == 0; gap = wide_ * (1 if out else 1.4); m = a + deg(gap / 2); d = 490 if out else 310; over = math.degrees(12 / d); side = 1 if out else -1; q_ = [math.radians((deg(gap) - 2 * over)) * i / 24 for i in range(25)]; path = lambda e: [((d + side * e * 4 * i / 24 * (1 - i / 24)) * math.cos(v), (d + side * e * 4 * i / 24 * (1 - i / 24)) * math.sin(v)) for i, v in enumerate(q_)]; e_ = max((e for e in range(10, 140)), key=lambda e: -abs(sum(map(math.dist, path(e), path(e)[1:])) / .755 - speed_)); free_ = min(e_ * 4 * i / 24 * (1 - i / 24) for i, v in enumerate(q_) if abs(v - q_[24] / 2) * (d + side * e_ * 4 * i / 24 * (1 - i / 24)) < 27 or abs(v - q_[24] / 2) < math.radians(deg(8) + 2.6)) - 18; r0, r1 = (150, round(d + free_)) if out else (round(d - free_), 640); t = deg(8); SOLID.append([f"glass@{lv}", r0, r1, m - t, z0 - 40, z0 + 190, m + t]); WALLS.append([round(m % 360, 2), r0, r1])
+                    f = w.turn(boxes((r0, -7, z0 - 40), (r1, 7, z0 + 190), 0), m); g.b.link(g.b.mesh([(n_, p, 0, art.wrap(n_, 512)) for n_, p, _ in f], [GLASS], "convex_single"))
+                    show(w.tube([(*P2(q, m), zz) for q, zz in ((r0, z0 - 40), (r1, z0 - 40), (r1, z0 + 190), (r0, z0 + 190))], 8, (-math.sin(math.radians(m)), math.cos(math.radians(m)), 0), "yellow", 10, True))
+                    fly(name, edge(a + math.degrees(12 / d), d, z0), edge(a + deg(gap) - math.degrees(12 / d), d, z0), 120, bulge=e_ * side, skip=(name,), air=AIR[lv]); BULGE[f"{lv}{'io'[out]}"] = e_ * side; a += deg(gap)
+                    if j < 3: steps.append(plate_(name, a, a + deg(long), z0, 318, 482, lv=[lv])); a += deg(long)
+            level_set(part, lv, make_); print(f"strafes {lv}: walls", WALLS[-4:])
+    sections.append(dict(kind=part.lower().split()[0], steps=steps)); q1 = n_shapes()
+    if part in ("LADDERS", "CLOCK HANDS", "WIND"): GROUPS.append((part, q0, q1))
+    rests.append(group(f"terrace {k + 1}", lambda: terrace(k + 1, AT2[k + 1], z1, W2, k == 5, NAMES[k + 1] if k < 5 else None)))
 x, y = rests[6]["x"], rests[6]["y"]; h.torus(g, (x, y, Z2[6] + 3), 40, 4, (0, 0, 1), SHINE, 36, 8)
 for q in range(4): a = 45 * q; dx, dy = 34 * math.cos(math.radians(a)), 34 * math.sin(math.radians(a)); art.sheet(g, "beam", [(x - dx, y - dy, Z2[6]), (x + dx, y + dy, Z2[6]), (x + dx, y + dy, TOP2 + 60), (x - dx, y - dy, TOP2 + 60)], M("c_beam"), (dx / 34, dy / 34, 0, 34 - (x * dx + y * dy) / 34), (0, 0, -1, TOP2 + 60), 68, TOP2 + 60 - Z2[6])
 sign([("THE MOON", .46, "205 180 255 255", 6, ""), ("", .22, "255 90 90 255", -20, "door_1")], P2(300, W2["at"] - 30), TOP + 60, 270, 176, 62); show(w.tube([(*P2(300, W2["at"] - 30), TOP), (*P2(300, W2["at"] - 30), TOP + 30)], 7, (1, 0, 0), "white", 10))

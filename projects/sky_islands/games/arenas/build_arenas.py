@@ -51,7 +51,7 @@ for k, s in enumerate((-1, 1)):
     x = s * (OUT_X + 6); g.block((x - 8, -330, TOP + 70), (x + 8, 330, TOP + 330), M("dark")); [g.b.link(g.cubes([(lo, hi)], GOLD)) for lo, hi in (((x - 11, -342, TOP + 330), (x + 11, 342, TOP + 344)), ((x - 11, -342, TOP + 56), (x + 11, 342, TOP + 70)), ((x - 11, -342, TOP + 70), (x + 11, -330, TOP + 330)), ((x - 11, 330, TOP + 70), (x + 11, 342, TOP + 330)))]
     for i in range(LINES): g.text("", (x - s * 10, 0, TOP + 308 - 27 * i), 180 if s > 0 else 0, .41 if i else .5, "255 205 100 255" if not i else "255 255 255 255", f"board_{k}_{i}", 64)
 DESKS = [(x, 0, TOP + 42) for x in (-805, 805)]
-for i, (x, y, z) in enumerate(DESKS): h.lathe(g, (x, y, TOP), [(22, 38), (24, 32), (14, 26), (12, 10), (24, 0)], [GOLD, MARBLE, MARBLE, GOLD], 16, "default"); g.brush(f"desk_{i}", [g.cube((x - 18, y - 18, TOP + 38), (x + 18, y + 18, TOP + 45), M("white"))], color="255 205 90", at=(x, y, z))
+for i, (x, y, z) in enumerate(DESKS): h.desk(g, x, y, z - 42, 180 if x < 0 else 0)        # used from the side of the arenas, the board is behind it (João, 2026-12-27)
 SEATS = [(x, s * 772, TOP + 4, -90 * s) for x in range(-640, 641, 128) for s in (1, -1)] + [(s * 800, y, TOP + 4, 90 + 90 * s) for s in (1, -1) for y in range(-600, 601, 150) if abs(y) > 80] + [(x, 0, TOP + 4, 90) for x in range(-600, 601, 150)]
 # ---------------------------------------------------------------- light, effects, sounds, screens
 art.sky(g, (0, 0), tint="255 236 214", haze="255 226 190")

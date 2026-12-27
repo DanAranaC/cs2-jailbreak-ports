@@ -1,37 +1,42 @@
-// The hub as a design map: walk around, nothing is played here. Who falls comes back to the plaza.
-import { Instance, Console, Entities, CSInputs } from "cs_script/point_script";
+// The hub of the minigames: portals to every game and back, who falls comes back. The games run in their own scripts (world_GAME.js, made by ../world.py): each one sees only the players on its own island.
+import { Instance, Console, Entities, CSMoveType } from "cs_script/point_script";
 const MAP = /*MAPDATA*/{};
-const SETTINGS = { sv_cheats: false, mp_freezetime: 0, mp_buytime: 0, mp_roundtime: 60, mp_ignore_round_win_conditions: true, mp_warmuptime: 0, mp_solid_teammates: 0, mp_autoteambalance: false, mp_limitteams: 0, sv_falldamage_scale: 0 };
-const settings = () => { for (const [k, v] of Object.entries(SETTINGS)) if (k !== "sv_cheats") Console.SetConvar(k, v); };
-// ---- the HUD, only the look (João, 2026-12-26: "design only for now"). All texts and numbers are examples, no button does anything in the map
-const ORDERS = [["GO TO ARENAS", "stay together, no shortcuts", 45], undefined, ["FREE TIME", "until the clock is over", 60], ["LOOK AT THE ANGEL", "last one loses", 9]], SHOW = 11, HOLD = .35;
-const SECRETS = ["A pot near you is awake", "One feather is not a feather", "The horn is quiet for 60 seconds"], sent = new Map(), hold = new Map(), open = new Set();
-const hud = () => Entities.FindByName("hub_hud")[0];
-function once(key, value) { if (sent.get(key) === value) return false; sent.set(key, value); return true; }
-const plain = t => /\p{L}/u.test(t) && t.length < 60 ? t + "\u00a0" : t;        // CS2 translates a text that is exactly one of its own names (checkers = Xadrez, green = Verde). The invisible space at the end stops that
-const word = (s, id, t) => { if (once(s + id, t)) hud()?.SetDialogVariableStringForPlayer(s, id, id, plain(t)); }, css = (s, id, c, on) => { if (once(s + id + "." + c, on)) hud()?.SetHasClassForPlayer(s, id, c, on); };
-function map(s, on) { if (on) open.add(s); else open.delete(s); css(s, "menu", "Off", !on); hud()?.SetInputCaptureEnabled(s, on); }
-function screen(s, c, p, now, warden) {
-    const live = p.IsAlive(), guard = live && p.GetTeamNumber() === 3, prisoner = live && p.GetTeamNumber() === 2, step = Math.floor(now / SHOW), order = ORDERS[step % ORDERS.length], since = now - step * SHOW;
-    if (order) { const left = Math.max(0, order[2] - Math.floor(since)); word(s, "ordertext", order[0]); word(s, "orderinfo", order[1]); word(s, "orderclock", `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`); css(s, "order", "Hurry", left < 10); }
-    css(s, "order", "Off", !order || !live || since > SHOW - .4); css(s, "guard", "Off", !guard || open.has(s)); css(s, "hand", "Off", !prisoner); css(s, "secret", "Off", !prisoner || since < 3 || since > 8.5);
-    if (guard) { word(s, "warden", warden); word(s, "alive", "14"); word(s, "group", "12"); word(s, "missing", "2"); word(s, "running", "none"); }
-    if (prisoner) { word(s, "handname", "SEED"); word(s, "handinfo", "press E at a pot"); if (since > 2.5 && since < 3) word(s, "secrettext", SECRETS[step % SECRETS.length]); else if (!sent.has(s + "secrettext")) word(s, "secrettext", SECRETS[0]); }
-    if (!guard) { hold.delete(s); if (open.has(s)) map(s, false); return; }
-    if (!p.IsInputPressed(CSInputs.LOOK_AT_WEAPON)) hold.delete(s); else if (!hold.has(s)) hold.set(s, now); else if (now - hold.get(s) >= HOLD && !open.has(s)) map(s, true);
+const SETTINGS = { sv_airaccelerate: 300, sv_enablebunnyhopping: true, sv_falldamage_scale: 0, mp_freezetime: 0, mp_buytime: 0, mp_roundtime: 60, mp_ignore_round_win_conditions: true, mp_warmuptime: 0, mp_solid_teammates: 0, mp_autoteambalance: false, mp_limitteams: 0, mp_give_player_c4: false };
+const settings = () => { for (const [k, v] of Object.entries(SETTINGS)) Console.SetConvar(k, v); };
+const WIDE = { door: 58, home: 26 }, FIGHTS = new Set(["arenas", "hiderun"]);        // how close to the middle of a portal, and the games that decide themselves who may hurt whom
+const people = new Map(), turn = {}, shown = {}; let now = 0, reported = new Set();
+const safely = (what, f) => { try { return f(); } catch (e) { if (!reported.has(what)) Console.Log(`hub: ${what} problem: ${e}`); reported.add(what); } };
+const V = (x, y, z) => ({ x, y, z }), slotOf = pawn => pawn?.GetPlayerController?.()?.GetPlayerSlot?.() ?? -1;
+const placeOf = q => { for (const [n, b] of Object.entries(MAP.boxes)) if (q.x > b[0] && q.y > b[1] && q.x < b[2] && q.y < b[3] && q.z > b[4] && q.z < b[5]) return n; return Math.abs(q.x) < 3200 && Math.abs(q.y) < 3400 && q.z < 5000 ? "hub" : undefined; };
+function go(p, where) {        // the games notice by themselves who left and who came
+    const list = MAP.arrive[where], a = list[turn[where] = ((turn[where] ?? -1) + 1) % list.length], w = p.pawn;
+    if (where === "hub" || p.where !== where) { w.SetMoveType(CSMoveType.WALK); w.Unglow(); if (w.GetHealth() < 100) w.SetHealth(100); }
+    w.Teleport({ position: V(a[0], a[1], a[2]), angles: { pitch: 0, yaw: a[3], roll: 0 }, velocity: V(0, 0, 0) }); p.where = where; p.at = V(a[0], a[1], a[2]); p.free = false;
+    for (const e of Entities.FindByName("snd_portal")) { e.Teleport({ position: V(a[0], a[1], a[2] + 40) }); e.FireInput({ input: "StartSound" }); }
 }
-let reported = false;
-const safely = f => { try { f(); } catch (e) { if (!reported) Console.Log("hub: " + e); reported = true; } };
+function portals(p) {
+    const q = p.pawn.GetAbsOrigin(), far = p.at ? Math.hypot(q.x - p.at.x, q.y - p.at.y) : 999, door = p.where === "hub", list = door ? MAP.doors : MAP.homes.filter(d => d[0] === p.where), r = door ? WIDE.door : WIDE.home; p.at = q;
+    const d = list.find(d => Math.hypot(q.x - d[1], q.y - d[2]) < r + 34 && Math.abs(q.z - d[3]) < 100); if (far > 120) { p.free = false; if (d) return; }         // put there by a game: he must walk away first
+    if (!d) p.free = true; else if (p.free && Math.hypot(q.x - d[1], q.y - d[2]) < r) go(p, door ? d[0] : "hub");
+}
+function signs() {
+    const n = {}; for (const p of people.values()) if (p.alive) n[p.where] = (n[p.where] ?? 0) + 1;
+    for (const [id] of MAP.doors) { const t = n[id] ? `${n[id]} PLAYING` : ""; if (shown[id] === t) continue; shown[id] = t; for (const e of Entities.FindByName("count_" + id)) e.FireInput({ input: "SetMessage", value: t }); }
+}
 function tick() {
-    const now = Instance.GetGameTime(); Instance.SetNextThink(now + .1);
-    const all = Instance.GetAllPlayerControllers().filter(c => c?.GetPlayerPawn()?.IsValid()), warden = all.find(c => c.GetPlayerPawn().GetTeamNumber() === 3)?.GetPlayerName() ?? "";
-    for (const c of all) safely(() => { const p = c.GetPlayerPawn(); if (p.IsAlive() && p.GetAbsOrigin().z < MAP.low) p.Teleport({ position: { x: MAP.back[0], y: MAP.back[1], z: MAP.back[2] }, velocity: { x: 0, y: 0, z: 0 } }); if (!c.IsBot()) screen(c.GetPlayerSlot(), c, p, now, warden); });
+    Instance.SetNextThink(Instance.GetGameTime()); now = Instance.GetGameTime(); const seen = new Set();
+    for (const c of Instance.GetAllPlayerControllers()) safely("player", () => {
+        const pawn = c?.GetPlayerPawn(); if (!pawn?.IsValid() || !c.IsConnected()) return; const s = c.GetPlayerSlot(); seen.add(s); let p = people.get(s); if (!p) people.set(s, p = { slot: s, where: "hub" });
+        p.pawn = pawn; p.bot = c.IsBot(); p.alive = pawn.IsAlive() && pawn.GetTeamNumber() > 1; if (!p.alive) { p.free = false; if (pawn.GetTeamNumber() > 1 && now - (p.died ??= now) > (p.where === "hub" ? 3 : 12)) { p.died = undefined; pawn.Reset(); } return; } p.died = undefined;        // the games bring their own dead back, this is only if one does not
+        const q = pawn.GetAbsOrigin(), at = placeOf(q); if (at) p.where = at; if (!at || q.z < MAP.low[p.where]) return go(p, p.where); portals(p);
+    });
+    for (const s of people.keys()) if (!seen.has(s)) people.delete(s);
+    const leader = [...people.values()].find(p => p.alive && !p.bot); if (leader) for (const p of people.values()) if (p.bot && p.alive && p.where !== leader.where && now > (p.follow ?? 0)) { p.follow = now + 2; go(p, leader.where); }        // bots are only there for tests: they go where the first player goes
+    signs();
 }
-function fresh() { for (const s of [...open]) map(s, false); hud()?.Reset(); sent.clear(); hold.clear(); }
-Instance.OnCustomHudClicked(({ player, layout, buttonId }) => safely(() => {
-    const s = player.GetPlayerSlot(); if (layout !== hud() || !open.has(s)) return; if (buttonId.startsWith("go_")) for (const id of MAP.places) css(s, "go_" + id, "On", "go_" + id === buttonId); if (buttonId === "close") map(s, false);
-}));
-Instance.OnPlayerDisconnect(({ playerSlot }) => { open.delete(playerSlot); hold.delete(playerSlot); for (const k of [...sent.keys()]) if (k.startsWith(String(playerSlot))) sent.delete(k); });
-Instance.OnScriptReload({ before: () => { for (const s of [...open]) map(s, false); }, after: () => { settings(); safely(fresh); } });
+const fresh = () => { for (const k of Object.keys(shown)) delete shown[k]; };
+Instance.OnModifyPlayerDamage(e => { const v = people.get(slotOf(e.player)), a = people.get(slotOf(e.attacker)); if (v && a && v !== a && !(v.where === a.where && FIGHTS.has(v.where))) return { abort: true }; });
+Instance.OnPlayerChat(({ player, text }) => safely("chat", () => { const m = /^!(hub|go)\s*(\w*)/.exec(text ?? ""), p = people.get(player?.GetPlayerSlot()); if (!m || !p?.alive) return; const to = m[1] === "hub" ? "hub" : m[2]; if (MAP.arrive[to]) go(p, to); }));      // a short way for tests, the portals do the same
 Instance.SetThink(tick); Instance.SetNextThink(Instance.GetGameTime());
-Instance.OnActivate(settings); Instance.OnRoundStart(() => { settings(); safely(fresh); });
+Instance.OnActivate(() => { settings(); fresh(); }); Instance.OnRoundStart(() => { settings(); fresh(); });
+Instance.OnScriptReload({ after: () => { settings(); fresh(); } });

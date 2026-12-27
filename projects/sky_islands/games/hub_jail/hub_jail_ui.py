@@ -24,7 +24,7 @@ def layout():
     wing = lambda s: "".join(feather(f"Plume", 70 + s * (22 - 7 * i), 16 + 13 * i, 66 - 9 * i, 12, s * (14 - 9 * i)) for i in range(4))
     line = lambda i, t, c="": f'<Panel class="Line">{W(t, "LineName")}{T(i, "LineValue " + c)}</Panel>'
     return f"""<root>
-	<styles><include src="file://{{resources}}/styles/custom_game/hub.css" /></styles>
+	<styles><include src="file://{{resources}}/styles/custom_game/hub_jail.css" /></styles>
 	<Panel class="Root">
 		<Panel id="order" class="Order Off" hittest="false"><Panel class="WingL">{wing(-1)}</Panel><Panel class="Plate"><Panel class="Says">{W("THE WARDEN SAYS", "SaysText")}</Panel><Panel class="Row Mid">{T("ordertext", "OrderText")}{T("orderclock", "Clock")}</Panel>{T("orderinfo", "OrderInfo")}</Panel><Panel class="WingR">{wing(1)}</Panel></Panel>
 		<Panel id="guard" class="Guard Off" hittest="false"><Panel class="Row"><Panel class="MiniHalo" />{T("warden", "Warden")}</Panel>{line("alive", "Prisoners")}{line("group", "In the group")}{line("missing", "Missing", "Bad")}{line("running", "Game")}{W("Hold F: angel map", "Key")}</Panel>

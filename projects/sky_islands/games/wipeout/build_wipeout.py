@@ -128,7 +128,7 @@ CANNONS = [[-270, SY1 - 40, SZ], [270, SY1 - 40, SZ]]
 for x, y, z in CANNONS: show(w.tube([(x, y - 34, z + 26), (x, y + 6, z + 42), (x, y + 46, z + 58), (x, y + 84, z + 73)], [19, 23, 20, 25], (1, 0, 0), "yellow", 16)); [show(w.turn(w.tube([(x + 20 * math.cos(math.radians(a)), y + 20 * math.sin(math.radians(a)), z + 22) for a in range(0, 360, 20)], 6, (0, 0, 1), "dark", 8, True), 90, 1, (x + s * 24, y, z + 22))) for s in (0,)]
 for i in range(8): thing(f"shot_{i}", [w.ball((0, 0, 0), 30, lambda a, j: "yellow" if a in (4, 5) else "white", 18, 10)], (0, 0, -1200), on=False)
 DESKS = [(0, SY1 - 34, SZ + 42)]
-for i, (x, y, z) in enumerate(DESKS): h.lathe(g, (x, y, SZ), [(22, 38), (24, 32), (14, 26), (12, 10), (24, 0)], [GOLD, MARBLE, MARBLE, GOLD], 16, "default"); g.brush(f"desk_{i}", [g.cube((x - 18, y - 18, SZ + 38), (x + 18, y + 18, SZ + 45), M("white"))], color="255 205 90", at=(x, y, z))
+for i, (x, y, z) in enumerate(DESKS): h.desk(g, x, y, z - 42, 90)
 SEATS = [(x, y, SZ + 4, 90) for y in (-1050, -1012, -974) for x in range(-385, 386, 55) if not (y == -974 and (abs(x) < 60 or abs(abs(x) - 270) < 60))]
 # ---------------------------------------------------------------- the board in the north and the big letters
 LINES = 8; BY = 975; g.block((-330, BY, 60), (330, BY + 16, 330), M("dark")); show(w.tube([(x, BY + 4, z) for x, z in w.round_rect(-336, 54, 336, 336, 16, 4)], 9, (0, 1, 0), "yellow", 10, True)); [show(w.tube([(x, BY + 8, -330), (x, BY + 8, 50)], 24, (1, 0, 0), "white", 12)) for x in (-250, 250)]

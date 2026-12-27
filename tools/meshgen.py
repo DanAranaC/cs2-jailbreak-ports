@@ -66,6 +66,12 @@ class Builder:
         for f, L in enumerate(F):
             hs = [half[a, b] for a, b in zip(L, L[1:] + L[:1])]; first.append(hs[0])
             for x, y in zip(hs, hs[1:] + hs[:1]): nxt[x] = y; fac[x] = f
+        seen = set(); fans = set()       # parts that touch in only one corner: the map compiler crashes (access violation)
+        for h in range(n):
+            if h in seen: continue
+            if dest[h ^ 1] in fans: raise ValueError(f"parts touch in one corner {V[dest[h ^ 1]]}")
+            fans.add(dest[h ^ 1])
+            while h not in seen: seen.add(h); h = nxt[h ^ 1]
         c = [(min(p[q] for p in V) + max(p[q] for p in V)) / 2 for q in range(3)]; node["origin"][1] = pvec(*c); node["angles"][1] = pvec(0, 0, 0)
         # vertexEdgeIndices = a half edge that LEAVES the vertex, edgeVertexIndices = the vertex it goes TO (checked on Valve's template)
         for key, val in dict(vertexEdgeIndices=[lead[v] for v in range(len(V))], vertexDataIndices=range(len(V)), edgeVertexIndices=dest, edgeOppositeIndices=[h ^ 1 for h in range(n)],

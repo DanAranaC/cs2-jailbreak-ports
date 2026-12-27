@@ -1,53 +1,20 @@
-# The hub: an angel in the sky (design, approved by João 2026-12-26, with the look of the HUD)
+# The hub: all minigames in one map (João, 2026-12-27: "make it a hub for all the minigames, forget jailbreak for now")
 
-João, 2026-12-26: "heavenly theme (sky things), angel, golden stuff". The rest is my proposal. This map is the drawing of TODO step 3, but you can walk in it: `map_workshop jail_sky_games hub`.
-It is a design, not the final map: right sizes, places and look. Doors, armory, sky table and games do not work here.
+`map_workshop jail_sky_games hub`. The hub for the jailbreak round (cells, warden, HUD), approved 2026-12-26, is kept in `../hub_jail`.
 
-**The idea: seen from above the whole hub is one angel with open wings.** White marble, gold, feathers, halos, clouds.
+- Middle: plaza with the angel fountain, eight portals in a ring, stairs to a terrace, open feather wings. A sign over each portal shows how many are playing.
+- Every game stands on its own island, in the direction of its portal, 7200 away. The board games are 10300 **over** the hub: their night sky is a ball of radius 6000, their pieces float 3700 out.
+- Each game has a portal BACK TO THE HUB. Who dies or falls in a game comes back in that game, who falls from the hub comes back to the hub.
+- No guards: for the games everybody is a prisoner, so everybody can use the desks and play. Hide and run: the angel is the sniper. The cannon of the guards in Wipeout has nobody.
+- Bots of a test follow the first player.
 
-| Part of the angel | In the map | Size, place |
-|---|---|---|
-| chest | the yard: round plaza, sun in the floor, fountain with the angel, two lawns | radius 800, middle (0, 0) |
-| choir, around the chest | 12 cells in 2 floors, golden bars, 3 people each (36), stairs in the middle and at the sides | y 380 to 800, second floor over the first |
-| head | the terrace of the warden: throne, sky table, two standing wings, the big halo. Here you see everything, and everybody sees you | (0, 1500), 168 high |
-| under the head | armory (**planned, not built**) | |
-| wings | two arms with arches, on each side 4 game places | arms y 100 to 400, x 740 to 4750 |
-| feathers | big feathers to walk on around the wings: the way behind the games, a place for secrets | |
-| robe | golden gate, then the lane for Hide and run with clouds as cover, an angel at the end | y -850 to -3900 |
-| around everything | the sky race flies around the whole angel | later |
+## How it is made (`../world.py`)
+- The games are **not changed**. `place()` takes the finished `maps/GAME.vmap`, moves it and puts `GAME_` before every name. `script()` wraps `maps/scripts/GAME.js`: only players on the island exist for it, and it sleeps while nobody is there.
+- **Order after a change of a game: build the game, then the hub.** The list `GAMES` has place, portal, arrival and size of each one.
+- Every change of a script must fit exactly, otherwise the build stops and says which line.
+- Big background clouds of the hub stand 11500 out, behind the islands. At the normal distance they stood in Deathrace.
+- Song of the sky climb: a soundscape only stops when another one begins, so the hub and the other islands have a silent one (`hub_quiet_*`).
+- Pictures in the portals: `portal_GAME.jpg` (and `portal_hub.jpg`) in this folder, only the material has to be compiled. Without a picture: a color.
 
-## Which game where (every place 1700 x 1700)
-| | near the plaza, north | near the plaza, south | wing tip, north | wing tip, south |
-|---|---|---|---|---|
-| **west** | COLORS | WIPEOUT | SLITHER | SKY CLIMB |
-| **east** | ARENAS | GAME HALL (chess, board games, machines) | GUEST | TIMER DEATHRACE, its second track floats in front of the wing |
-
-At 250 units a second it is about 8 s from the middle to the near places and 16 s to the wing tips.
-Every game keeps its own world on its place. The hub is what connects them.
-
-## My answers to the open questions of TODO step 3 (João can change every one)
-1. **One big island.** No flying games: riding was buggy, and people want to see where they go.
-2. **What still changes every round:** the place GUEST gets another small game or a surprise, and the wild roads, seeds and secrets stay as they were planned.
-3. The core games are there in every round.
-4. Falling: here you come back to the plaza. In the real map a fall outside a game should cost something (to decide in step 6).
-
-## The HUD of the whole map (only the look, João 2026-12-26: "design only for now, the rest we add later")
-**All texts, numbers and orders are examples from `hub.js`. No button does anything.**
-| Who | Sees |
-|---|---|
-| everybody | the order of the warden with a clock, between two small wings. Red in the last 10 s, gone when there is no order |
-| guards | a list on the left: warden, prisoners, in the group, missing, running game. "Missing" is only a number, never a name or a place |
-| warden | hold F: the **angel map**, a click on a place sends everybody there. Buttons: open cells, free time, horn, stop all games. In the design every guard can open it |
-| prisoners | what they have in the hand (seed), and green messages that guards never see |
-| dead, or in a game | nothing. A game shows its own screen in the same place |
-
-- **Free for João's prisoner ideas:** the left side under the radar (where guards have the list) and the right side in the middle.
-- F short is the help card in the games, F long is the angel map. It closes with a click on CLOSE, not by letting go: whether the script still hears F while the mouse is on is not tested.
-- Look: `hub_ui.py`, only panels and css, no pictures. Navy with gold edges, because white text can not be read on white marble.
-- Later: who is the warden, real numbers, real orders, the buttons.
-
-## Files
-`build_hub.py` = the map, `../heaven.py` = the look (marble, gold, feathers, wings, columns, halos, clouds), also for the games that want it, `hub_ui.py` = the HUD, `hub.js` = brings back who falls, and the examples of the HUD.
-Angel statue: CS2's own model (`de_cbble`). The plants and the water of the fountain are borrowed from jb_san_palmora (`../art.py`, `BORROWED` and `WATER`): **replace before publishing**.
-Build: `bash projects/sky_islands/games/build.sh hub` (CS2 closed). Test: `node projects/sky_islands/games/hub/hub.sim.mjs`.
-**State 2026-12-26:** built with good light, 86 to 132 fps on joao-victor in 1920 x 1200 with the tools open (nobody else on the map). Lowest: looking down a whole wing. No vis yet. The fountain water is dark until `buildcubemaps` is made in a final build.
+Build: `bash projects/sky_islands/games/build.sh hub fine` (CS2 closed, 8 minutes). Test: `node projects/sky_islands/games/hub/hub.sim.mjs` (all scripts together, 3 s).
+State: played by João once (first build): portals and games run, found chess too close, Deathrace portal in lane 2, clouds, Arenas desks turned wrong, song everywhere. Second build: (J) play it.

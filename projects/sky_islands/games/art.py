@@ -1,15 +1,13 @@
 """The look of our own map: floating islands in the sun, above the clouds. Shapes, materials and plants for all games.
     import art;  art.materials();  art.sky(g);  art.island(g, outline, top, deep);  art.plant(g, points)
-Models in BORROWED belong to the authors of jb_san_palmora (Workshop 3411227703): only for trying the look out (João, 2026-12-26). They are not in git, `python art.py borrow` copies them
-from the installed Workshop map into the addon. REPLACE THEM BEFORE ANYTHING IS PUBLISHED: everything that uses them goes through this list."""
-import math, os, random, subprocess, sys
+Every model and the water come with CS2, so they cost no download and can be published. Until 2026-12-27 palms and water were borrowed from jb_san_palmora: 33 MB per map, and not ours."""
+import math, os, random, sys
 from common import *
 ROCK, CLOUD, CLOUDS, PUFF, FALL, GRASS, LIME = (M(n) for n in ("rock", "cloud", "clouds", "puff", "fall", "grass", "lime"))
-SAND, WOOD, TILES, STONE, WATER, NODRAW = "materials/de_anubis/hr_sand_ground01_beach.vmat", "materials/de_anubis/anubis_wood_planks01.vmat", LIME, LIME, "materials/water/anubis/pool_water.vmat", "materials/tools/toolsnodraw.vmat"
-BORROWED = dict(tall="models/new_palm_la/palm1.vmdl", tall2="models/new_palm_la/new/palm4.vmdl", sago="models/sago_plant/sago_plant.vmdl", banana="models/banana_palm.vmdl")
-CS2S = dict(palm="models/de_anubis/foliage/palm_tree_hr_01.vmdl", palm2="models/de_anubis/foliage/palm_tree_01.vmdl", small="models/de_anubis/foliage/palm_tree_small_01.vmdl", leaf="models/cs_italy/foliage/generic/generic_leaf_plant_1.vmdl", fern="models/cs_italy/foliage/fern/fern_plant_1.vmdl", hosta="models/cs_italy/foliage/hosta/hosta_plant_1.vmdl", stone="models/props/de_inferno/hr_i/rock_collection/rock_collection_b.vmdl", ivy="models/de_anubis/foliage/ivy02a_flowers01.vmdl", tree="models/cs_italy/foliage/tree/generic_tree_large_1.vmdl")
-MODEL = {**CS2S, **BORROWED}
-def borrow(): return subprocess.run([sys.executable, os.path.join(ROOT, "tools", "borrow.py"), "3411227703", ADDON, *BORROWED.values(), WATER]).returncode        # the water too
+SAND, WOOD, TILES, STONE, WATER, NODRAW = "materials/de_anubis/hr_sand_ground01_beach.vmat", "materials/de_anubis/anubis_wood_planks01.vmat", LIME, LIME, M("lagoon"), "materials/tools/toolsnodraw.vmat"
+DUST = "models/props/de_dust/hr_dust/foliage/"
+FAR = dict(high=[DUST + n + ".vmdl" for n in ("palm_tree_card_01", "palm_tree_card_02", "palm_tree_skybox_01", "palm_tree_skybox_02")], low=[DUST + "fan_palm_03.vmdl", DUST + "fan_palm_02.vmdl", DUST + "banana_plant_03.vmdl"])        # for islands nobody reaches: flat palms of 4 KB instead of 150 KB
+MODEL = dict(tall=DUST + "palm_tree_02.vmdl", tall2=DUST + "palm_tree_04.vmdl", sago=DUST + "fan_palm_01.vmdl", banana=DUST + "banana_plant_01.vmdl", palm="models/de_anubis/foliage/palm_tree_hr_01.vmdl", palm2="models/de_anubis/foliage/palm_tree_01.vmdl", small="models/de_anubis/foliage/palm_tree_small_01.vmdl", leaf="models/cs_italy/foliage/generic/generic_leaf_plant_1.vmdl", fern="models/cs_italy/foliage/fern/fern_plant_1.vmdl", hosta="models/cs_italy/foliage/hosta/hosta_plant_1.vmdl", stone="models/props/de_inferno/hr_i/rock_collection/rock_collection_b.vmdl", ivy="models/de_anubis/foliage/ivy02a_flowers01.vmdl", tree="models/cs_italy/foliage/tree/generic_tree_large_1.vmdl")
 
 # ---------------------------------------------------------------- pictures, all made here
 def noise(n, seed, power=2.0, stretch=(1, 1)):
@@ -38,6 +36,8 @@ def materials():
     for i in range(46):
         cx = .5 + R.normal() * .17; r = R.uniform(.05, .13) * (1.25 - 1.5 * abs(cx - .5)); cy = .66 - R.random() ** 1.5 * .34 * max(0, 1 - (abs(cx - .5) / .36) ** 2); d = np.hypot(xx - cx, (yy - cy) * 1.05) / r; f = np.clip(1.25 - d, 0, 1); up = np.clip(.62 - .5 * (yy - cy) / r - .15 * (xx - cx) / r, 0, 1); w = f * (1 - see * .35); light = light * (1 - w) + up * w; see = np.maximum(see, f)
     wob = noise(m, 7, 1.6); see = np.clip(see * 1.5 - (1 - wob) * .75, 0, 1) * np.clip((.76 - yy) / .1, 0, 1) * np.clip(np.minimum(xx, 1 - xx) / .06, 0, 1); glow("puff", picture=pic(np.array((186, 204, 230.)) + (np.array((255, 254, 250.)) - np.array((186, 204, 230.))) * np.clip(light * 1.15, 0, 1)[..., None]), mask=pic(see * 255))
+    # the lagoon: clear turquoise with thin lines of light, the sand below can be seen. Valve's water shader costs more and was dark blue here
+    w = np.clip(sum(np.exp(-abs(noise(n, 40 + i, 1.9) - .5) / t) * k for i, t, k in ((0, .016, 1), (1, .012, .7))), 0, 1); sea = np.array((30, 168, 176.)) + (np.array((96, 214, 206.)) - np.array((30, 168, 176.))) * noise(n, 42, 2.2)[..., None]; glow("lagoon", picture=pic(sea + (np.array((214, 255, 246.)) - sea) * (w * .6)[..., None]), mask=pic(255 * (.46 + .3 * w)))
     s = noise(m, 8, 1.3, (.3, 5)); glow("fall", picture=pic(np.array((176, 226, 240.)) + (np.array((255, 255, 255.)) - np.array((176, 226, 240.))) * s[..., None]), mask=pic((.45 + .5 * s) * 255 * np.clip(np.minimum(xx, 1 - xx) / .12, 0, 1)))
 def shiny(name, picture=None, illum=.35, rough=.35, color=(1, 1, 1)):
     """gets light and shadow, shines a bit by itself (illum), takes the color of SetColor"""
@@ -49,11 +49,12 @@ def shiny(name, picture=None, illum=.35, rough=.35, color=(1, 1, 1)):
 def wrap(n, size):
     """texture from the side the face looks to, so neighbours fit together"""
     a = max(range(3), key=lambda i: abs(n[i])); return ((((0, 1, 0, 0), (0, 0, -1, 0)), ((1, 0, 0, 0), (0, 0, -1, 0)), ((1, 0, 0, 0), (0, -1, 0, 0)))[a]) + (size, size)
+def flat_(w): n = normal(w); d = [sum(a * b for a, b in zip(n, p)) for p in w]; return max(d) - min(d) < .01 and len({tuple(round(v, 2) for v in p) for p in w}) == 4
 def loft(g, start, loops, end, mats, physics="none", size=512):
     """closed body: a fan from start to the first loop, bands from loop to loop, a fan to the end. Loops go around counterclockwise, same number of points. mats = one per fan and band"""
     n = len(loops[0]); names = list(dict.fromkeys(mats)); f = [([start, loops[0][j], loops[0][(j + 1) % n]], mats[0]) for j in range(n)]
     for i, (p, q) in enumerate(zip(loops, loops[1:])):
-        for j in range(n): k = (j + 1) % n; f += [([p[j], q[j], q[k]], mats[i + 1]), ([p[j], q[k], p[k]], mats[i + 1])]
+        for j in range(n): k = (j + 1) % n; w = [p[j], q[j], q[k], p[k]]; f += [(w, mats[i + 1])] if flat_(w) else [([p[j], q[j], q[k]], mats[i + 1]), ([p[j], q[k], p[k]], mats[i + 1])]        # a flat side stays one piece: cut in two, the baked shadow has steps along the cut
     f += [([end, loops[-1][(j + 1) % n], loops[-1][j]], mats[-1]) for j in range(n)]
     return g.b.link(g.b.mesh([(normal(p), p, names.index(m), wrap(normal(p), size if m in (ROCK, M("h_ivory")) else 256)) for p, m in f], names, physics, smooth=.5))
 def under(outline, top, deep, seed=0, rings=6, cliff=0, point=(0, 0)):
@@ -94,14 +95,14 @@ def puffs(g, middle, count=14, far=(5200, 8600), seed=3, color="255 255 255"):
         a = 2 * math.pi * (i + R.uniform(-.3, .3)) / count; d = R.uniform(*far); w = d * R.uniform(.22, .42); h = w * .8; x, y, z = middle[0] + d * math.cos(a), middle[1] + d * math.sin(a), R.uniform(-1500, 900); s, c = math.sin(a), -math.cos(a); P = lambda k, up: (x + s * k * w, y + c * k * w, z + up)
         pts = [P(1, -h), P(-1, -h), P(-1, h), P(1, h)]; u = (-s, -c, 0); mv = -sum(p * q for p, q in zip(pts[0], u)); pts = pts if sum(q * r for q, r in zip(normal(pts), (-math.cos(a), -math.sin(a), 0))) > 0 else pts[::-1]
         sheet(g, f"sky_puff_{i}", pts, PUFF, (*u, mv), (0, 0, -1, z + h), 2 * w, 2 * h, color)
-def sky(g, middle=(0, 0), look="sky_de_vertigo", tint="255 255 255", haze="196 220 250"):
-    g.sky = f"materials/skybox/{look}.vmat"; g.skylight = ".8"; cloud_floor(g, middle, color=tint); puffs(g, middle, color=tint)
+def sky(g, middle=(0, 0), look="sky_de_vertigo", tint="255 255 255", haze="196 220 250", clouds=(5200, 8600)):
+    g.sky = f"materials/skybox/{look}.vmat"; g.skylight = ".8"; cloud_floor(g, middle, color=tint); puffs(g, middle, far=clouds, color=tint)
     g.b.point(dict(classname="env_gradient_fog", targetname="haze", StartDisabled=0, fogcolor=haze, fogstrength="1", fogmaxopacity=".55", fogstart=2500, fogend=15000, fogfalloffexponent="1.4", heightfog=0, fadetime=1, farz=-1), (0, 0, 400))
 SUN = dict(brightness="2.6", color="255 238 210", skyintensity="1.7")
-def plant(g, kind, pos, R, size=(.8, 1.25), sink=2, lean=4): g.prop(MODEL[kind], (pos[0], pos[1], pos[2] - sink), R.uniform(0, 360), round(R.uniform(*size), 2), (R.uniform(-lean, lean), R.uniform(-lean, lean)))
+def plant(g, kind, pos, R, size=(.8, 1.25), sink=2, lean=4): g.prop(MODEL[kind], (pos[0], pos[1], pos[2] - sink), R.uniform(0, 360), round(R.uniform(*size), 2), (R.uniform(-lean, lean), R.uniform(-lean, lean)), probed=True)
 def far_island(g, x, y, z, w, seed, trees=5):
     """an island only to look at"""
     R = random.Random(seed); o = ring(x - w, y - w * R.uniform(.6, 1), x + w, y + w * R.uniform(.6, 1), 18, seed, .35, cut=1.05); island(g, o, z, w * R.uniform(1.5, 2.1), seed, bump=w * .12)
-    for i in range(trees): a, d = R.uniform(0, 6.28), w * math.sqrt(R.random()) * .75; plant(g, R.choice(("tall", "palm", "tree", "palm2", "palm")), (x + d * math.cos(a), y + d * math.sin(a) * .7, z + w * .05), R, (.55, .95), 10, 8)
-    for i in range(trees): a, d = R.uniform(0, 6.28), w * math.sqrt(R.random()) * .8; plant(g, R.choice(("small", "leaf", "banana", "stone")), (x + d * math.cos(a), y + d * math.sin(a) * .7, z + w * .04), R, (1, 1.9), 6)
-if __name__ == "__main__": sys.exit(borrow() if "borrow" in sys.argv else print(__doc__))
+    def put_(model, a, d, up, size, sink): g.prop(model, (x + d * math.cos(a), y + d * math.sin(a) * .7, z + w * up - sink), R.uniform(0, 360), round(size, 2), (R.uniform(-6, 6), R.uniform(-6, 6)))
+    for i in range(trees): put_(R.choice(FAR["high"]), R.uniform(0, 6.28), w * math.sqrt(R.random()) * .75, .05, R.uniform(1.5, 2.6), 10)        # the flat palms are small models, measured in pictures against the old ones
+    for i in range(trees): k = R.random() < .25; put_(MODEL["stone"] if k else R.choice(FAR["low"]), R.uniform(0, 6.28), w * math.sqrt(R.random()) * .8, .04, R.uniform(1, 1.9), 6)

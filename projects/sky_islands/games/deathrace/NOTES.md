@@ -24,7 +24,7 @@ Load: `map_workshop jail_sky_games deathrace`
 
 ## The look (version 4, 2026-12-26, João: "make it as pretty as cs2 permits, use 3d models", he left the design to me)
 Floating islands in the sun above a sea of clouds. Nothing of the game moved, the simulator is unchanged. New for players: the grass around the platforms of the sky climb is solid (14 lower), invisible walls behind the outer walls of the classic track, no walls between the lanes under water.
-- **BORROWED, REPLACE BEFORE ANYTHING IS PUBLISHED:** 4 plants (`BORROWED` in `art.py`: tall, tall2, sago, banana) and the water of the lagoon (`WATER`) are from **jb_san_palmora** (Workshop 3411227703, its authors). João wants them as a demo for now. They are not in git: `build.sh` copies them from the installed Workshop map with `tools/borrow.py`, so the PC must be subscribed to it. Everything else is from CS2 or made by our scripts. Nothing of jb_electric is used.
+- Plants are from CS2, the water of the lagoon is our own picture (2026-12-27). Before that 4 plants and the water were borrowed from jb_san_palmora: 33 MB, and not ours to publish.
 - Blocks: `cell` and `side` get sun and shadow, `rims()` = lines of light in the color of the block. Without the rims the colors and the white warning were hard to see in the shade.
 - Sun from +x +y, so there are only low plants on that side: the shadows of tall palms made the lanes hard to read.
 - Found out: one long body with cut edges (1240 x 224) gets NO collision, so long floors are made of parts (`panels`). `build.sh` stops when that happens.

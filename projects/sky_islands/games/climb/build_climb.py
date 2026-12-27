@@ -12,7 +12,16 @@ BALL, BALL_Z, TOP = 720, 1720, 2476                                         # th
 SUN_AT = (0, 0, 1520); ARC = math.radians(TURN - 2 * HALF) * RAD; Z = [RISE * k for k in range(7)]
 PARTS = ["COLUMNS", "CLOCKWORK", "FEATHERS", "CLOUD JUMP", "PLANETS", "STAR PATH"]
 # r = radius of a step, n = steps, zig = so far to the left and right of the middle line. vz, go = what a cloud gives
-WAYS = [dict(name="THE TOWER", at=0, color=[120, 200, 255], zig=22, columns=(42, 8), gears=(40, 6, (2, 5)), feathers=(44, 7, 3.0), clouds=(62, 4, 310, 657), planets=(48, 40, 1), stars=(42, 7))]
+WAYS = [dict(name="THE TOWER", at=0, color=[120, 200, 255], zig=22, columns=(([0, 1], 42, 8), ([2], 26, 6), ([3], 18, 6)), gears=(([0, 1], 40, 6, (2, 5), 0), ([2], 32, 5, (1, 2, 3, 4, 5), 30), ([3], 26, 5, (0, 1, 2, 3, 4, 5), 30)), feathers=(44, 7, 3.0), clouds=(62, 4, 310, 657), planets=(48, 40, 1), stars=(([0, 1], 42, 7), ([2], 28, 6), ([3], 26, 5)))]        # columns, gears and stars: one set for each difficulty (0 normal, 1 hard, 2 insane, 3 impossible)
+AIR = (0, 25, 50, 85)        # so much faster than 250 a good player flies with strafes (middle of the jump), for each difficulty
+ONLY = []; LVS = {}        # [entity, difficulties it is there for], and the same for every shape
+def for_levels(name, lvs, make, **k):
+    """everything make() builds that does not move, as one entity that is there for some difficulties only"""
+    made = own(make); MOVES.update({m: name for m in made}); LVS.update({m: set(lvs) for m in made}); ONLY.append([name, lvs]); return g.brush(name, made, on=0 in lvs, solid=True, at=k.get("at", (0, 0, 0)))
+tag = lambda part, lvs: f"{part}@{'+'.join(map(str, lvs))}"
+def pend(clock, x, y, top, a, phase, lvs):
+    i = len(PENDS); m = [w.solid(g, f) for f in (w.tube([(0, 0, -4), (0, 0, -140)], 3.5, (1, 0, 0), "yellow", 8), w.ball((0, 0, -160), 27, "yellow", 18, 12, (.62, .62, 1)), w.tube([(27 * math.cos(t), 0, -160 + 27 * math.sin(t)) for t in [2 * math.pi * v / 20 for v in range(20)]], 3, (0, 1, 0), "halo", 8, True))]
+    LVS.update({q: set(lvs) for q in m}); thing(f"pend_{i}", m, (0, 0, 0)); PENDS.append([clock, round(x, 1), round(y, 1), round(top, 1), round(a % 360, 1), 160, round(phase, 4), lvs])
 SHAPES = {}; make_mesh = g.b.mesh
 def mesh_(faces, mats, *a, **k): i = make_mesh(faces, mats, *a, **k); SHAPES[i] = ([f[1] for f in faces], mats); return i
 g.b.mesh = mesh_; MOVES = {}        # shape -> the moving thing it belongs to
@@ -33,14 +42,14 @@ def pace(d):        # so fast is a player who ran d (sv_accelerate 5.5, sv_frict
     v = x = 0.
     while x < d and v < 250: v = min(250, v + (1375 - 5.2 * v) / 128); x += v / 128
     return v
-def fly(name, p, q, run, v=302, bulge=0, skip=(), top=250):
+def fly(name, p, q, run, v=302, bulge=0, skip=(), top=250, air=0):
     """a jump from p to q (middle of the body at both ends). run = so much room to run up, bulge = so far he steers outwards on the way"""
     T = (v + math.sqrt(v * v - 1600 * (q[2] - p[2]))) / 800; a0, a1 = math.atan2(p[1], p[0]), math.atan2(q[1], q[0]); a1 = a0 + (a1 - a0 + math.pi) % (2 * math.pi) - math.pi; pts = []
     for k in range(25):
         f = k / 24; x, y = p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f
         if bulge: rr = math.hypot(p[0], p[1]) + bulge * 4 * f * (1 - f); a = a0 + (a1 - a0) * f; x, y = rr * math.cos(a), rr * math.sin(a)
         pts.append((x, y, p[2] + v * T * f - 400 * (T * f) ** 2 + 2))
-    need = sum(math.dist(a[:2], b[:2]) for a, b in zip(pts, pts[1:])) / T; have = min(top, pace(run)) if run is not None else 9999; FLIGHTS.append((name, pts, set(skip), need, have)); return pts
+    need = sum(math.dist(a[:2], b[:2]) for a, b in zip(pts, pts[1:])) / T; have = min(top, pace(run)) + air if run is not None else 9999; FLIGHTS.append((name, pts, set(skip), need, have)); return pts
 SOLID = []        # everything solid near the ways, for the check: [name, x, y, r, z0, z1]
 def equirect(c, r, tris, mat, n=48, rows=24, inside=False, flip=False):
     """faces of a ball with one picture around it. tris(lon, lat) = keep this piece"""
@@ -101,7 +110,7 @@ at_ = lambda a, r=RAD: tuple(round(v, 1) for v in P2(r, a))
 ROUTES = []; COGS = []; PENDS = []; TRAINS = []; HOLES = []
 def cog(name, x, y, z, r, teeth): thing(name, [w.solid(g, w.shift(f, (x, y, z))) for f in (gear(r, teeth, 11, -25, hole=.6),)], (x, y, z)); COGS.append([name, x, y, z, round(560 / teeth, 1)])
 def terrace(k, a, z, way, last, name=None):
-    A = way["at"] + a; h.arc(g, 318, 482, A - HALF, A + HALF, z - 26, z, PAVE, MARBLE, step=8); SOLID.append(["terrace", 318, 482, A - HALF, z - 26, z, A + HALF])
+    A = way["at"] + a; h.arc(g, 331 if z == TOP else 318, 482, A - HALF, A + HALF, z - 26, z, PAVE, MARBLE, step=8); SOLID.append(["terrace", 318, 482, A - HALF, z - 26, z, A + HALF])
     for r in (317, 483): [show(w.tube([(*P2(r, A - HALF + 2 * HALF * i / 12), z - 6) for i in range(13)], 5, (0, 0, 1), "yellow", 8))]
     for s in (-1, 1): x0, y0 = P2(317, A + s * HALF); x1, y1 = P2(483, A + s * HALF); show(w.tube([(x0, y0, z - 6), (x1, y1, z - 6)], 5, (0, 0, 1), "yellow", 8))
     if z < TOWER_TOP - 60:        # it hangs on the tower
@@ -116,32 +125,38 @@ for wi, way in enumerate(WAYS):
     base = way["at"]; rests = [dict(zip("xy", at_(base - 10)), z=0, a=(base) % 360, yaw=(base + 90) % 360)]; sections = []
     for k, part in enumerate(PARTS):
         a0, z0 = base + TURN * k, Z[k]; steps = []; more = {}; deg = lambda s: math.degrees(s / RAD)
+        tags = [part]
         def line(r, n, zig=way["zig"]):        # n equal steps with equal gaps
             gap = (ARC - 2 * r * n) / (n + 1); return [(a0 + HALF + deg(gap * (j + 1) + r * (2 * j + 1)), z0 + round(RISE * (j + 1) / (n + 1), 1), RAD + zig * (1 if j % 2 else -1)) for j in range(n)]
         def put_(a, z, rr, r, ent=None, **q): x, y = at_(a, rr); steps.append(dict(x=x, y=y, z=round(z, 1), r=r, **({"e": ent} if ent else {}), **q)); return x, y
         if k == 0:
-            r, n = way["columns"]
-            for j, (a, z, rr) in enumerate(line(r, n)):
-                e = f"col_{wi}_{j}" if j < 2 else None; x, y = put_(a, z, rr, r, e); q = r / 30
-                make = lambda: (h.lathe(g, (x, y, 0), [(30 * q, z), (30 * q, z - 7), (24 * q, z - 15), (20 * q, z - 18), (18 * q, z - 22), (21 * q, min(18, z * .3)), (27 * q, min(12, z * .2)), (27 * q, 0)] if z > 50 else [(30 * q, z), (30 * q, z - 7), (24 * q, z - 14), (26 * q, 0)], ([MARBLE, GOLD, GOLD, GOLD, MARBLE, GOLD, MARBLE] if z > 50 else [MARBLE, GOLD, MARBLE]), 18), R.random() < .7 and h.torus(g, (x, y, z * .55), 20 * q + 1, 3 * q, (0, 0, 1), GOLD, 20, 6))
-                if e: thing(e, own(make), (x, y, 0), cyl(x, y, r, 0, z))
-                else: make(); g.b.link(cyl(x, y, r, 0, z))
-                SOLID.append([part, x, y, r, 0, z])
+            tags = []
+            for si, (lvs, r, n) in enumerate(way["columns"]):
+                name = tag(part, lvs); tags.append((name, len(steps), lvs)); fixed = []
+                for j, (a, z, rr) in enumerate(line(r, n)):
+                    e = f"col_{si}_{j}" if j < 2 else None; x, y = put_(a, z, rr, r, e, lv=lvs, n=j); q = r / 30
+                    make = lambda: (h.lathe(g, (x, y, 0), [(30 * q, z), (30 * q, z - 7), (24 * q, z - 15), (20 * q, z - 18), (18 * q, z - 22), (21 * q, min(18, z * .3)), (27 * q, min(12, z * .2)), (27 * q, 0)] if z > 50 else [(30 * q, z), (30 * q, z - 7), (24 * q, z - 14), (26 * q, 0)], ([MARBLE, GOLD, GOLD, GOLD, MARBLE, GOLD, MARBLE] if z > 50 else [MARBLE, GOLD, MARBLE]), 18), R.random() < .7 and h.torus(g, (x, y, z * .55), 20 * q + 1, 3 * q, (0, 0, 1), GOLD, 20, 6), g.b.link(cyl(x, y, r, 0, z)))
+                    if e: for_levels(e, lvs, make, at=(x, y, 0))
+                    else: fixed.append(own(make))
+                    SOLID.append([name, x, y, r, 0, z])
+                for_levels(f"columns_{si}", lvs, lambda: [g.b.link(m) for q in fixed for m in q])
         elif k == 1:
-            r, n, swings = way["gears"]; pos = line(r, n)
-            for j, (a, z, rr) in enumerate(pos):
-                x, y = put_(a, z, rr, r); show(w.pad(w.circle((x, y), r, 20), z - 13, z, ["yellow", "white"], 3, 3)); show(w.tube([(x, y, z - 60), (x, y, z - 13)], 7, (1, 0, 0), "yellow", 10)); g.b.link(cyl(x, y, r, z - 14, z)); SOLID.append([part, x, y, r, z - 34, z]); cog(f"cog_{wi}_{j}", x, y, z, r + 11, 10 + r // 6); ix, iy = P2(150, a); dial = min(abs((a - 45 - 90 * i + 180) % 360 - 180) for i in range(4)) < 32 and z - 52 > 316; show(w.tube([(ix, iy, 316 if dial else z - 52), (x, y, z - 52)], 5, (0, 0, 1), "white", 8))        # under the clock, not through it
-            ends = [(a0 + HALF, z0, RAD), *pos, (a0 + TURN - HALF, z0 + RISE, RAD)]
-            for s in swings:        # pendulum over the gap before step s
-                p, q = ends[s], ends[s + 1] if s + 1 < len(ends) else ends[-1]; a = (p[0] + q[0]) / 2; zm = (p[1] + q[1]) / 2; top = zm + 196; x, y = P2(RAD, a); i = len(PENDS); X0, Y0 = P2(150, a); show(w.tube([(X0, Y0, top), (x, y, top)], 7, (0, 0, 1), "white", 10)); show(w.ball((x, y, top), 13, "yellow", 14, 8))
-                thing(f"pend_{i}", [w.solid(g, f) for f in (w.tube([(0, 0, -4), (0, 0, -140)], 3.5, (1, 0, 0), "yellow", 8), w.ball((0, 0, -160), 27, "yellow", 18, 12, (.62, .62, 1)), w.tube([(27 * math.cos(t), 0, -160 + 27 * math.sin(t)) for t in [2 * math.pi * v / 20 for v in range(20)]], 3, (0, 1, 0), "halo", 8, True))], (0, 0, 0)); PENDS.append([wi, round(x, 1), round(y, 1), round(top, 1), round(a % 360, 1), 160])
+            tags = []
+            for si, (lvs, r, n, swings, lift) in enumerate(way["gears"]):
+                name = tag(part, lvs); tags.append((name, len(steps), lvs)); pos = line(r, n); fixed = []
+                def fix(make): fixed.extend(own(make))
+                for j, (a, z, rr) in enumerate(pos):
+                    x, y = put_(a, z, rr, r, lv=lvs, n=j); fix(lambda: show(w.pad(w.circle((x, y), r, 20), z - 13, z, ["yellow", "white"], 3, 3))); fix(lambda: show(w.tube([(x, y, z - 60), (x, y, z - 13)], 7, (1, 0, 0), "yellow", 10))); fix(lambda: g.b.link(cyl(x, y, r, z - 14, z))); SOLID.append([name, x, y, r, z - 34, z]); n0 = len(SHAPES); cog(f"cog_{si}_{j}", x, y, z, r + 11, 10 + r // 6); LVS.update({m: set(lvs) for m in list(SHAPES)[n0:]}); ONLY.append([f"cog_{si}_{j}", lvs]); ix, iy = P2(150, a); dial = min(abs((a - 45 - 90 * i + 180) % 360 - 180) for i in range(4)) < 32 and z - 52 > 316; fix(lambda: show(w.tube([(ix, iy, 316 if dial else z - 52), (x, y, z - 52)], 5, (0, 0, 1), "white", 8)))        # under the clock, not through it
+                ends = [(a0 + HALF, z0, RAD), *pos, (a0 + TURN - HALF, z0 + RISE, RAD)]
+                for s in swings:        # pendulum over the gap before step s
+                    p, q = ends[s], ends[s + 1]; a = (p[0] + q[0]) / 2; zm = (p[1] + q[1]) / 2; top = zm + 196 + lift; x, y = P2(RAD, a); X0, Y0 = P2(150, a); fix(lambda: show(w.tube([(X0, Y0, top), (x, y, top)], 7, (0, 0, 1), "white", 10))); fix(lambda: show(w.ball((x, y, top), 13, "yellow", 14, 8))); pend(0, x, y, top, a, len(PENDS) * .37, lvs)
+                for_levels(f"clockwork_{si}", lvs, lambda: [g.b.link(m) for m in fixed])
         elif k == 2:
             r, n, hold = way["feathers"]
             for j, (a, z, rr) in enumerate(line(r, n, 0)):
-                e = f"fea_{wi}_{j}"; x, y = put_(a, z, rr, r, e, fea=1, hold=hold, box=[round(a % 360, 2), r + 20, 86]); o, t = P2(1, a), P2(1, a + 90); ix, iy = P2(150, a); fx = lambda s, d, zz: (x + o[0] * d + t[0] * s, y + o[1] * d + t[1] * s, zz)
-                quads = [[(-r, -66, z), (r, -66, z), (r, 62, z), (-r, 62, z)], [(-r, 62, z - 12), (r, 62, z - 12), (r, -66, z - 12), (-r, -66, z - 12)], [(-r, -66, z - 12), (r, -66, z - 12), (r, -66, z), (-r, -66, z)], [(r, 62, z - 12), (-r, 62, z - 12), (-r, 62, z), (r, 62, z)], [(r, -66, z - 12), (r, 62, z - 12), (r, 62, z), (r, -66, z)], [(-r, 62, z - 12), (-r, -66, z - 12), (-r, -66, z), (-r, 62, z)]]
-                body = g.b.mesh([(outward(q, (x, y, z - 6)), q, 0) for q in [[fx(*c) for c in q] for q in quads]], [CLIP], "convex_single")
-                thing(e, own(lambda: h.blade(g, (ix, iy, z - 26), (o[0], o[1], .045), (t[0], t[1], 0), 370, 2 * r + 26, 6, 8)), (x, y, z)); g.brush("solid_" + e, [body], at=(x, y, z)); SOLID.append([part, x, y, r, z - 12, z])
+                e = f"fea_{wi}_{j}"; x, y = put_(a, z, rr, r, e, fea=1, hold=hold, box=[round(a % 360, 2), r + 32, 270, 140], tol=30); o, t = P2(1, a), P2(1, a + 90); ix, iy = P2(150, a); fx = lambda s, d, zz: (x + o[0] * d + t[0] * s, y + o[1] * d + t[1] * s, zz)
+                feather = lambda mat, physics: own(lambda: h.blade(g, (ix, iy, z - 26), (o[0], o[1], .045), (t[0], t[1], 0), 370, 2 * r + 26, 6, 8, mat=mat, physics=physics))        # solid = exactly what you see, from the tower to the tip (before: a box in the middle, João fell through the ends)
+                thing(e, feather(h.FEATHER, "none"), (x, y, z)); g.brush("solid_" + e, feather(CLIP, "convex_single"), at=(x, y, z)); SOLID.append([part, x, y, r, z - 12, z])
         elif k == 3:
             r, n, vz, shot = way["clouds"]
             c0 = 88 + r; pitch = (ARC - c0) / n; p = [(a0 + HALF + deg(c0 + pitch * j), z0 + 26 + 15 * j, RAD + way["zig"] * (1 if j % 2 else -1)) for j in range(n)]; goals = [(*at_(a, rr), z) for a, z, rr in p[1:]] + [(*at_(a0 + TURN - HALF + 6), z0 + RISE)]        # the first one is a normal jump, then they throw forward, the last one straight into the night
@@ -157,15 +172,32 @@ for wi, way in enumerate(WAYS):
                 steps.append(dict(x=x, y=y, z=A[2], r=rt, e=e, train=len(TRAINS))); TRAINS.append(dict(e=e, a=[round(v, 1) for v in A], b=[round(v, 1) for v in B], way=wi))
                 if i < stops: x, y = put_(marks[i + 1], heights[i + 1], RAD, rs); show(world((x, y, z_ := heights[i + 1] - rs * .95), rs * 1.1, kind + 3)); show(w.pad(w.circle((x, y), rs, 24), heights[i + 1] - 9, heights[i + 1], ["yellow", "white"], 3, 2)); g.b.link(cyl(x, y, rs, heights[i + 1] - 9, heights[i + 1])); SOLID.append([part, x, y, rs, heights[i + 1] - 9, heights[i + 1]])
         else:
-            r, n = way["stars"]; last = None
-            for j, (a, z, rr) in enumerate(line(r, n)):
-                e = f"star_{wi}_{j}"; x, y = put_(a, z, rr, r, e, star=j % 2); thing(e, [w.solid(g, w.shift(star(r, -9, 0, M("c_starside"), M("c_star")), (x, y, z)))], (x, y, z), cyl(x, y, r, z - 9, z)); thing(f"ghost_{wi}_{j}", [w.solid(g, w.shift(star(r * .97, -6, -4, M("c_ghost"), M("c_ghost")), (x, y, z)))], (x, y, z)); SOLID.append([part, x, y, r, z - 9, z])
-                if last: d = math.dist(last, (x, y, z - 5)); u = [(q - p) / d for p, q in zip(last, (x, y, z - 5))]; show(w.tube([tuple(p + v * r * 1.3 for p, v in zip(last, u)), tuple(p - v * r * 1.3 for p, v in zip((x, y, z - 5), u))], 1.1, (-u[1], u[0], 0), M("c_line"), 6))
-                last = (x, y, z - 5)
+            tags = []
+            for si, (lvs, r, n) in enumerate(way["stars"]):
+                name = tag(part, lvs); tags.append((name, len(steps), lvs)); last = None; fixed = []
+                for j, (a, z, rr) in enumerate(line(r, n)):
+                    e = f"star_{si}_{j}"; x, y = put_(a, z, rr, r, e, star=j % 2, lv=lvs, n=j); thing(e, [w.solid(g, w.shift(star(r, -9, 0, M("c_starside"), M("c_star")), (x, y, z)))], (x, y, z), cyl(x, y, r, z - 9, z), on=0 in lvs); thing(f"ghost_{si}_{j}", [w.solid(g, w.shift(star(r * .97, -6, -4, M("c_ghost"), M("c_ghost")), (x, y, z)))], (x, y, z), on=0 in lvs); ONLY.append([f"ghost_{si}_{j}", lvs]); SOLID.append([name, x, y, r, z - 9, z])
+                    if last: d = math.dist(last, (x, y, z - 5)); u = [(q - p) / d for p, q in zip(last, (x, y, z - 5))]; fixed += own(lambda: show(w.tube([tuple(p + v * r * 1.3 for p, v in zip(last, u)), tuple(p - v * r * 1.3 for p, v in zip((x, y, z - 5), u))], 1.1, (-u[1], u[0], 0), M("c_line"), 6)))
+                    last = (x, y, z - 5)
+                for m in fixed: MOVES[m] = f"starline_{si}"
+                g.brush(f"starline_{si}", fixed, on=0 in lvs, solid=False, at=(0, 0, 0)); ONLY.append([f"starline_{si}", lvs])
+            # the inner lane: small crystals, higher jumps, they never go out but they fall at once. In the middle it touches the golden way: change there
+            tags.append(("CRYSTALS", len(steps), None)); r, n, R1 = 22, 5, 292; arc1 = math.radians(TURN - 2 * HALF) * R1; gap = (arc1 - 2 * r * n) / (n + 1)
+            for j in range(n):
+                a = a0 + HALF + math.degrees((gap * (j + 1) + r * (2 * j + 1)) / R1); z = z0 + RISE * (j + 1) / (n + 1); e = f"crystal_{j}"; x, y = put_(a, z, R1, r, e, fea=1, hold=.6, lane=1, n=j + 3); g.brush("solid_" + e, [cyl(x, y, r, z - 12, z)], at=(x, y, z)); SOLID.append(["CRYSTALS", x, y, r, z - 12, z])
+                thing(e, [w.solid(g, w.shift(f, (x, y, z))) for f in (w.pad(w.circle((0, 0), r, 8), -10, 0, "dark", 3, 2), w.pad(w.circle((0, 0), r - 7, 8), -3, .8, "halo", 1, 2))] + own(lambda: (h.torus(g, (x, y, z - 5), r + 1, 2.6, (0, 0, 1), GOLD, 20, 8), h.lathe(g, (x, y, z - 10), [(r - 7, 0), (r * .5, -16), (2, -46)], [M("m_crystal"), M("m_crystal")], 8))), (x, y, z))
+        if k in (0, 1, 5):        # the fast lane, far outside: golden springs. They throw up, the speed and the way are his own
+            R1, r, vz, n = 505, 26, 480, 5; long_ = math.radians(TURN - 2 * HALF) * R1; first_ = 176; gap = (long_ - first_) / n; pts = []
+            for j in range(n):
+                a = a0 + HALF + math.degrees((first_ + gap * j) / R1); z = z0 + 30 + 54 * j; e = f"spring_{k}_{j}"; x, y = put_(a, z, R1, r, e, cloud=1, pad=1, lane=1, vz=vz, n=2 * j); pts.append((x, y, z)); thing(e, own(lambda: (show(star(r * .8, -7, 0, M("c_starside"), M("c_star"))), h.torus(g, (0, 0, -4), r + 5, 3, (0, 0, 1), SHINE, 32, 8), h.torus(g, (0, 0, -16), r * .72, 2.4, (0, 0, 1), SHINE, 28, 6), h.torus(g, (0, 0, -27), r * .45, 1.8, (0, 0, 1), SHINE, 24, 6))), (0, 0, 0))
+            q0_, q1_ = at_(a0 + HALF - 1, 472), at_(a0 + TURN - HALF + 2, 470); way_ = [(*q0_, z0), *pts, (*q1_, z0 + RISE)]
+            for j, (p, q) in enumerate(zip(way_, way_[1:])): l = math.dist(p[:2], q[:2]); u = [(q[c] - p[c]) / l * 14 for c in (0, 1)]; fly("SPRINGS", (p[0] + u[0], p[1] + u[1], p[2]), (q[0] - u[0], q[1] - u[1], q[2]), 200, vz if j else 302, skip=("SPRINGS",), air=45)
         sections.append(dict(kind=part.lower().split()[0], steps=steps, **more)); rests.append(terrace(k + 1, TURN * (k + 1), Z[k + 1], way, k == 5, PARTS[k + 1] if k < 5 else None))
         if k in (0, 1, 2, 5):        # normal jumps from step to step, at the edges
-            line_ = [(*at_(a0 + HALF - 1), z0, 0), *[(q["x"], q["y"], q["z"], q["r"]) for q in steps], (*at_(a0 + TURN - HALF + 1), z0 + RISE, 0)]
-            for p, q in zip(line_, line_[1:]): d = math.dist(p[:2], q[:2]); u = [(q[c] - p[c]) / d for c in (0, 1)]; fly(part, (p[0] + u[0] * (p[3] + 10), p[1] + u[1] * (p[3] + 10), p[2]), (q[0] - u[0] * (q[3] + 8), q[1] - u[1] * (q[3] + 8), q[2]), 2 * p[3] + 20 if p[3] else 100, skip=(part,))
+            tags = [(part, 0, None)] if tags == [part] else tags
+            for (name, i0, lvs), nxt in zip(tags, [*tags[1:], (0, len(steps) - (5 if k in (0, 1, 5) else 0), 0)]):
+                R1 = 292 if name == "CRYSTALS" else RAD; line_ = [(*at_(a0 + HALF - 1, max(R1, 336)), z0, 0), *[(q["x"], q["y"], q["z"], q["r"]) for q in steps[i0:nxt[1]]], (*at_(a0 + TURN - HALF + 1, max(R1, 336)), z0 + RISE, 0)]
+                for p, q in zip(line_, line_[1:]): d = math.dist(p[:2], q[:2]); u = [(q[c] - p[c]) / d for c in (0, 1)]; fly(name, (p[0] + u[0] * (p[3] + 10), p[1] + u[1] * (p[3] + 10), p[2]), (q[0] - u[0] * (q[3] + 8), q[1] - u[1] * (q[3] + 8), q[2]), 2 * p[3] + 20 if p[3] else 100, skip=(name,), air=AIR[lvs[0]] if lvs else 0)
     # the start: a gate with the name, golden floor line to the first column
     B = base - 7; c = P2(RAD, B); ux, uy = P2(1, B); arch = [(c[0] + ux * 86 * math.cos(math.radians(t)), c[1] + uy * 86 * math.cos(math.radians(t)), 60 + 100 * math.sin(math.radians(t))) for t in range(0, 181, 12)]; show(w.tube([(c[0] + ux * 86, c[1] + uy * 86, 0), *arch, (c[0] - ux * 86, c[1] - uy * 86, 0)], 11, (-uy, ux, 0), lambda i, j: "yellow" if i % 5 == 2 else "white", 14))
     sign([(way["name"], .46, " ".join(map(str, way["color"])) + " 255", 6, ""), ("", .22, "255 90 90 255", -20, f"door_{wi}")], c, 208, (B - 90) % 360, 176, 62)
@@ -213,7 +245,7 @@ thing("halo", own(lambda: h.torus(g, (0, 0, 0), 210, 12, (0, 0, 1), SHINE, 72, 1
 for s in (-1, 1): h.wing(g, (s * 850, 190, BALL_Z - 700), s, 1900, .10); show(w.tube([(s * 585, -150, BALL_Z - 400), (s * 740, -40, BALL_Z - 440), (s * 880, 190, BALL_Z - 420)], [30, 24, 34], (0, 0, 1), "yellow", 14))
 for i in range(10): a = 36 * i + 10; x, y = P2(R.uniform(840, 1500), a); h.cloud(g, x, y, R.uniform(300, 2300), R.uniform(120, 260), R, balls=6)
 # ---------------------------------------------------------------- the desk, the board, where people stand
-DESKS = [[*P2(640, 78), 42]]; x, y, z = DESKS[0]; h.lathe(g, (x, y, 0), [(22, 38), (24, 32), (14, 26), (12, 10), (24, 0)], [GOLD, MARBLE, MARBLE, GOLD], 16, "default"); g.brush("desk_0", [g.cube((x - 18, y - 18, 38), (x + 18, y + 18, 45), M("white"))], color="255 205 90", at=(x, y, z))
+DESKS = [[*P2(640, 78), 42]]; x, y, z = DESKS[0]; h.desk(g, x, y, 0, 258)
 LINES = 9; BY = -700; g.block((290, BY - 8, 60), (610, BY + 8, 350), M("dark")); show(w.tube([(450 + x, BY, zz) for x, zz in w.round_rect(-166, 54, 166, 356, 16, 4)], 9, (0, 1, 0), "yellow", 10, True)); [show(w.tube([(450 + x, BY, 0), (450 + x, BY, 50)], 14, (1, 0, 0), "white", 12)) for x in (-120, 120)]
 for i in range(LINES): g.text("", (450, BY + 9.5, 330 - 31 * i), 90, .40 if i else .56, "255 215 90 255" if not i else "255 255 255 255", f"board_{i}", 64)
 for i in range(LINES): g.text("", (450, BY - 9.5, 330 - 31 * i), 270, .40 if i else .56, "255 215 90 255" if not i else "255 255 255 255", f"board_{i}", 64)
@@ -223,7 +255,9 @@ art.sheet(g, "storm_a", [(-1500, -1500, 0), (1500, -1500, 0), (1500, 1500, 0), (
 # ---------------------------------------------------------------- is anything in the way? The body of a jumping player against everything solid
 def blocked():
     bad = []; hits = lambda p, skip: [s[0] for s in SOLID if s[0] not in skip and (p[2] < s[5] - 1 and p[2] + 72 > s[4] and ((math.hypot(p[0] - s[1], p[1] - s[2]) < s[3] + 17) if len(s) == 6 else (s[1] - 17 < math.hypot(p[0], p[1]) < s[2] + 17 and abs((math.degrees(math.atan2(p[1], p[0])) - (s[3] + s[6]) / 2 + 180) % 360 - 180) < (s[6] - s[3]) / 2 + 2.4)))]
+    lv_ = lambda n: set(n.split("@")[1].split("+")) if "@" in n else {"0", "1", "2", "3"}
     for name, pts, skip, need, have in FLIGHTS:
+        skip = skip | {s_[0] for s_ in SOLID if not lv_(s_[0]) & lv_(name)}        # what is there for another difficulty is not in the way
         for i, c in enumerate(pts[1:-1]): bad += [(name, x, i) for x in hits(c, skip) if not (x == "terrace" and (i < 5 or i > 17))]
         if need > have * .93: bad.append((name, "too far", round(need), round(have)))
     o = [q / BALL for q in hole_at(HOLES[0])]
@@ -245,7 +279,7 @@ def overlaps():
                 a, b, c = p[0], p[i], p[i + 1]; n = int(min(60, max(1, math.ceil(max(np.linalg.norm(b - a), np.linalg.norm(c - a), np.linalg.norm(c - b)) / step)))); u, v = np.meshgrid(np.arange(n + 1) / n, np.arange(n + 1) / n); k = u + v <= 1.0001; out.append(a + u[k][:, None] * (b - a) + v[k][:, None] * (c - a))
         return np.concatenate(out)
     linked = set(g.b.kids); seen = {i: q for i, (q, mats) in SHAPES.items() if (i in linked or i in MOVES) and not any("tools" in m for m in mats)}; box_ = {i: (np.min([v[:3] for p in q for v in p], 0), np.max([v[:3] for p in q for v in p], 0)) for i, q in seen.items()}; cache = {}; bad = {}
-    turning = [(name, (x, y, z), (0, 0, 1), (x, y, z)) for name, x, y, z, _ in COGS] + [(f"wheel_{i}", (x, y, z), (*P2(1, a), 0), (0, 0, 0)) for i, (x, y, z, a, _) in enumerate(WHEELS)] + [(f"pend_{i}", (x, y, z), (*P2(1, a + 90), 0), (0, 0, 0)) for i, (_, x, y, z, a, _) in enumerate(PENDS)]; room = {}
+    turning = [(name, (x, y, z), (0, 0, 1), (x, y, z)) for name, x, y, z, _ in COGS] + [(f"wheel_{i}", (x, y, z), (*P2(1, a), 0), (0, 0, 0)) for i, (x, y, z, a, _) in enumerate(WHEELS)] + [(f"pend_{i}", (x, y, z), (*P2(1, a + 90), 0), (0, 0, 0)) for i, (_, x, y, z, a, *_) in enumerate(PENDS)]; room = {}
     for name, c, ax, zero in turning:
         own_ = np.concatenate([dots(seen[i]) for i, m in MOVES.items() if m == name and i in seen]) - zero
         if name[0] == "w": h_, r_ = own_[:, 2], np.hypot(own_[:, 0], own_[:, 1])
@@ -253,20 +287,21 @@ def overlaps():
         else: h_, r_ = own_[:, 2], np.hypot(own_[:, 0], own_[:, 1])
         room[name] = (np.array(c, float), np.array(ax, float), h_.min(), h_.max(), r_.max(), 0 if name[0] == "w" else r_.min())
     skip = lambda name, i: MOVES.get(i) == name or MOVES.get(i, "").startswith(("star", "comet", "storm", "gust", "hand", "halo", "ring", "orb", "sun", "corona", "path", "cloud", "ghost", "plan", "hop", "lit", "hour", "minute", "wheel", "cog", "pend"))
+    all_ = {0, 1, 2, 3}; lvs_ = lambda name: next((LVS[i] for i, m in MOVES.items() if m == name and i in LVS), all_)
     for name, (c, ax, h0, h1, r1, r0) in room.items():
         for i in seen:
             lo, hi = box_[i]
-            if skip(name, i) or (lo > c + r1 + 9).any() or (hi < c - r1 - 9).any(): continue
+            if skip(name, i) or not lvs_(name) & LVS.get(i, all_) or (lo > c + r1 + 9).any() or (hi < c - r1 - 9).any(): continue
             if i not in cache: cache[i] = dots(seen[i])
             q = cache[i] - c; hh = q @ ax; rr = np.linalg.norm(q - hh[:, None] * ax, axis=1); inside = (hh > h0 + .5) & (hh < h1 - .5) & (rr < r1 - .5) & (rr > r0 + .5)
-            if name[0] == "p": inside &= (np.degrees(np.arctan2(np.linalg.norm(q - hh[:, None] * ax - (0, 0, 1) * q[:, 2:3], axis=1), -q[:, 2])) < 56) & (rr > 16)        # it swings 46 degrees to both sides
+            if name[0] == "p": inside &= (np.degrees(np.arctan2(np.linalg.norm(q - hh[:, None] * ax - (0, 0, 1) * q[:, 2:3], axis=1), -q[:, 2])) < (46 if PENDS[int(name[5:])][0] else 56)) & (rr > 16)        # it swings 46 degrees to both sides, over the hop plates 36
             if name[0] == "w": tower = np.hypot(cache[i][:, 0], cache[i][:, 1]) < TOWER * 1.03; inside &= ~tower        # the axle is in the tower
             if inside.any(): m = cache[i][inside].mean(0); bad.setdefault(name, []).append((MOVES.get(i) or seen_name(i), tuple(int(v) for v in m)))
     names = list(room)
     for a in range(len(names)):        # two turning things
         for b in range(a):
             (c, ax, h0, h1, r1, _), (d, bx, k0, k1, s1, _) = room[names[a]], room[names[b]]
-            if np.linalg.norm(c - d) > r1 + s1 + 40: continue
+            if np.linalg.norm(c - d) > r1 + s1 + 40 or not lvs_(names[a]) & lvs_(names[b]): continue
             t = np.linspace(0, 2 * np.pi, 180); ring_ = lambda c, ax, h, r: (lambda u: c + ax * h + r * (np.cos(t)[:, None] * u + np.sin(t)[:, None] * np.cross(ax, u)))(np.cross(ax, (0, 0, 1)) if abs(ax[2]) < .9 else np.array((1., 0, 0))); q = np.concatenate([ring_(d, bx, h, r) for h in (k0, k1) for r in (s1, s1 * .8)]) - c; hh = q @ ax; rr = np.linalg.norm(q - hh[:, None] * ax, axis=1); inside = (hh > h0) & (hh < h1) & (rr < r1)
             if inside.any() and "p" not in names[a][0] + names[b][0]: bad.setdefault(names[a], []).append((names[b], tuple(int(v) for v in (c + d) / 2)))
     dials = [i for i, (_, mats) in SHAPES.items() if M("c_dial") in mats]        # and nothing goes through a clock
@@ -278,6 +313,48 @@ def overlaps():
             q = cache[k] - c; hh = q @ ax; rr = np.linalg.norm(q - hh[:, None] * ax, axis=1); inside = (hh > 11) & (hh < 40) & (rr < 80)
             if inside.any(): bad.setdefault("clock", []).append((MOVES.get(k) or seen_name(k), tuple(int(v) for v in cache[k][inside].mean(0))))
     return bad
+def crowded():
+    """THE MOON: every part and every terrace needs its own place. Nothing closer than 14 to a thing of another part, no thing of another part in the room over a floor or in the way of a jump (body 32 x 32 x 72). Parts for different difficulties are never there together"""
+    import numpy as np
+    keys = list(SHAPES); group = {}; [group.update({keys[i]: name for i in range(a, b)}) for name, a, b in GROUPS]; lv = lambda n: set(n.split("@")[1].split("+")) if "@" in n else {"0", "1", "2", "3"}; both = lambda a, b: bool(lv(a) & lv(b)); base = lambda n: n.split("@")[0]
+    linked = set(g.b.kids); got = {}; soft = ("h_soft", "c_line", "c_beam", "tools", "c_storm", "m_wind")
+    for i, (q, mats) in SHAPES.items():
+        if (i in linked or i in MOVES) and not any(k in m for m in mats for k in soft) and not MOVES.get(i, "").startswith(("hand", "gust", "comet", "storm", "halo", "ring", "sun", "corona", "orb", "path")) and max(v[2] for p in q for v in p) > TOP + 20: got.setdefault(group.get(i, "the rest"), []).extend(q)
+    pts = {}
+    for name, q in got.items():        # points on every face, 10 apart
+        out = []
+        for p in q:
+            p = np.array([v[:3] for v in p], float)
+            for i in range(1, len(p) - 1):
+                a, b, c = p[0], p[i], p[i + 1]; n = int(min(60, max(1, math.ceil(max(np.linalg.norm(b - a), np.linalg.norm(c - a), np.linalg.norm(c - b)) / 10)))); u, v = np.meshgrid(np.arange(n + 1) / n, np.arange(n + 1) / n); k = u + v <= 1.0001; out.append(a + u[k][:, None] * (b - a) + v[k][:, None] * (c - a))
+        pts[name] = np.concatenate(out)
+    bad = {}; order_ = ["terrace 0"]; [order_.extend([n, f"terrace {k + 1}"]) for k, n in enumerate(NAMES)]; near = lambda a, b: base(a) in order_ and base(b) in order_ and abs(order_.index(base(a)) - order_.index(base(b))) <= 1
+    cell = lambda q: q[:, 0] * 4_000_000 + q[:, 1] * 2000 + q[:, 2]; vox = {n: np.unique(np.floor((q[np.hypot(q[:, 0], q[:, 1]) > 135] + 5000) / 14).astype(np.int64), axis=0) for n, q in pts.items()}        # rings around the spire belong there
+    for a in vox:        # two parts touch
+        if a in ("the rest", "terrace 6"): continue        # the ring of the beam stands on the last terrace
+        big = np.unique(np.concatenate([cell(vox[a] + (i, j, k)) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)]))
+        for b in vox:
+            if b == a or base(a) == base(b) or not both(a, b) or near(a, b): continue
+            hit = np.isin(cell(vox[b]), big)
+            if hit.any(): bad.setdefault((a, b), tuple(int(v) for v in vox[b][hit].mean(0) * 14 - 5000))
+    for k, t in enumerate(rests):        # the room over a terrace
+        for b, q in pts.items():
+            if b in (f"terrace {k}", "the rest") or b == "LADDERS" and k == 0: continue
+            d, a = np.hypot(q[:, 0], q[:, 1]), np.degrees(np.arctan2(q[:, 1], q[:, 0])); m = (d > 318) & (d < 482) & (abs((a - t["a"] + 180) % 360 - 180) < HALF - 1) & (q[:, 2] > t["z"] + 2) & (q[:, 2] < t["z"] + 200)
+            if m.any(): bad[(f"over terrace {k}", b)] = tuple(int(v) for v in q[m].mean(0))
+    for name, way, *_ in FLIGHTS:        # and every jump
+        if base(name) not in NAMES and "ladder" not in name: continue
+        p = np.array(way); me = "LADDERS" if "ladder" in name else name
+        for b, q in pts.items():
+            if b == me or not both(me, b): continue
+            c = q[(q > p.min(0) - (17, 17, 3)).all(1) & (q < p.max(0) + (17, 17, 75)).all(1)]
+            if not len(c): continue
+            for i, v in enumerate(p):
+                if near(me, b) and not 5 < i < 18: continue
+                m = (abs(c[:, 0] - v[0]) < 16.5) & (abs(c[:, 1] - v[1]) < 16.5) & (c[:, 2] > v[2] + 1) & (c[:, 2] < v[2] + 73)
+                if m.any(): bad[("jump " + name, b)] = tuple(int(x) for x in v); break
+    return bad
+c_ = crowded(); print("parts of the moon in each other's way:", len(c_)); [print("  CROWDED", k, v) for k, v in c_.items()]; assert not c_ or "--look" in sys.argv
 def seen_name(i): return "+".join(m.split("/")[-1].replace(".vmat", "") for m in SHAPES[i][1])
 o_ = overlaps(); assert not o_ or "--look" in sys.argv, o_; o_ and [print("OVERLAP", k, v) for k, v in o_.items()]; print("overlaps:", len(o_))
 for n_ in dict.fromkeys(f[0] for f in FLIGHTS if f[0][:7] != "ladder "): q = [(round(f[3]), round(f[4])) for f in FLIGHTS if f[0] == n_]; print(f"{n_}: {len(q)} jumps, speed needed at most {max(a for a, _ in q)}")
@@ -312,15 +389,20 @@ CSS = """.Run { horizontal-align: center; margin-top: 98px; flow-children: right
 TESTS = (("bots", "8 BOTS"), ("kick", "KICK BOTS"), ("next", "NEXT PART"), ("win", "TO THE BEAM"), ("feather", "DROP FEATHERS"), ("storm", "STORM HIGHER")); g.hud("climb", ui.layout("climb", "SKY CLIMB", 7, 8, 4, extra, TESTS), ui.style(CSS).replace(ui.BOX, "background-color: gradient(linear, 0% 0%, 0% 100%, from(#1a2140f2), to(#0c0f1df2)); border: 2px solid #d9a441; border-radius: 10px;"))
 # ---------------------------------------------------------------- light, sky, sounds
 art.sky(g); art.far_island(g, -6200, 3600, 300, 640, 80, 6); art.far_island(g, 6600, 2300, -300, 760, 81, 6); art.far_island(g, 5000, -5600, 200, 560, 82, 6)
-g.b.probe((-900, -900, -60), (900, 900, 1050), 96); g.b.probe((-900, -900, 1050), (900, 900, 2420), 96); g.b.probe((-1700, -1700, -400), (1700, 1700, 4900), 256); g.b.probe((-620, -620, 2420), (620, 620, 4100), 96); g.b.cubemap((0, -500, 300), (-900, -900, -60), (900, 900, 1050), 1); g.b.cubemap((330, 0, 1650), (-560, -560, 1150), (560, 560, 2300), 2); g.b.cubemap((0, -200, TOP + 120), (-900, -900, TOP - 40), (900, 900, 4900), 1)
+g.b.probe((-900, -900, -60), (900, 900, 1050), 96); g.b.probe((-900, -900, 1050), (900, 900, 2420), 96); g.b.probe((-1700, -1700, -400), (1700, 1700, 5000), 256); g.b.probe((-660, -660, 2420), (660, 660, 4200), 96); g.b.cubemap((0, -500, 300), (-900, -900, -60), (900, 900, 1050), 1); g.b.cubemap((330, 0, 1650), (-560, -560, 1150), (560, 560, 2300), 2); g.b.cubemap((0, -200, TOP + 120), (-900, -900, TOP - 40), (900, 900, 5000), 1)
 g.lamp(SUN_AT, 11000, 1300, "255 206 130"); [g.lamp((*P2(300, 45 + 90 * k), z), 2400, 900, "130 155 255") for k, z in enumerate((1330, 1800, 1420, 1900))]
 for wi in (0,): x, y = ROUTES[wi]["rests"][6]["x"], ROUTES[wi]["rests"][6]["y"]; g.lamp((x, y, Z[6] + 150), 900, 420, "255 232 180")
 for k in range(4): g.lamp((*P2(250, 45 + 90 * k), TOP + 170), 240, 700, "255 244 220", f"live_{k}", True)
 for i in range(6): g.fx(f"confetti_{i}", "particles/pet_photo/confetti/photo_confetti.vpcf"); g.fx(f"spark_{i}", "particles/impact_fx/impact_spark_spray_large.vpcf")
-NOTES = 12
+NOTES = 12; EARS = 64
 for n, f, far, v in (("beep", "ui/counter_beep", 4000, .5), ("go", "ui/counter_beep_done", 4000, .7), ("win", "ui/armsrace_level_up_e", 4000, .8), ("party", "ui/chickens/photobooth_fx_confetti_01", 4000, .6), ("click", "ui/menu_accept", 500, .6), *[(f"n{i}", f"climb/n{i}", 700, .45) for i in range(NOTES)], *[(n, "climb/" + n, far, v) for n, far, v in (("saved", 1200, .6), ("fall", 900, .5), ("cloud", 1100, .6), ("hit", 1100, .7), ("tick", 900, .22), ("drop", 900, .4), ("beam", 2600, .8), ("horn", 6000, .6), ("thunder", 6000, .7))]): g.sound(n, f, far, v)
 SONG = os.path.join(HERE_, "song.wav"); MUSIC = os.environ.get("SONG_SECONDS") or (open(SONG + ".txt").read() if os.path.exists(SONG) else 0)        # a real song: the file is not in git
-if MUSIC: g.sound("music", "climb/music", 4500, .30)
+if MUSIC:        # every player hears it for himself, see music() in climb.js
+    g.sound("music", "climb/song/song", 9000, .30); g.sound("silence", "climb/tick", 9000, 0.0); TRIG = "materials/tools/toolstrigger.vmat"; lo, hi = ((-2600, -2600, -600), (2600, 2600, 5600))
+    for i in range(EARS): g.b.point(dict(classname="filter_activator_name", targetname=f"only_ear{i}", filtername=f"ear{i}", Negated=0), (0, 0, 60))
+    for scape, event, trigger in (("scape_song", "climb.music", "hear"), ("scape_silence", "climb.silence", "hush")):
+        g.b.point(dict(classname="env_soundscape_triggerable", targetname=scape, radius=-1, soundscape="Nothing", enablesoundevent=1, soundevent=event, StartDisabled=0), (0, 0, 1900))
+        for i in range(EARS): g.b.link(g.b.brush_entity(dict(classname="trigger_soundscape", targetname=f"{trigger}_{i}", soundscape=scape, spawnflags=1, StartDisabled=1, filtername=f"only_ear{i}"), [g.b.mesh([(n, p, 0) for n, p, _ in box(lo, hi)], [TRIG], "convex_single")]))
 def noises(folder):
     import numpy as np, noises as q
     from music import R as rate, hz, note, save
@@ -331,7 +413,7 @@ def noises(folder):
     s = np.zeros(int(rate * 1.8)); [add(s, bell(n, 1.2, 4), .09 * i, .6) for i, n in enumerate((72, 76, 79, 84))]; save(folder, "saved", s); save(folder, "fall", np.sin(2 * np.pi * (520 * t - 300 * t ** 2)) * np.exp(-4 * t) * np.minimum(1, t / .01) + .3 * soft(20) * np.exp(-5 * t))
     save(folder, "cloud", np.sin(2 * np.pi * (190 * t + 420 * t ** 2)) * np.exp(-6 * t) * np.minimum(1, t / .01) + .8 * soft(30) * np.exp(-((t - .12) / .12) ** 2)); save(folder, "hit", bell(45, .9, 7) + .5 * soft(8) * np.exp(-40 * t)); save(folder, "tick", bell(91, .2, 30)[:int(rate * .2)]); save(folder, "drop", soft(16) * np.exp(-((t - .25) / .16) ** 2))
     s = np.zeros(int(rate * 3.4)); [add(s, bell(n, 1.6, 2.5), .12 * i, .5) for i, n in enumerate((60, 64, 67, 72, 76, 79, 84, 88))]; save(folder, "beam", s); save(folder, "horn", np.concatenate([sum(q.horn(hz(n), .25) for n in (57, 60, 64)), np.zeros(int(rate * .06)), sum(q.horn(hz(n), 1.0) for n in (57, 60, 64, 69))])); u = np.arange(int(rate * 2.6)) / rate; big = np.convolve(rng.normal(size=len(u)), np.ones(90) / 90, "same") * 9; save(folder, "thunder", big * np.exp(-1.7 * u) * (.6 + .4 * np.sin(2 * np.pi * 7 * u)) * np.minimum(1, u / .01))
-    if MUSIC: shutil.copy(SONG, os.path.join(folder, "music.wav"))
+    if MUSIC: song_mp3(SONG, "climb")
 def pictures():
     import numpy as np; from PIL import Image, ImageDraw, ImageFilter
     pic = lambda a: Image.fromarray(np.clip(a, 0, 255).astype("u1")); W, H = 4096, 2048; rng = np.random.default_rng(11); big = lambda s, p: np.asarray(Image.fromarray(art.noise(1024, s, p).astype("f4")).resize((W, H), Image.BICUBIC)); y = np.linspace(0, 1, H)[:, None]; x = np.linspace(0, 1, W)[None]; warp, soft, fine = big(61, 2.1), big(62, 1.9), big(63, 1.4)
@@ -361,4 +443,4 @@ def pictures():
     s = np.mgrid[:512, :128]; side = np.sin(np.pi * (s[1] + .5) / 128) ** 1.4; up = np.minimum(1, s[0] / 90); glow("c_beam", picture=pic(np.ones((512, 128, 3)) * (255, 240, 198)), mask=pic(255 * .55 * side * up)); q = art.noise(1024, 71, 2.0); e = np.mgrid[:1024, :1024] / 1023 - .5; edge = np.clip((.5 - np.hypot(*e)) * 7, 0, 1); glow("c_storm", picture=pic((np.array((34, 30, 52.)) + 80 * np.clip(q - .45, 0, 1)[..., None])), mask=pic(255 * edge * np.clip(.62 + .6 * (q - .4), 0, .96)))
 if __name__ == "__main__":
     if "--script" not in sys.argv: lit("dark", (30, 38, 56), line=1); glow("white"); art.materials(); h.materials(); w.materials(); pictures(); moon_materials(); noises(os.path.join(OUT, "sounds", "climb"))
-    g.finish(dict(rad=RAD, half=HALF, out=PLAZA_R, top=TOP, ball=[BALL, BALL_Z], parts=PARTS, routes=ROUTES, cogs=COGS, pends=PENDS, trains=TRAINS, clocks=CLOCKS, wheels=WHEELS, sun=SUN_AT, orbits=ORBITS, podium=PODIUM, desks=DESKS, seats=SEATS, seats2=SEATS2, hands=HANDS, streams=STREAMS, stand=CT, lines=LINES, notes=NOTES, music=float(MUSIC)), SEATS[:20], [tuple(c) for c in CT[:10]], moon=h.SUN, sun=(42, 62))
+    g.finish(dict(rad=RAD, half=HALF, out=PLAZA_R, top=TOP, ball=[BALL, BALL_Z], parts=PARTS, routes=ROUTES, cogs=COGS, pends=PENDS, trains=TRAINS, clocks=CLOCKS, wheels=WHEELS, sun=SUN_AT, orbits=ORBITS, podium=PODIUM, desks=DESKS, seats=SEATS, seats2=SEATS2, hands=HANDS, bulge=BULGE, walls=[WALLS[4 * i:4 * i + 4] for i in range(4)], only=ONLY, streams=STREAMS, stand=CT, lines=LINES, notes=NOTES, ears=EARS, music=float(MUSIC)), SEATS[:20], [tuple(c) for c in CT[:10]], moon=h.SUN, sun=(42, 62))

@@ -41,6 +41,8 @@ Both ports were accepted by João on 2026-12-26 (Undertale "all good and perfect
 | Flat displacement signs and posters | walk-through | solid again (`tools/bsp_disp.py` lists shape and flags). In Arcade the way to a secret ran over the top edges **[confirmed]** |
 | Curves of surf ramps | merged into one big mesh, players stop dead at the joints | one convex hull per original piece, `7-surf-and-movement.md` **[confirmed]** |
 | `point_worldtext` size | 4 times too small | `font_size` x 4 at 0.25 units per pixel **[likely]** |
+| `point_worldtext`: letters missing or in a heap | `font_size` too big: at 200 a W is missing, at 256 most letters | stay at 160 or less, `g.text` uses 144 at most **[measured]** |
+| A surface flickers when the camera moves | two materials at the same height (z-fighting) | `tools/check_flicker.py MAP.vmap`, move one by 1 unit **[seen]** |
 | Button that only reacts to damage (`spawnflags` 513) | E does nothing | add 1024 (use), and make tiny buttons bigger **[likely]** |
 | Button output `OnIn` | changed on all buttons without testing it | `OnPressed` **[confirmed]** |
 | Damage filters for "no fall damage" | lost | the script checks boxes and cancels the damage **[confirmed]** |
@@ -57,6 +59,7 @@ Both ports were accepted by João on 2026-12-26 (Undertale "all good and perfect
 | Signs and posters are missing | the importer drops every face with displacement data, also flat ones | find `dispinfo` in the original .vmf and add thin boxes (`fix_playtest3.py`) **[likely]** |
 | `point_worldtext` is upside down | wrong roll | roll +90 with the same yaw; the text grows up from its origin **[likely]** |
 | An animated picture shows all frames at once | CS2 has no animated texture like the old one | one skin per frame on a small model, script sends the input `Skin` **[likely]** |
+| The map compiler stops with `accessviolation` right after it read the .vmap | one mesh had parts that touch in only one corner point (bars of a frame, 2026-12-27). It built after they were moved apart | move the parts 1 unit apart. `tools/meshgen.py` now refuses such a mesh and prints the corner |
 
 ### All lamps equally bright after the import (Arcade, 2026-12-24)
 Cause: the importer wrote 1000 lumens (or less for the strongest lamps) instead of the old `_light` value. Fix: match lamps by position with the original `.vmf`, see `projects/arcade/fix_lighting.py`.

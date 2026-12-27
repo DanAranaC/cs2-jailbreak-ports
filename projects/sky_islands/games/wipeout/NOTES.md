@@ -31,7 +31,7 @@ Desk (E), 4 levels, who is safe, damage, 8 advanced lines, 6 modifiers. Two cann
 - The simulator has simple movement, bots run the course on every level. It shows that a part can be done, not how hard it feels.
 
 ## Ideas from others
-San Palmora has a wipeout with big balls and turning arms. Nothing of it was copied. The water is our own picture. **Only the trees on the far islands are borrowed** (`art.far_island`), they must be replaced before anything is published.
+San Palmora has a wipeout with big balls and turning arms. Nothing of it was copied. The water is our own picture. The trees on the far islands are from CS2 (`art.FAR`, since 2026-12-27, borrowed before).
 
 ## What the pictures showed (2026-12-26)
 - **CS2 translates single words on the screen**: `RIVER` became "Rio" on a Portuguese PC (it is a word in Valve's own texts). Use two words.

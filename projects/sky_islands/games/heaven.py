@@ -3,8 +3,9 @@ Everything here is calculated by us, only the small angel statue (heaven.ANGEL) 
 import math, os, random
 import art
 from common import *
-MARBLE, GOLD, FEATHER, SOFT, IVORY, PLAZA, PAVE, SHINE, BEAM = (M(n) for n in ("h_marble", "h_gold", "h_feather", "h_soft", "h_ivory", "h_plaza", "h_pave", "h_shine", "h_beam"))
+MARBLE, GOLD, FEATHER, SOFT, IVORY, PLAZA, PAVE, SHINE, BEAM, DESK = (M(n) for n in ("h_marble", "h_gold", "h_feather", "h_soft", "h_ivory", "h_plaza", "h_pave", "h_shine", "h_beam", "h_desk"))
 ANGEL = "models/de_cbble/statue/statue_angel_1.vmdl"
+PAD = .03        # so far the quarter of h_plaza goes over its edges, so that no line shows where two quarters meet
 def materials():
     import numpy as np; from PIL import Image, ImageDraw
     pic = lambda a: Image.fromarray(np.clip(a, 0, 255).astype("u1")); n = 1024; soft, fine, warp = art.noise(n, 21, 2), art.noise(n, 22, 1.2), art.noise(n, 23, 1.8); y, x = np.mgrid[:n, :n] / n; white, gold = np.array((219, 214, 208.)), np.array((214, 158, 58.))
@@ -18,18 +19,34 @@ def materials():
     art.shiny("h_gold", pic(np.array((255, 196, 84.)) * (.86 + .2 * fine)[..., None]), .5, .22); art.shiny("h_soft", pic(np.array((236, 232, 230.)) * (.95 + .06 * soft)[..., None]), .4, .95); glow("h_shine", (1., .86, .48))
     # a feather: quill in gold, slanted barbs, gold tip. Picture: left - right = across, top = tip
     m = 1024; yy, xx = np.mgrid[:m, :m] / m; d = abs(xx - .5) * 2; barb = .5 + .5 * np.sin((yy * 90 + d * 26) * 2 * np.pi / 2); rag = art.noise(m, 25, 1.5, (1, .4)); v = 1 - .13 * barb * (.3 + d) - .10 * d ** 2 - .05 * rag; c = np.array((232, 228, 223.)) * v[..., None]; t = np.clip((.2 - yy + .05 * (rag - .5)) / .16, 0, 1)[..., None] * .75; c = c * (1 - t) + gold * 1.05 * v[..., None] * t; c = np.where((d < .035)[..., None], gold, c); c = np.where((abs(d - .97) < .03)[..., None], c * .55 + gold * .5, c); lit("h_feather", None, picture=pic(c), rough=.6)
+    # only the quarter north east is kept, disc() mirrors it: twice as sharp for the same size
     # the floor of the plaza: a sun with rays, rings, and twelve pairs of feathers around it
-    k = 2048; im = Image.new("RGB", (k * 2, k * 2), (240, 236, 228)); w = ImageDraw.Draw(im); C = k; P = lambda r, a: (C + r * k * math.cos(math.radians(a)), C - r * k * math.sin(math.radians(a))); G, L, B = (226, 172, 68), (250, 226, 160), (112, 158, 206)
+    k = 4096; pad_ = round(k * PAD); C = k + pad_; im = Image.new("RGB", (C * 2, C * 2), (232, 226, 214)); w = ImageDraw.Draw(im); P = lambda r, a: (C + r * k * math.cos(math.radians(a)), C - r * k * math.sin(math.radians(a))); G, L, B = (226, 172, 68), (250, 226, 160), (112, 158, 206)
     disc = lambda r, col: w.ellipse((C - r * k, C - r * k, C + r * k, C + r * k), fill=col); disc(1, (232, 226, 214)); disc(.985, G); disc(.965, (244, 240, 233))
-    for i in range(72): w.line([P(.88, i * 5), P(.965, i * 5)], fill=G, width=6)
+    for i in range(72): w.line([P(.88, i * 5), P(.965, i * 5)], fill=G, width=12)
     disc(.88, G); disc(.868, (206, 222, 238)); disc(.80, G); disc(.79, (246, 242, 235))
+    broad = lambda r: math.degrees(math.atan((.0202 + (r - .34) / .26 * .0362 if r < .6 else .0564 * (.77 - r) / .17) / r))        # half of the feather at this radius, in degrees: its lines end before its edge
     for i in range(24):
         a = i * 15
-        if i % 2: w.polygon([P(.34, a - 3.4), P(.60, a - 5.4), P(.77, a), P(.60, a + 5.4), P(.34, a + 3.4)], fill=(222, 232, 243), outline=G, width=5); w.line([P(.34, a), P(.77, a)], fill=G, width=6); [w.line([P(.36 + .04 * j, a), P(.385 + .04 * j, a + s * (3.2 + 1.3 * min(j, 9 - j) * .35))], fill=(190, 206, 226), width=4) for j in range(9) for s in (-1, 1)]
+        if i % 2: w.polygon([P(.34, a - 3.4), P(.60, a - 5.4), P(.77, a), P(.60, a + 5.4), P(.34, a + 3.4)], fill=(222, 232, 243), outline=G, width=10); w.line([P(.34, a), P(.77, a)], fill=G, width=12); [w.line([P(.36 + .04 * j, a), P(.385 + .04 * j, a + s * min(3.2 + .455 * min(j, 9 - j), .86 * broad(.385 + .04 * j)))], fill=(190, 206, 226), width=8) for j in range(9) for s in (-1, 1)]
         else: w.polygon([P(.30, a - 4), P(.79, a), P(.30, a + 4)], fill=G); w.polygon([P(.30, a - 2), P(.72, a), P(.30, a + 2)], fill=L)
     disc(.32, G); disc(.305, (246, 242, 235)); disc(.27, B); disc(.26, (206, 222, 238)); disc(.17, G); disc(.155, L)
-    im = np.asarray(im.resize((k, k), Image.LANCZOS)).astype(float); shade = np.asarray(pic(255 * (.94 + .08 * soft)).resize((k, k))).astype(float) / 255; lit("h_plaza", None, picture=pic(im * .92 * shade[..., None]), rough=.3)
+    im = np.asarray(im.crop((C - pad_, 0, 2 * C, C + pad_)).resize((2048, 2048), Image.LANCZOS)).astype(float); shade = np.asarray(pic(255 * (.94 + .08 * soft)).resize((2048, 2048))).astype(float) / 255; lit("h_plaza", None, picture=pic(im * .92 * shade[..., None]), rough=.3)
     s = np.mgrid[:256, :256] / 255.; side, down = np.sin(np.pi * s[1]) ** 1.5, np.clip(1 - s[0], 0, 1) ** 1.2; glow("h_beam", picture=pic(np.ones((256, 256, 3)) * (255, 238, 196)), mask=pic(255 * .34 * side * down))
+
+    glow("h_desk", picture=desk_picture())
+def desk_picture(w=1024, h=640):
+    """the screen of the guard desk: a gear, three sliders, which key"""
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.new("RGB", (w, h), (16, 24, 58)); d = ImageDraw.Draw(im); G, L, B = (255, 200, 84), (255, 240, 205), (54, 78, 140); font = lambda s: ImageFont.truetype("arialbd.ttf", s); mid = lambda y, t, s, c: d.text((w / 2, y), t, c, font(s), anchor="mm")
+    for y in range(h): d.line([(0, y), (w, y)], fill=tuple(round(a + (b - a) * y / h) for a, b in zip((34, 52, 112), (12, 18, 46))))
+    d.rounded_rectangle((18, 18, w - 18, h - 18), 40, outline=G, width=8); mid(100, "GAME SETTINGS", 92, L)
+    cx, cy, a = 230, 330, lambda r, t: (230 + r * math.cos(math.radians(t)), 330 + r * math.sin(math.radians(t)))
+    for i in range(8): t = 45 * i; d.polygon([a(90, t - 16), a(142, t - 10), a(142, t + 10), a(90, t + 16)], fill=G)
+    for r, c in ((108, G), (52, (22, 34, 78))): d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=c)
+    for y, part, c in ((230, .72, (90, 225, 130)), (330, .35, (95, 175, 255)), (430, .55, (255, 120, 150))):
+        x0, x1 = 430, 940; x = x0 + (x1 - x0) * part; d.rounded_rectangle((x0, y - 13, x1, y + 13), 13, fill=B); d.rounded_rectangle((x0, y - 13, x, y + 13), 13, fill=c); d.ellipse((x - 32, y - 32, x + 32, y + 32), fill=L, outline=G, width=7)
+    d.rounded_rectangle((330, 504, 694, 596), 28, fill=G); mid(550, "PRESS  E", 62, (22, 30, 62)); return im
 
 # ---------------------------------------------------------------- shapes
 P2 = lambda r, a, c=(0, 0): (c[0] + r * math.cos(math.radians(a)), c[1] + r * math.sin(math.radians(a)))
@@ -38,12 +55,20 @@ def poly(g, pts, z0, z1, top, side=None, tx=None, physics="default"):
     n = len(pts); f = [((0, 0, 1), [(*p, z1) for p in pts], 0, tx or ((1, 0, 0, 0), (0, -1, 0, 0), 512, 512)), ((0, 0, -1), [(*p, z0) for p in pts], 1, ((1, 0, 0, 0), (0, -1, 0, 0), 512, 512))]
     for i in range(n): a, b = pts[i], pts[(i + 1) % n]; q = [(*a, z0), (*b, z0), (*b, z1), (*a, z1)]; v = normal(q); f.append((v, q, 1, art.wrap(v, 512)))
     return g.b.link(g.b.mesh(f, [top, side or top], physics))
-def disc(g, c, r, z0, z1, top, side, n=48, picture=False): return poly(g, [P2(r, 360 * i / n, c) for i in range(n)], z0, z1, top, side, ((1, 0, 0, r - c[0]), (0, -1, 0, r + c[1]), 2 * r, 2 * r) if picture else None)
+def disc(g, c, r, z0, z1, top, side, n=48, picture=False, physics="default"):
+    """round plate. picture = h_plaza: four quarters that mirror one quarter of the picture. n must be a multiple of 4"""
+    pts = [P2(r, 360 * i / n, c) for i in range(n)]
+    if not picture: return poly(g, pts, z0, z1, top, side, physics=physics)
+    f = [((0, 0, -1), [(*p, z0) for p in pts], 1, ((1, 0, 0, 0), (0, -1, 0, 0), 512, 512))]; m = r * PAD; q = n // 4
+    for i, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))): f.append(((0, 0, 1), [(*c, z1)] + [(*pts[(i * q + j) % n], z1) for j in range(q + 1)], 0, ((sx, 0, 0, m - sx * c[0]), (0, -sy, 0, r + m + sy * c[1]), r + 2 * m, r + 2 * m)))
+    for i in range(n): a, b = pts[i], pts[(i + 1) % n]; w = [(*a, z0), (*b, z0), (*b, z1), (*a, z1)]; v = normal(w); f.append((v, w, 1, art.wrap(v, 512)))
+    return g.b.link(g.b.mesh(f, [top, side], physics))
 def arc(g, r0, r1, a0, a1, z0, z1, mat, side=None, c=(0, 0), step=7.5, physics="default"):
     n = max(1, round((a1 - a0) / step))
     for i in range(n): a, b = a0 + (a1 - a0) * i / n, a0 + (a1 - a0) * (i + 1) / n; poly(g, [P2(r0, a, c), P2(r1, a, c), P2(r1, b, c), P2(r0, b, c)], z0, z1, mat, side, physics=physics)
 def lathe(g, at, rows, mats, n=16, physics="none", squash=(1, 1)):
     """turned body. rows = [(radius, height), ...] from the top down. mats = one per ring between rows, one for both ends"""
+    if max(r for r, _ in rows) > 14: n = max(n, 24)        # fewer sides look low resolution
     x, y, z = at; loops = [[(x + r * math.cos(2 * math.pi * i / n) * squash[0], y + r * math.sin(2 * math.pi * i / n) * squash[1], z + h) for i in range(n)] for r, h in rows]; m = mats if isinstance(mats, list) else [mats] * (len(rows) - 1)
     return art.loft(g, (x, y, z + rows[0][1]), loops, (x, y, z + rows[-1][1]), [m[0], *m, m[-1]], physics)
 def column(g, x, y, z, h, r=20):
@@ -58,7 +83,7 @@ def torus(g, c, R, r, axis, mat, n=48, m=12, name=None):
         o = p(i + .5, 0); mid = tuple(c[k] + R * (math.cos(2 * math.pi * (i + .5) / n) * u[k] + math.sin(2 * math.pi * (i + .5) / n) * v[k]) for k in range(3))
         for j in range(m): q = [p(i, j), p((i + 1) % n, j), p((i + 1) % n, (j + 1) % m), p(i, (j + 1) % m)]; e = [sum(s[k] for s in q) / 4 - mid[k] for k in range(3)]; t = normal(q); t = t if sum(a * b for a, b in zip(t, e)) > 0 else [-a for a in t]; f.append((t, q, 0, art.wrap(t, 256)))
     k = g.b.mesh(f, [mat], "none", smooth=.5); return g.brush(name, [k], solid=False) if name else g.b.link(k)
-def blade(g, base, along, across, long, wide, bend=0, thick=14, mat=FEATHER, physics="none", n=9):
+def blade(g, base, along, across, long, wide, bend=0, thick=14, mat=FEATHER, physics="none", n=16):
     """one big feather. along = direction of the quill, across = to its side, bend = so far the tip goes to the side of the third direction"""
     unit = lambda a: [q / math.sqrt(sum(p * p for p in a)) for q in a]; a = unit(along); d = sum(p * q for p, q in zip(across, a)); s = unit([p - d * q for p, q in zip(across, a)]); up = [s[1] * a[2] - s[2] * a[1], s[2] * a[0] - s[0] * a[2], s[0] * a[1] - s[1] * a[0]]; rows = []
     for i in range(n + 1):
@@ -69,11 +94,29 @@ def blade(g, base, along, across, long, wide, bend=0, thick=14, mat=FEATHER, phy
         for i, want in enumerate((1, 1, -1, -1)): j = (i + 1) % 4; z = [p[i], p[j], q[j], q[i]]; v = normal(z); v = v if sum(x * y for x, y in zip(v, up)) * want > 0 else [-x for x in v]; f.append((v, [z[0], z[1], z[2]], 0, tx)); f.append((v, [z[0], z[2], z[3]], 0, tx))
     for r, want in ((rows[0], -1), (rows[-1], 1)): f.append(([x * want for x in a], r, 0, tx))
     return g.b.link(g.b.mesh(f, [mat], physics, smooth=.8))
+def desk(g, x, y, z, look):
+    """the desk where guards change the settings: a leaning screen in gold and marble on a turned foot, small wings. z = floor, look = the way a player looks who uses it.
+    The middle of the screen is at z + 42, that is what MAP.desks needs"""
+    f = (math.cos(math.radians(look)), math.sin(math.radians(look))); r = (f[1], -f[0]); c, s = math.cos(math.radians(28)), math.sin(math.radians(28)); turn = lambda u, v, n: (r[0] * u + f[0] * (v * c - n * s), r[1] * u + f[1] * (v * c - n * s), v * s + n * c)       # u = to the right, v = up the screen, n = out of it
+    P = lambda u, v, n: tuple(a + b for a, b in zip((x, y, z + 42), turn(u, v, n)))
+    def plate(lo, hi, mat, physics="none", tx=None): return g.b.link(g.b.mesh([(turn(*n), [P(*p) for p in pts], 0, *([tx] if tx else [])) for n, pts, _ in box(lo, hi)], [mat], physics))
+    plate((-28, -20, -5), (28, 20, -1.6), GOLD, "convex_single"); plate((-26, -18, -2), (26, 18, .6), MARBLE, "convex_single")
+    U, V, o = turn(1, 0, 0), turn(0, -1, 0), (x, y, z + 42); at = lambda a, m: -sum(p * q for p, q in zip(a, o)) + m
+    plate((-22, -13.75, .2), (22, 13.75, 1.2), DESK, tx=((*U, at(U, 22)), (*V, at(V, 13.75)), 44, 27.5))
+    for e in (-1, 1): plate((-24, min(e * 13.6, e * 15.6), .3), (24, max(e * 13.6, e * 15.6), 2.2), GOLD); plate((min(e * 21.8, e * 23.7), -13.9, .4), (max(e * 21.8, e * 23.7), 13.9, 2), GOLD)
+    n = 16; ring = lambda rad, h: [(x + rad * math.cos(2 * math.pi * i / n), y + rad * math.sin(2 * math.pi * i / n), z + h) for i in range(n)]
+    def lean(rad, drop):        # a ring that lies under the leaning plate
+        q = []
+        for a, b, _ in ring(rad, 0): d = (a - x) * f[0] + (b - y) * f[1]; q.append((a, b, z + 42 - 3.4 / c - drop + d * s / c))
+        return q
+    art.loft(g, (x, y, z + 42 - 3.4 / c), [lean(15, 0), lean(14, 4), ring(9, 22), ring(11.5, 21), ring(11.5, 18), ring(8, 17), ring(10, 8), ring(19, 5), ring(22, 4), ring(22, 0)], (x, y, z), [GOLD, GOLD, MARBLE, GOLD, GOLD, GOLD, MARBLE, GOLD, GOLD, GOLD, GOLD], "default")
+    for e in (-1, 1):
+        for k, a in enumerate((58, 30, 4)): t = math.radians(a); along = [e * r[i] * math.cos(t) for i in (0, 1)] + [math.sin(t)]; blade(g, P(e * 26, 4 - 4 * k, -2.6), along, [e * r[i] * math.sin(t) for i in (0, 1)] + [-math.cos(t)], 25 - 4 * k, 9, 2, 1.8, n=5)
 def cloud(g, x, y, z, w, R, flat=.55, balls=7):
     """soft white heap: balls that go into each other"""
     for i in range(balls):
-        a, d = R.uniform(0, 6.28), w * R.uniform(.25, .75) * (i > 0); r = w * R.uniform(.34, .52) * (1.25 if i == 0 else 1); n = 14; rows = [(r * math.sin(math.pi * k / 8), r * flat * math.cos(math.pi * k / 8)) for k in range(1, 8)]; cx, cy, cz = x + d * math.cos(a), y + d * math.sin(a), z + R.uniform(-.1, .12) * w - r * flat * .35 * (i > 0)
-        art.loft(g, (cx, cy, cz + r * flat), [[(cx + q * math.cos(2 * math.pi * j / n), cy + q * math.sin(2 * math.pi * j / n), cz + h) for j in range(n)] for q, h in rows], (cx, cy, cz - r * flat), [SOFT] * 8)
+        a, d = R.uniform(0, 6.28), w * R.uniform(.25, .75) * (i > 0); r = w * R.uniform(.34, .52) * (1.25 if i == 0 else 1); n = 24; rows = [(r * math.sin(math.pi * k / 12), r * flat * math.cos(math.pi * k / 12)) for k in range(1, 12)]; cx, cy, cz = x + d * math.cos(a), y + d * math.sin(a), z + R.uniform(-.1, .12) * w - r * flat * .35 * (i > 0)
+        art.loft(g, (cx, cy, cz + r * flat), [[(cx + q * math.cos(2 * math.pi * j / n), cy + q * math.sin(2 * math.pi * j / n), cz + h) for j in range(n)] for q, h in rows], (cx, cy, cz - r * flat), [SOFT] * 12)
 def wing(g, base, side, size, z_lean=.16, layers=((9, 1, .0), (8, .66, 46), (6, .4, 84)), face=-1):
     """a wing that stands upright. base = its root, side = +1 to +x or -1, face = its front looks to -y (-1) or +y"""
     for count, long, front in layers:
