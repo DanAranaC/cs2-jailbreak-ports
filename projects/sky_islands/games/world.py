@@ -95,6 +95,8 @@ def script(n):
     swap("if (pawn?.IsValid() && c.IsConnected()) players.push", "if (pawn?.IsValid() && c.IsConnected() && world_.here(pawn)) players.push"); swap('safely("waiting", runWaiting);', 'if (world_.sleeps()) return; safely("waiting", runWaiting);')
     swap("Instance.OnPlayerReset(({ player }) => { wake();", "Instance.OnPlayerReset(({ player }) => { wake(); world_.back(player);", 2); swap('safely("spawn", () => { if (!player.IsValid()) return;', 'safely("spawn", () => { if (!world_.back(player)) return;', 2)
     swap("Instance.OnRoundStart(() => { wake();", "Instance.OnRoundStart(() => { wake(); world_.awake = true;", 2)        # a new round while it sleeps: stay awake until everything is in its place
+    # strangers play this map: no tab TEST (win, bots), no test commands in the chat. The dead still come back after 3 seconds, that hung on DEBUG too
+    if "const DEBUG = true;" in js: swap("const DEBUG = true;", "const DEBUG = false;"); swap("wake(); if (DEBUG) later(3, ", "wake(); later(3, ")
     if "OnPlayerChat" in js: swap("const pawn = player?.GetPlayerPawn(); if (!pawn) return;", "const pawn = player?.GetPlayerPawn(); if (!pawn || !world_.member(player)) return;")
     assert len(re.findall(r"FindBy\w+\(", js)) == 1, n + ": another way to find entities"; put(f"maps/scripts/world_{n}.js", js)
 

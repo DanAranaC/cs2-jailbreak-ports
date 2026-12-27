@@ -1,0 +1,52 @@
+SKY GAMES
+Eight minigames on floating islands above the clouds, all in one map. Walk through a portal and play.
+
+You start on the plaza around the angel fountain. Every portal leads to one game, and a sign over it shows how many people are playing there. Another portal brings you back. No waiting for a vote: everybody plays what they like.
+
+THE GAMES
+- COLORS: a stained glass floor and a new task every few seconds. Stand on the right color, jump the lasers, dodge falling stars and crates.
+- ARENAS: small duels, 1 against 1 or 2 against 2, everybody with the same gun. Win and go one arena up, lose and go one down. Nobody dies, the last hit is a knockout.
+- SLITHER: you are a snake, seen from above. Eat, grow and cut the others off.
+- HIDE AND RUN: run from cover to cover while the angel shoots. The cover moves, falls over and even plays music.
+- TIMER DEATHRACE: green, blue and red blocks take turns with the beat. Two tracks, and a new course in every race.
+- WIPEOUT: big balls, punch walls, doors that hit back and a river with crocodiles. Or last one standing on a floor that falls apart.
+- SKY CLIMB: climb a clock tower up to a giant globe, then a second and harder climb up to the moon. Ladders, long jumps, wind, clouds and strafes.
+- BOARD GAMES: chess, checkers, reversi and four in a row on a giant board, where two giant hands play your moves. Against a friend or the computer.
+
+HOW TO PLAY
+1. Walk through a portal
+2. Press E at the golden desk of the game (green in the board games) to choose mode, difficulty and more, then start
+3. Press F (inspect) to read how the game works
+4. Take the portal back to the hub, or write !hub in the chat
+
+In Sky climb, hold F for 2 seconds to turn the music off or on.
+
+GOOD TO KNOW
+- Alone or with friends: most games also work with one player
+- Everybody can use the desks, there are no guards in this version
+- Who dies comes back in the same game
+
+FOR SERVER OWNERS
+Everything runs inside the map with CS2's own map scripts. No plugins are needed. The map does not change player models.
+
+CREDITS
+Map, games and scripts: João. The song in Sky climb was made with ElevenLabs.
+
+FEEDBACK
+This is the first version. If you find a bug, please write in the comments which game you played and what happened just before. Ideas for more games are welcome!
+
+----------------------------------------
+
+PORTUGUÊS
+Oito minigames em ilhas flutuando acima das nuvens, tudo em um só mapa. Entre em um portal e jogue.
+
+- COLORS: fique na cor certa, pule os lasers, desvie de estrelas e caixas
+- ARENAS: duelos 1 contra 1 ou 2 contra 2, todos com a mesma arma
+- SLITHER: você é uma cobra vista de cima. Coma, cresça e feche os outros
+- HIDE AND RUN: corra de cobertura em cobertura enquanto o anjo atira
+- TIMER DEATHRACE: blocos verdes, azuis e vermelhos se revezam no ritmo da música
+- WIPEOUT: bolas gigantes, paredes que dão socos e um rio com crocodilos
+- SKY CLIMB: suba a torre do relógio até o globo, e depois até a lua
+- BOARD GAMES: xadrez, damas, reversi e quatro em linha, jogados por duas mãos gigantes
+
+Como jogar: entre em um portal, aperte E na mesa dourada (verde nos jogos de tabuleiro) para escolher as opções e começar. Aperte F (inspecionar) para ver a ajuda. Para voltar, use o portal ou escreva !hub no chat. Os textos dentro do mapa estão em inglês.

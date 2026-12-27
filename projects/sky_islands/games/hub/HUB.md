@@ -15,6 +15,9 @@
 - Big background clouds of the hub stand 11500 out, behind the islands. At the normal distance they stood in Deathrace.
 - Song of the sky climb: a soundscape only stops when another one begins, so the hub and the other islands have a silent one (`hub_quiet_*`).
 - Pictures in the portals: `portal_GAME.jpg` (and `portal_hub.jpg`) in this folder, only the material has to be compiled. Without a picture: a color.
+- Test mode (`DEBUG`: tab TEST, chat commands, bots) is off in the hub, `script()` does that. The single test maps keep it.
+
+**Upload:** after a build `buildcubemaps` in the game, then `python tools/pack_game.py hub`, then upload the addon `jail_sky_hub`, not `jail_sky_games`. Text: `WORKSHOP.txt`.
 
 Build: `bash projects/sky_islands/games/build.sh hub fine` (CS2 closed, 8 minutes). Test: `node projects/sky_islands/games/hub/hub.sim.mjs` (all scripts together, 3 s).
-State: played by João once (first build): portals and games run, found chess too close, Deathrace portal in lane 2, clouds, Arenas desks turned wrong, song everywhere. Second build: (J) play it.
+State: played by João once (first build): portals and games run, found chess too close, Deathrace portal in lane 2, clouds, Arenas desks turned wrong, song everywhere. Second build 2026-12-27: all of that changed, (J) uploads it.
