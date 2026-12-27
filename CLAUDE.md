@@ -13,6 +13,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | Lighting, reflections, builds, publishing | `docs/5-lighting-and-builds.md` |
 | Surf ramps, bhop, gravity, push | `docs/7-surf-and-movement.md` |
 | How each minigame was made | `docs/8-minigames.md` |
+| Own models, sounds, animations by script, clicking on the world, computer players | `docs/10-own-assets-and-games.md` |
 | **Our own map: islands in the sky** (started 2026-12-26, felipe only) | `projects/sky_islands/TODO.md` (one step at a time), then `PLAN.md` and `map/NOTES.md` |
 | **Games of our own map, one by one** (test maps, addon `jail_sky_games`, both PCs: everything is made by the scripts in the repo) | `projects/sky_islands/games/GAME/NOTES.md`, ideas and new CS2 features: `projects/sky_islands/CS2_FEATURES.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
@@ -114,6 +115,8 @@ node sim/arcade2.test.mjs                               second match: panels, do
 node sim/arcade3.test.mjs                               third match: agar.io, Tron, Spelling Bee, surf times, secrets, help cards
 node sim/arcade4.test.mjs                               fourth match: button pictures, dropper, low gravity, words, typing, tutorial pages
 node sim/arcade5.test.mjs                               fifth match: winner steps, auto bhop, cell games and rewards, secrets
+bash projects/sky_islands/games/chess/build.sh           Board games (own addon jail_sky_chess): generate, simulate, build, check, 1 minute. CS2 may be open with another addon
+node projects/sky_islands/games/chess/chess.sim.mjs      Board games: script test, 10 s. Rules alone: engine.sim.mjs, tables.sim.mjs in the same folder
 ```
 Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's importer only: do not use it for these tools.
 

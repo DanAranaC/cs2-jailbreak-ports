@@ -105,6 +105,8 @@ Final build with vis and nav (Undertale: one command, `projects/undertale/build_
 | pictures and pieces the script moves | `piece`, `projects/arcade/make_pieces.py` |
 | new buttons in the style of the map | `button()` in `projects/arcade/make_pictures4.py` |
 | new game modes that were never used | `projects/undertale/extras/README.md` |
+| own models, materials, sounds, animations, click on the world, computer player | `10-own-assets-and-games.md` |
+| simulator that compares the map with the rules and clicks at random | `projects/sky_islands/games/chess/chess.sim.mjs`, `fake.js` |
 | text for the Workshop page | `projects/arcade/WORKSHOP.md` |
 
 Arcade's scripts have its paths and room numbers inside. Copy and change them, they do not run on another map as they are.

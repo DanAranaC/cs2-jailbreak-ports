@@ -23,7 +23,7 @@ Marks: **[played]** works in one of our maps | **[built]** in a map, João has n
 | Keys: W A S D, jump, crouch, E, mouse buttons, R, F | drive, steer, play notes | [played] |
 | Real shadows and light on moving things | flying islands | [played] |
 
-**Not possible or not known:** reading letter keys, the place of the mouse, a sound for only one player from the script.
+**Not possible or not known:** reading letter keys, the place of the mouse (invisible buttons over a fixed camera do the job, `docs/10-own-assets-and-games.md`), a sound for only one player from the script.
 **Always:** give back camera, cursor and movement at every way out (`docs/4-scripting.md`). Never take the camera of a guard.
 
 ## Ideas for every game
@@ -38,7 +38,7 @@ Marks: **[played]** works in one of our maps | **[built]** in a map, João has n
 | **Sky race** | third person flight with a trail behind you, rings light up in order, live places on the screen |
 | **Slither** | camera from above, the snake glows in the color of the player, dead snakes become light dots |
 | **Guitar hero** | notes run on a road of light, the crowd light follows how well you play |
-| **Chess** | pieces are player models that fight when one is taken. Valve shows a chess in `cs_script_demo` (`chess.js`) |
+| **Chess** and three more board games | [built] two giant hands pick up the pieces, every piece takes in its own way, screen like chess.com, computer player (`games/chess/NOTES.md`) |
 | **Arcade machines** | the whole screen becomes the old machine: own HUD, camera in front of the picture |
 | **The islands** | a camera flight over the new sky at round start, for the prisoners in the cells |
 

@@ -92,3 +92,5 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 Example by Valve: addon `cs_script_demo` (`welcome.xml`, `welcome.css`, `setup.js`). Ours: `projects/undertale/paint_ui.py` and the paint part of `undertale.js` (menu and drawing work in the game).
 - Files: `panorama/layout/custom_game/NAME.xml` and `panorama/styles/custom_game/NAME.css`. The entity points to `panorama/layout/custom_game/NAME.vxml`. Compile both with `resourcecompiler -i`.
 - Only Panel, Label, Image and Button. Text: `text="{s:NAME}"` + `SetDialogVariableStringForPlayer`. Show and hide with a css class. `SetInputCaptureEnabled(slot, true)` gives the player a cursor and stops walking, `OnCustomHudClicked` gives the id of the button. The script never learns the mouse position.
+- Ids must be unique in the whole layout, also against a shared menu: a double id shows and hides the wrong panel.
+- To click on things in the world: fixed camera and invisible buttons calculated from the same camera numbers. This, animations by script (scenes) and computer players: `10-own-assets-and-games.md`.

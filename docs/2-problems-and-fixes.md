@@ -156,6 +156,12 @@ Cause: a big flat box as `convex_single` in a `func_brush` with **nodraw on its 
 - `tools/model_pose.py` reads the idle pose and the bind pose. CS:GO always played the first animation, CS2 shows the bind pose. Arcade: cabinets and gallery buttons +90 yaw, the car +180.
 - Models that do not compile because of unnamed `BodyGroupChoice` entries: name them `part_N`.
 
+### A model or sound is missing or may not be used
+- Make it with a script: `.obj` + `.vmdl`, `.wav` from numbers. `10-own-assets-and-games.md`.
+
+### Gold and other metal look flat, black or have the wrong color
+- Metal only shows its reflection. Run `buildcubemaps` after the build with light, and check that the pictures are in the map (`python tools/cubemaps.py MAP.vpk`).
+
 ## Doors and movement
 - **A rolling door traps the player:** `func_door` reverses when it touches someone, forever. The script pushes the player out before contact (`updateGates` in `jail_electric.js`).
 - Hinged doors take sounds from `soundmoveoverride`, `soundopenoverride`, `soundcloseoverride`. **There are several door models that look alike:** find the exact one by position before changing "the white door".
@@ -206,6 +212,7 @@ It happened when CS2 with the tools was opened on the same addon during the buil
 `scripts/detail_prop_types.vdata_c` not found: CS2 does not ship it.
 
 ## Mistakes made here, do not repeat
+- A `//` comment in the middle of a long line of a script switched off the rest of the line. No error, the scene just never started. Use `/* */`, and test that each scene really happens.
 - Ignored a warning of my own tool: `check_io.py` had listed `env_beam`, the map was built with it and crashed.
 - Tested a secret by putting the bot on the last step, and tested buttons by calling their inputs. Both passed, both were broken for a player.
 - Explained buttons that stayed orange with "the round start puts brushes back". The compiled model showed the real cause (material listed twice).

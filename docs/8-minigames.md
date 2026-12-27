@@ -39,6 +39,7 @@ From Undertale (U), Arcade (A) and Electric Revamp (E). "Played" = João played 
 | **Water race** (A) | swimming by script | water of the port can not be swum in |
 | **Winners and podium** (U, A) | the script counts and moves each player to a step, 4th and later share the last | the original changed the target of a teleport (`SetRemoteDestination`), CS2 can not. Test with a second winner: alone you are always first |
 | **Best times** (A) | `SetSaveData`, one per difficulty | version in the name, tests do not save |
+| **Chess, checkers, reversi, four in a row** (own map, not played yet) | the rules decide at once, giant hands show it afterwards. Camera from above, invisible buttons over the board, computer that thinks a little every tick | give camera and cursor back at every way out, and cut off scenes cleanly. `10-own-assets-and-games.md` |
 
 ## Buttons
 - Undertale has no button entity. On E the script checks where the player looks, the distance and whether a wall is between. That also works for buttons on moving things.
