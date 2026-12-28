@@ -3,16 +3,18 @@
 Addon and map `gameboy_color_console`. Made 2026-12-28 in the cloud from `projects/gameboy_console` (wish of Daniel), without CS2. **Built and played the same day by Daniel (Linux, GTX 1060): "works well", 80 to 90 fps, 50 to 60 while a game scrolls.** The map of the first Game Boy stays as it is. Read its NOTES.md for the keys, the pace of the script and why things are slow in CS2, and the one of `projects/snes_console` for Linux and Proton.
 
 ## Build and play
-1. `bash projects/gameboy_color_console/build.sh nolight` (graphics card without ray tracing) or without `nolight`. The first time takes some minutes: 1025 small materials.
+1. `bash projects/gameboy_color_console/build.sh nolight` (graphics card without ray tracing) or without `nolight`. The first time takes some minutes: 2048 small materials.
 2. `map_workshop gameboy_color_console gameboy_color_console`. On Linux with the launch options `-addon gameboy_color_console -tools -insecure`.
 
-Own games: `.gbc` and `.gb` files into `roms/` (read `roms/README.md`), then `build.sh script`: no map build. **They are then inside the map. Never upload it like that.** Included is only our own SEED DRIFT in color.
+Own games: `.gbc` and `.gb` files into `roms/` (read `roms/README.md`), then `build.sh script`: no map build. **They are then inside the map. Never upload it like that.** Included is only our own SEED DRIFT, in color and the one of the first Game Boy. **For the Workshop: `WORKSHOP.md`.**
 
 Keys, controller and shop screen are the same as in the Game Boy map. The last button is OLD GAMES: games of the first Game Boy in grey, green or colorful. Color games bring their own colors.
 
+**Grey and green are the light way** (wish of Daniel, 2026-12-28): the front pieces are switched off once, the 1440 back ones show the 1024 patterns in four greys of the Game Boy map, one message per changed cell, no colors. So the screen costs the same as there (`GreyPicture` in `picture.js`, `sendGrey` in `screen.js`). Colorful needs both pieces.
+
 ## The screen
 40 x 36 cells of 4 x 4 points. Every cell is two flat models: `back_N` has one plain color, `front_N` close in front of it has its own color and one of 1024 patterns (skin). In a pattern every point is see-through, the color, or one of two darker shades of it. So a cell shows two free colors and two shades: ground, figure, dark outline. Cells with three really different colors lose one of them, small things lose some points.
-- Nothing is ever switched on or off, that was slow in the SNES console. One skin and at most two colors per changed cell. Colors were nearly free there, skins are what costs.
+- Nothing is switched on or off while playing, that was slow in the SNES console. One skin and at most two colors per changed cell. Colors were nearly free there, skins are what costs.
 - `console/make_patterns.mjs` learns the patterns from random tiles, figures and letters, no pictures of games. `console/picture.js` finds the pattern: table with the 4 best ones, tried with the real colors, the result is kept (the same tiles come again and again).
 - 2880 models are drawn instead of 1440 in the Game Boy map (SNES console: 3584 and more). 
 

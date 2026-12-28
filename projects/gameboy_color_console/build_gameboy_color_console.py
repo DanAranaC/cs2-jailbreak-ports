@@ -1,5 +1,6 @@
 """The room with the big Game Boy Color: a screen made of small models, a controller, a screen with buttons to change the cartridge.
-    python build_gameboy_color_console.py [--script] [--live] [--roms FOLDER]        then build.sh in this folder does the rest
+    python build_gameboy_color_console.py [--script] [--live] [--roms FOLDER] [--publish]        then build.sh in this folder does the rest
+--publish = for the Workshop: only our own cartridges, whatever lies in roms, and no speed test in the chat
 --script = only the script with the cartridges (no map build needed)
 Your own games: put .gb and .gbc files into the folder roms next to this file. They go INTO the script of the map. Never publish a map with games that are not yours."""
 import base64, json, os, subprocess, sys
@@ -9,7 +10,8 @@ common.CS2 = os.environ.get("CS2_PATH") or common.CS2; common.ADDON = "gameboy_c
 common.OUT = os.environ.get("GAMEBOY_COLOR_OUT") or os.path.join(common.CS2, "content", "csgo_addons", common.ADDON); common.GAME = os.path.join(common.CS2, "game", "csgo_addons", common.ADDON); common.TEMPLATE = os.environ.get("GAMEBOY_COLOR_TEMPLATE") or os.path.join(common.CS2, "content", "csgo_addons", "addon_template")
 if os.environ.get("GAMEBOY_COLOR_OUT"): os.environ["GAMES_OUT"] = common.OUT
 from common import *
-PATTERNS = json.load(open(os.path.join(H, "console", "patterns.json"))); SHADES = (0, 255, 140, 51)          # brightness of the numbers in a pattern: see through, the color, and two darker ones (SHADE in console/picture.js)
+PATTERNS = json.load(open(os.path.join(H, "console", "patterns.json"))); OLD = json.load(open(os.path.join(H, "..", "gameboy_console", "console", "patterns.json"))); GREYS = (255, 173, 92, 26)          # the patterns of the Game Boy map, for old games in grey or green
+SHADES = (0, 255, 140, 51)          # brightness of the numbers in a pattern: see through, the color, and two darker ones (SHADE in console/picture.js)
 DARK, WALL, FLOOR, WOOD, WHITE, BLACK, BODY, KEYS_, ROUND = (M(n) for n in ("dark", "gb_wall", "gb_floor", "gb_wood", "white", "gb_black", "gb_body", "gb_keys", "gb_round")); CLIP = "materials/tools/toolsplayerclip.vmat"
 W, D, TOP = 320, 256, 288                       # half width and half depth of the room, its height
 C = 4.5                                          # one cell: 40 x 36 of them are 180 x 162
@@ -19,16 +21,18 @@ ROWS = 8
 
 # ---------------------------------------------------------------- the cartridges
 def cartridges():
-    folder = sys.argv[sys.argv.index("--roms") + 1] if "--roms" in sys.argv else os.path.join(H, "roms"); own = os.path.join(common.OUT, "seed_drift.gbc"); os.makedirs(common.OUT, exist_ok=True); subprocess.run(["node", os.path.join(H, "cartridge", "seed_drift.mjs"), own], check=True); files = [("SEED DRIFT", own)]
-    for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+    folder = sys.argv[sys.argv.index("--roms") + 1] if "--roms" in sys.argv else os.path.join(H, "roms"); own = os.path.join(common.OUT, "seed_drift.gbc"); os.makedirs(common.OUT, exist_ok=True); old = own[:-1]; files = [("SEED DRIFT", own), ("SEED DRIFT, OLD ONE", old)]          # in color, and the one of the first Game Boy
+    for f, made in (("..", "gameboy_console", "cartridge", "seed_drift.mjs"), old), (("cartridge", "seed_drift.mjs"), own): subprocess.run(["node", os.path.join(H, *f), made], check=True)
+    for f in sorted(os.listdir(folder)) if os.path.isdir(folder) and "--publish" not in sys.argv else []:
         if not f.lower().endswith((".gb", ".gbc")): continue
         size = os.path.getsize(os.path.join(folder, f))
         if not 0x8000 <= size <= 0x800000: print("LEFT OUT, not the size of a cartridge:", f); continue
         files.append(("".join(c if " " <= c <= "~" else "?" for c in os.path.splitext(f)[0]).upper(), os.path.join(folder, f)))
     out = []
     for name, path in files: data = open(path, "rb").read(); out.append(dict(name=name, data=base64.b64encode(data).decode())); print(f"cartridge: {name} ({len(data) // 1024} KB)")
-    os.remove(own)
-    if len(out) > 1: print(f"NOTE: {len(out) - 1} of your own games are inside this script now. Play with it, do not upload it.")
+    os.remove(own); os.remove(old)
+    if "--publish" in sys.argv: print("FOR THE WORKSHOP: only our own cartridges are inside")
+    if len(out) > 2: print(f"NOTE: {len(out) - 2} of your own games are inside this script now. Play with it, do not upload it.")
     return out
 
 # ---------------------------------------------------------------- models: one flat piece with all patterns as skins
@@ -42,12 +46,14 @@ def piece(name, skins):
 def pieces():
     import numpy as np; from PIL import Image
     d = os.path.join(common.OUT, "materials", "gameboy_color_console"); os.makedirs(d, exist_ok=True); big = lambda v: Image.fromarray(np.kron(np.array(v, "u1").reshape(4, 4), np.ones((16, 16), "u1"))).convert("RGB")          # 16 x 16 for every point: stays sharp when the picture is compressed
-    head = '"Layer0"\n{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n\t"F_RENDER_BACKFACES"\t\t"1"\n'; put("materials/gameboy_color_console/plain.vmat", head + '\t"F_BLEND_MODE"\t\t"0"\n\t"TextureColor"\t\t"[1.000000 1.000000 1.000000 1.000000]"\n}\n')
+    head = '"Layer0"\n{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n\t"F_RENDER_BACKFACES"\t\t"1"\n'
+    for i, p in enumerate(OLD["patterns"]): big([GREYS[int(c)] for c in p]).save(os.path.join(d, f"g{i}_color.png")); put(f"materials/gameboy_color_console/g{i}.vmat", head + f'\t"F_BLEND_MODE"\t\t"0"\n\t"TextureColor"\t\t"materials/gameboy_color_console/g{i}_color.png"\n}}\n')
+    assert set(OLD["patterns"][0]) == {"0"}          # skin 0 of the back is all white: the plain one for color
     for i, p in enumerate(PATTERNS["patterns"]):
         v = [SHADES[int(c)] for c in p]; near = lambda k: min((abs(k % 4 - q % 4) + abs(k // 4 - q // 4), -v[q], v[q]) for q in range(16) if v[q])[2] if any(v) else 255          # see-through points get the shade of their neighbor, so no other shade shows at the edge
         big([c or near(k) for k, c in enumerate(v)]).save(os.path.join(d, f"p{i}_color.png")); big([255 if c else 0 for c in v]).save(os.path.join(d, f"p{i}_trans.png"))
         put(f"materials/gameboy_color_console/p{i}.vmat", head + f'\t"F_BLEND_MODE"\t\t"2"\n\t"TextureColor"\t\t"materials/gameboy_color_console/p{i}_color.png"\n\t"TextureTranslucency"\t\t"materials/gameboy_color_console/p{i}_trans.png"\n}}\n')
-    piece("back", ["plain"]); piece("front", [f"p{i}" for i in range(len(PATTERNS["patterns"]))])
+    piece("back", [f"g{i}" for i in range(len(OLD["patterns"]))]); piece("front", [f"p{i}" for i in range(len(PATTERNS["patterns"]))])
 
 # ---------------------------------------------------------------- the room
 def room(g):
@@ -81,4 +87,4 @@ if __name__ == "__main__":
     g = Game("gameboy_color_console"); g.watch = (-W + 30, -D + 30, 190); seats, buttons, spawns = room(g)
     if "--script" not in sys.argv:
         lit("dark", (34, 34, 40), line=1); lit("gb_wall", (128, 142, 160), line=.9); lit("gb_floor", (58, 56, 72), line=.85, every=128, surface="carpet"); lit("gb_wood", (120, 78, 46), line=.92, every=64, surface="wood"); lit("gb_body", (112, 64, 176), line=1); lit("gb_keys", (36, 34, 46), line=1); lit("gb_round", (36, 34, 46), line=1); glow("gb_black", (.004, .004, .006)); glow("white"); pieces()
-    g.finish(dict(patterns=dict(first=PATTERNS["first"], pair=PATTERNS["pair"], patterns=PATTERNS["patterns"]), camera=CAMERA, seats=seats, buttons=buttons, rows=ROWS, roms=cartridges()), spawns[:11], spawns[11:])
+    g.finish(dict(publish="--publish" in sys.argv, grey=dict(first=OLD["first"], pair=OLD["pair"]), patterns=dict(first=PATTERNS["first"], pair=PATTERNS["pair"], patterns=PATTERNS["patterns"]), camera=CAMERA, seats=seats, buttons=buttons, rows=ROWS, roms=cartridges()), spawns[:11], spawns[11:])

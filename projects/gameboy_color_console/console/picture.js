@@ -66,3 +66,15 @@ function Picture(patterns, first, pair) {
   /** the best skins for some of the cells that kept another one. Returns how many */
   this.settle = function() { let n = 0; for(let c = 0; c < CELLS && n < CALM; c++) if(kept[c] !== 0) { kept[c] = 0; skin[c] = best[c]; back[c] = bestBack[c]; front[c] = bestFront[c]; n++; } return n; };
 }
+/** Games of the first Game Boy in grey or green: one piece per cell is enough, as in projects/gameboy_console. The back shows one of the 1024 patterns in four greys of that map (skin 0 is all white), the front is switched off. first, pair = the tables of that map */
+function GreyPicture(first, pair) {
+  const skin = this.skin = new Int16Array(CELLS), seen = new Int32Array(144 * 40).fill(-1); this.fresh = true; this.moving = 0; const four = v => (v & 3) << 6 | (v >> 8 & 3) << 4 | (v >> 16 & 3) << 2 | v >> 24 & 3;
+  this.encode = function(g) {
+    const pic = g.pic; let changed = 0;
+    for(let r = 0, c = 0; r < CH; r++) for(let x = r * 160, end = x + 40; x < end; x++, c++) {
+      const a = pic[x], b = pic[x + 40], d = pic[x + 80], e = pic[x + 120]; if(seen[x] === a && seen[x + 40] === b && seen[x + 80] === d && seen[x + 120] === e) continue; seen[x] = a; seen[x + 40] = b; seen[x + 80] = d; seen[x + 120] = e;
+      const q = (first[four(a) << 8 | four(b)] << 8 | first[four(d) << 8 | four(e)]) * 2, s = pair[q] | pair[q + 1] << 8; if(skin[c] !== s) { skin[c] = s; changed++; }
+    }
+    this.moving += (changed - this.moving) * .2; this.fresh = true; return changed;
+  };
+}

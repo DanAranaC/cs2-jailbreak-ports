@@ -131,7 +131,7 @@ function GameBoy(image, seconds = () => 0) {
   const raw = new Int32Array(48), first = new Int32Array(48), taken = new Int32Array(48), lists = Array.from({ length: 144 }, () => []); let ranked = false, old = 0;
   // old games: the four greys of each of their three palettes get colors. Background, sprites, sprites with the second palette
   const OLD = [[0x7fff, 0x56b5, 0x294a, 0, 0x7fff, 0x56b5, 0x294a, 0, 0x7fff, 0x56b5, 0x294a, 0], [0x467a, 0x2e71, 0x1d89, 0x0ca4, 0x467a, 0x2e71, 0x1d89, 0x0ca4, 0x467a, 0x2e71, 0x1d89, 0x0ca4], [0x7fff, 0x5f8f, 0x4ec4, 0x18a3, 0x7fff, 0x3a9f, 0x1d38, 0x0c65, 0x7fff, 0x32bf, 0x7149, 0x18a3]];
-  me.paintOld = n => { old = n; for(let i = 0; i < 4; i++) { setColor(i, OLD[n][i]); setColor(32 + i, OLD[n][4 + i]); setColor(36 + i, OLD[n][8 + i]); } }; me.oldColors = OLD.length;
+  me.paintOld = n => { old = n; for(let i = 0; i < 4; i++) { setColor(i, OLD[n][i]); setColor(32 + i, OLD[n][4 + i]); setColor(36 + i, OLD[n][8 + i]); } for(let y = 0; y < 144; y++) { colors.set(rgb, y * 64); palettes[y] = sum; } }; me.oldColors = OLD.length;
   /** four points through one of the palettes of the first Game Boy */
   const shades = (p, w) => { let o = 0; for(let k = 0; k < 32; k += 8) o |= (p >> (w >> k & 3) * 2 & 3) << k; return o; };
   /** a white picture */

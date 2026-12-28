@@ -24,11 +24,11 @@ function startTest() {
 }
 function runTest() {
   const t = Date.now(), age = t - test.from, [what, many] = TEST[test.step], gap = t - test.last; test.last = t; test.text = `SPEED TEST ${test.step + 1} OF ${TEST.length}`; if(age > SETTLE) test.gaps.push(gap);
-  if(test.step === 1 && test.gb) { test.gb.runFrame(test.n % 3 === 0); if(test.gb.ready) { test.gb.ready = false; screen.picture.encode(test.gb); } }
-  else if(test.step < 5) for(let k = 0; k < many; k++) { const c = test.at = (test.at + 1) % CELLS; screen.fronts[c].FireInput({ input: "Skin", value: (c * 7 + test.n * 5) % MAP.patterns.patterns.length }); }
+  if(test.step === 1 && test.gb) { test.gb.runFrame(test.n % 3 === 0); if(test.gb.ready) { test.gb.ready = false; showPicture(test.gb); } }
+  else if(test.step < 5) for(let k = 0; k < many; k++) { const c = test.at = (test.at + 1) % CELLS; (screen.lite ? screen.backs : screen.fronts)[c].FireInput({ input: "Skin", value: (c * 7 + test.n * 5) % MAP.patterns.patterns.length }); }
   else for(let k = 0; k < many; k++) { const c = test.at = (test.at + 1) % CELLS; screen.backs[c].SetColor({ r: (c * 5 + test.n) % 256, g: 200, b: test.n % 256 }); }
   test.ms += Date.now() - t; test.n++; if(age < STEP) return;
   const pause = guessPause(test.gaps); test.lines.push(`${what}: ${pause.toFixed(0)} ms per picture of CS2 (about ${Math.round(1000 / Math.max(1, pause))} fps), script ${(test.ms / Math.max(1, test.n)).toFixed(1)} ms per tick`); Console.Log("gameboy color: " + test.lines[test.lines.length - 1]);
   Object.assign(test, { step: test.step + 1, from: Date.now(), last: Date.now(), gaps: [], ms: 0, n: 0 }); if(test.step < TEST.length) return;
-  Object.assign(test, { on: false, gb: undefined, text: "" }); Console.Log("gameboy color: speed test done"); findPieces(); screen.picture.encode(box.gb ?? idle); pace.last = 0;
+  Object.assign(test, { on: false, gb: undefined, text: "" }); Console.Log("gameboy color: speed test done"); findPieces(); showPicture(box.gb ?? idle); pace.last = 0;
 }

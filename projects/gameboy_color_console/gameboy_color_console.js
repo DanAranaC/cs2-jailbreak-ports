@@ -22,6 +22,7 @@ const click = () => tell("snd_click", "StartSound");
 const box = { gb: undefined, rom: undefined, error: "", key: "", debt: 0, nextPicture: 0, rate: SPEEDS.length - 1, played: false, frames: 0, work: 0, pictures: 0, from: 0, speed: 100, ms: 0, shown: 0 };
 const roms = MAP.roms.map(r => { const bytes = fromBase64(r.data), head = readHeader(bytes); r.data = ""; return { name: r.name, bytes, head, note: head.missing || `${Math.round(bytes.length / 1024)} KB${head.color ? "  COLOR" : ""}${head.battery ? "  SAVES" : ""}` }; });
 
+const ONE = roms.length === 1 || roms.length > 0 && !!MAP.publish;          // whoever sits down gets the first cartridge at once: nothing to choose, or the Workshop version, where nobody knows the map
 function insert(rom) {
   keep(); eject(); if(rom.head.missing) { box.error = rom.note; return; }
   const g = safely("insert " + rom.name, () => new GameBoy(rom.bytes, () => Date.now() / 1000)); if(!g) { box.error = "THIS CARTRIDGE DOES NOT START"; return; }
@@ -31,9 +32,8 @@ function eject() { box.gb = box.rom = undefined; box.error = ""; box.played = fa
 /** the saved game goes to the disk: when somebody stops, when the cartridge changes, and once a minute */
 function keep() { if(!box.gb || !box.rom.head.battery) return; safely("save", () => { const clock = box.gb.getClock(); if(!save(box.key, box.gb.sram) && !(clock && clocks.get(box.key) !== clock.join())) return; if(clock) { const all = allSaves(); (all.clocks ??= {})[box.key] = clock; clocks.set(box.key, clock.join()); Instance.SetSaveData(JSON.stringify(all)); } }); }
 const clocks = new Map();
-const showPicture = g => screen.picture.encode(g);
 
-const speed = () => SPEEDS[box.rate] !== 45 ? SPEEDS[box.rate] : screen.picture.moving > MOVING ? 30 : 60;
+const speed = () => SPEEDS[box.rate] !== 45 ? SPEEDS[box.rate] : (screen.lite ? screen.grey : screen.picture).moving > MOVING ? 30 : 60;
 /** the .008: half a tick early is fine. A tick is a little shorter than 1/60 s, waiting for the next one would show only 30 pictures instead of 60 */
 function runConsole(dt) {
   const g = box.gb; if(!g) return; if(box.played && !seats.some(q => q.pawn)) { box.from = now; box.frames = box.work = box.pictures = 0; return; }         // nobody holds the controller any more: the game waits
@@ -57,7 +57,7 @@ const VIEW = { position: V(MAP.camera), angles: { pitch: 0, yaw: 90, roll: 0 } }
 const gameHud = (pawn, on) => safely("hud", () => pawn.FireInput({ input: "SetHUDVisibility", value: on }));          // radar, health and score lie over the screen
 function sit(seat, pawn, slot, name) {
   seat.pawn = pawn; seat.slot = slot; seat.name = name; seat.since = now; pawn.Teleport({ velocity: V([0, 0, 0]) }); pawn.SetMoveType(CSMoveType.NONE); const c = pawn.GetCustomCamera(); c.Teleport(VIEW); c.SetMode(CustomCameraMode.CONTROLLED); gameHud(pawn, false);
-  showPicture(box.gb ?? idle); if(box.gb) box.played = true; else if(!box.error && roms.length === 1) { insert(roms[0]); box.played = true; } click();
+  showPicture(box.gb ?? idle); if(box.gb) box.played = true; else if(!box.error && ONE) { insert(roms[0]); box.played = true; } click();
 }
 /** the only way out, for every reason: E, death, disconnect, new round, new script */
 function leave(seat) {
@@ -90,12 +90,12 @@ const BUTTONS = {
   up() { if(roms.length) shop.at = (shop.at + roms.length - 1) % roms.length; }, down() { if(roms.length) shop.at = (shop.at + 1) % roms.length; },
   insert() { if(roms.length) insert(roms[shop.at]); }, eject() { keep(); eject(); },
   reset() { if(box.gb) { keep(); box.gb.reset(); box.nextPicture = 0; } }, rate() { box.rate = (box.rate + 1) % SPEEDS.length; box.nextPicture = 0; },
-  color() { screen.old = (screen.old + 1) % OLD_COLORS.length; if(box.gb && !box.rom.head.color) box.gb.paintOld(screen.old); }
+  color() { screen.old = (screen.old + 1) % OLD_COLORS.length; if(box.gb && !box.rom.head.color) { box.gb.paintOld(screen.old); showPicture(box.gb); } }
 };
 function runShop() {
   const first = Math.max(0, Math.min(shop.at - (ROWS >> 1), roms.length - ROWS)); for(let i = 0; i < ROWS; i++) { const r = roms[first + i]; write("shop_" + i, !r ? " " : `${first + i === shop.at ? ">" : "  "} ${cut(r.name, 30)}${r === box.rom ? "  (ON)" : ""}`); write("mark_" + i, !r || first + i !== shop.at ? " " : r.note); }
   const playing = seats.some(s => s.pawn); write("shop_state", test.text || box.error || (box.rom ? `${cut(box.rom.name, 26)}: ${box.played && !playing ? "PAUSED, NOBODY PLAYS" : `SPEED ${box.speed}%, GAME ${pace.fps()} FPS`}` : "NO CARTRIDGE")); write("shop_rate", `${SPEEDS[box.rate] === 45 ? "60, SCROLLING 30" : SPEEDS[box.rate]} PICTURES PER SECOND${box.rom && box.ms ? `, SHOWN ${box.shown}, ${box.ms.toFixed(1)} MS EACH` : ""}`);
-  write("shop_screen", box.rom?.head.color ? "THIS GAME HAS ITS OWN COLORS" : `OLD GAMES IN: ${OLD_COLORS[screen.old]}`); write("tv_note", box.rom ? " " : roms.length === 1 ? "PRESS E AT THE CONTROLLER" : "CHOOSE A CARTRIDGE AT THE SCREEN ON THE RIGHT");
+  write("shop_screen", box.rom?.head.color ? "THIS GAME HAS ITS OWN COLORS" : `OLD GAMES IN: ${OLD_COLORS[screen.old]}`); write("tv_note", box.rom ? " " : ONE ? "PRESS E AT THE CONTROLLER" : "CHOOSE A CARTRIDGE AT THE SCREEN ON THE RIGHT");
   for(const s of seats) write("seat_" + s.i, s.pawn ? cut(s.name, 16) : "E: PLAY");
 }
 
@@ -109,6 +109,6 @@ function fresh() { now = Instance.GetGameTime(); minute = shopAt = box.nextPictu
 const wake = () => Instance.SetNextThink(Instance.GetGameTime());
 Instance.SetThink(tick); wake(); Instance.OnActivate(() => { wake(); safely("start", () => fresh()); }); Instance.OnRoundStart(() => { wake(); safely("round", () => fresh()); });
 Instance.OnPlayerReset(({ player }) => { wake(); Instance.QueueAfterThinks(() => safely("spawn", () => { if(!player.IsValid()) return; for(const s of seats) if(s.pawn === player) leave(s); free(player); player.DestroyWeapons(); })); });       // mouse buttons are controller buttons: no weapon in the hands
-Instance.OnPlayerChat(({ text }) => { if(/^!test\b/i.test(text ?? "")) { wake(); safely("test", startTest); } });
+Instance.OnPlayerChat(({ text }) => { if(!MAP.publish && /^!test\b/i.test(text ?? "")) { wake(); safely("test", startTest); } });
 Instance.OnPlayerDisconnect(({ playerSlot }) => { for(const s of seats) if(s.slot === playerSlot) leave(s); });
 Instance.OnScriptReload({ before: () => { for(const s of seats) leave(s); keep(); }, after: () => safely("reload", () => fresh()) });
