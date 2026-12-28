@@ -20,3 +20,8 @@ projects/arcade/tests/engine_games_now.js
 *.smc
 projects/snes_console/roms/*
 !projects/snes_console/roms/README.md
+# the same for the Game Boy
+*.gb
+*.gbc
+projects/gameboy_console/roms/*
+!projects/gameboy_console/roms/README.md

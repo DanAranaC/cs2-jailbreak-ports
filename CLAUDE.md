@@ -18,6 +18,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | **Games of our own map, one by one** (test maps, addon `jail_sky_games`, both PCs: everything is made by the scripts in the repo) | **`projects/sky_islands/games/README.md`: where every game stands**, then `projects/sky_islands/games/GAME/NOTES.md`, ideas and new CS2 features: `projects/sky_islands/CS2_FEATURES.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
 | SNES console: a room with a working SNES emulator, TV made of models (made and first built 2026-12-28, play test still open) | `projects/snes_console/NOTES.md` |
+| Game Boy console: the same with the first Game Boy, much lighter (made 2026-12-28, not built yet) | `projects/gameboy_console/NOTES.md` |
 | Arcade (finished 2026-12-26, PC joao-victor, upload by João) | `projects/arcade/NOTES.md`, from "START HERE" |
 | Changing Undertale again (finished 2026-12-26 with build 19, friends-only on the Workshop, PC felipe). New minigame modes for a future map: `projects/undertale/extras/README.md` | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |
 
@@ -132,7 +133,8 @@ python tools/map_size.py ADDON [ADDON ...]                how heavy is a map? Li
 node projects/sky_islands/games/chess/chess.sim.mjs      Board games: script test, 10 s. Rules alone: engine.sim.mjs, tables.sim.mjs in the same folder
 bash projects/snes_console/build.sh [good|nolight|script]  SNES console (own addon snes_console): generate, simulate, build, check. script = only code and cartridges, no map build
 bash projects/snes_console/tests/all.sh                 SNES console: all tests without the game, half a minute
-bash tools/cs2_linux.sh                                 Linux: finds CS2 and Proton for Valve's map tools, says what is missing. So far only the SNES console builds on Linux
+bash projects/gameboy_console/build.sh [good|nolight|script]  Game Boy console (own addon gameboy_console). Tests without the game: bash projects/gameboy_console/tests/all.sh
+bash tools/cs2_linux.sh                                 Linux: finds CS2 and Proton for Valve's map tools, says what is missing. So far only the SNES console and the Game Boy console build on Linux
 ```
 Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's importer only: do not use it for these tools.
 

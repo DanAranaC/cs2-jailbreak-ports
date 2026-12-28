@@ -1,0 +1,46 @@
+// Writes the 500 instructions of the processor into core.js -> gameboy.js. They are one big switch without calls, that is what a script engine without compiler runs fastest.          node emulator/make.mjs
+import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url"; const H = path.dirname(fileURLToPath(import.meta.url));
+const REG = ["b", "c", "d", "e", "h", "l", "M", "a"], HL = "h << 8 | l", BC = "b << 8 | c", DE = "d << 8 | e", COND = ["fz !== 0", "fz === 0", "fc === 0", "fc !== 0"];
+const code = p => `((q = ${p}) < 0x4000 ? rom[q + lo] : q < 0x8000 ? rom[q + hi] : q < 0xa000 || q >= 0xc000 && q < 0xe000 || q >= 0xff80 ? mem[q] : (T = t, rdio(q)))`, n = code("pc + 1"), nn = `(${code("pc + 1")} | ${code("pc + 2")} << 8)`;
+// at = in which cycle of the instruction the memory is used: timers and the picture can tell the difference
+const rd = (to, q, at) => `q = ${q}; ${to} = q < 0x4000 ? rom[q + lo] : q < 0x8000 ? rom[q + hi] : q < 0xa000 || q >= 0xc000 && q < 0xe000 || q >= 0xff80 ? mem[q] : (T = t + ${at}, rdio(q));`;
+const slow = (v, at) => `{ T = t + ${at}; wrio(q, ${v}); lo = low; hi = high; if(cut) { cut = false; stop = 0; } }`, wr = (q, v, at) => `q = ${q}; if(q >= 0xc000 && q < 0xe000 || q >= 0x8000 && q < 0xa000 || q >= 0xff80 && q < 0xffff) mem[q] = ${v}; else ${slow(v, at)}`;
+const push = (up, down) => `sp = sp - 1 & 65535; ${wr("sp", up, 2)} sp = sp - 1 & 65535; ${wr("sp", down, 3)}`, pop = `${rd("x", "sp", 1)} ${rd("r", "sp + 1 & 65535", 2)} sp = sp + 2 & 65535;`;
+const alu = [v => `x = ${v}; r = a + x; fh = (a ^ x ^ r) >> 4 & 1; fc = r >> 8; a = fz = r & 255; fn = 0;`, v => `x = ${v}; r = a + x + fc; fh = (a ^ x ^ r) >> 4 & 1; fc = r >> 8; a = fz = r & 255; fn = 0;`, v => `x = ${v}; r = a - x; fh = (a ^ x ^ r) >> 4 & 1; fc = r >> 8 & 1; a = fz = r & 255; fn = 1;`, v => `x = ${v}; r = a - x - fc; fh = (a ^ x ^ r) >> 4 & 1; fc = r >> 8 & 1; a = fz = r & 255; fn = 1;`,
+  v => `a = fz = a & ${v}; fn = fc = 0; fh = 1;`, v => `a = fz = a ^ ${v}; fn = fc = fh = 0;`, v => `a = fz = a | ${v}; fn = fc = fh = 0;`, v => `x = ${v}; r = a - x; fh = (a ^ x ^ r) >> 4 & 1; fc = r >> 8 & 1; fz = r & 255; fn = 1;`];
+const turn = [v => `fc = ${v} >> 7; ${v} = (${v} << 1 | fc) & 255;`, v => `fc = ${v} & 1; ${v} = ${v} >> 1 | fc << 7;`, v => `r = ${v} << 1 | fc; fc = r >> 8; ${v} = r & 255;`, v => `r = ${v} | fc << 8; fc = r & 1; ${v} = r >> 1;`, v => `fc = ${v} >> 7; ${v} = ${v} << 1 & 255;`, v => `fc = ${v} & 1; ${v} = ${v} >> 1 | ${v} & 128;`, v => `fc = 0; ${v} = (${v} << 4 | ${v} >> 4) & 255;`, v => `fc = ${v} & 1; ${v} = ${v} >> 1;`];
+// after a jump back: was it a waiting loop? size = bytes from its start to this jump. Only when a whole round went by without an interruption
+const wait = (size, cycles) => `if(pc < 0x8000) { q = pc < 0x4000 ? pc + lo : pc + hi; k = kind[q]; if(k === 0) k = learn(q, ${size}, ${cycles}); if(k !== 1) { r = k & 63; x = stop; if(k & 128 && (q = ${HL}) >= 0xa000 && !(q >= 0xc000 && q < 0xe000) && q < 0xff80) x = 0; if(k & 64 && x > t) { q = changes(t - r); if(q < x) x = q; } if(t - r >= begun && x > t) t += ((x - t) / r | 0) * r; } }`;
+const O = {}, set = (op, len, cycles, body) => { O[op] = `${body}${len ? ` pc = pc + ${len} & 65535;` : ""}${cycles ? ` t += ${cycles};` : ""} break;`; };
+const inc = v => `${v} = fz = ${v} + 1 & 255; fn = 0; fh = (fz & 15) === 0 ? 1 : 0;`, dec = v => `${v} = fz = ${v} - 1 & 255; fn = 1; fh = (fz & 15) === 15 ? 1 : 0;`;
+set(0x00, 1, 1, ""); for(const [i, [up, down]] of [["b", "c"], ["d", "e"], ["h", "l"], []].entries()) {
+  const o = i * 16, pair = up ? `(${up} << 8 | ${down})` : "sp"; set(o + 1, 3, 3, up ? `${down} = ${n}; ${up} = ${code("pc + 2")};` : `sp = ${nn};`); set(o + 3, 1, 2, up ? `r = ${pair} + 1; ${up} = r >> 8 & 255; ${down} = r & 255;` : "sp = sp + 1 & 65535;"); set(o + 11, 1, 2, up ? `r = ${pair} - 1; ${up} = r >> 8 & 255; ${down} = r & 255;` : "sp = sp - 1 & 65535;");
+  set(o + 9, 1, 2, `x = ${HL}; k = ${pair}; r = x + k; fn = 0; fh = (x ^ k ^ r) >> 12 & 1; fc = r >> 16; h = r >> 8 & 255; l = r & 255;`);
+  const step = i === 2 ? "r = (h << 8 | l) + 1; h = r >> 8 & 255; l = r & 255;" : i === 3 ? "r = (h << 8 | l) - 1; h = r >> 8 & 255; l = r & 255;" : "", at = [BC, DE, HL, HL][i]; set(o + 2, 1, 2, wr(at, "a", 1) + step); set(o + 10, 1, 2, rd("a", at, 1) + step);
+  set(0xc1 + o, 1, 3, pop + (up ? `${up} = r; ${down} = x;` : "a = r; fz = x & 128 ? 0 : 1; fn = x >> 6 & 1; fh = x >> 5 & 1; fc = x >> 4 & 1;")); set(0xc5 + o, 1, 4, up ? push(up, down) : push("a", "((fz === 0 ? 128 : 0) | fn << 6 | fh << 5 | fc << 4)"));
+}
+for(let i = 0; i < 8; i++) {
+  const r = REG[i], o = i * 8; if(r === "M") { set(o + 4, 1, 3, `${rd("x", HL, 1)} ${inc("x")} ${wr(HL, "x", 2)}`); set(o + 5, 1, 3, `${rd("x", HL, 1)} ${dec("x")} ${wr(HL, "x", 2)}`); set(o + 6, 2, 3, `x = ${n}; ${wr(HL, "x", 2)}`); } else { set(o + 4, 1, 1, inc(r)); set(o + 5, 1, 1, dec(r)); set(o + 6, 2, 2, `${r} = ${n};`); }
+  for(let j = 0; j < 8; j++) { const s = REG[j], op = 0x40 + o + j; if(op !== 0x76) set(op, 1, r === "M" || s === "M" ? 2 : 1, r === "M" ? wr(HL, s, 1) : s === "M" ? rd(r, HL, 1) : r === s ? "" : `${r} = ${s};`); set(0x80 + o + j, 1, s === "M" ? 2 : 1, s === "M" ? rd("k", HL, 1) + alu[i]("k") : alu[i](s)); }
+  set(0xc6 + o, 2, 2, alu[i](n)); set(0xc7 + o, 0, 4, `r = pc + 1 & 65535; ${push("r >> 8", "r & 255")} pc = ${o};`);
+}
+set(0x07, 1, 1, turn[0]("a") + "fz = 1; fn = fh = 0;"); set(0x0f, 1, 1, turn[1]("a") + "fz = 1; fn = fh = 0;"); set(0x17, 1, 1, turn[2]("a") + "fz = 1; fn = fh = 0;"); set(0x1f, 1, 1, turn[3]("a") + "fz = 1; fn = fh = 0;");
+set(0x08, 3, 5, `x = ${nn}; ${wr("x", "sp & 255", 3)} ${wr("x + 1 & 65535", "sp >> 8", 4)}`); set(0x10, 2, 1, ""); set(0x27, 1, 1, "if(fn === 0) { x = fh !== 0 || (a & 15) > 9 ? 6 : 0; if(fc !== 0 || a > 0x99) { x |= 0x60; fc = 1; } a = a + x & 255; } else { if(fh !== 0) a -= 6; if(fc !== 0) a -= 0x60; a &= 255; } fz = a; fh = 0;");
+set(0x2f, 1, 1, "a ^= 255; fn = fh = 1;"); set(0x37, 1, 1, "fc = 1; fn = fh = 0;"); set(0x3f, 1, 1, "fc ^= 1; fn = fh = 0;"); set(0x76, 1, 1, "if((iff & ie) !== 0 && !ime) haltBug = true; else halted = true; stop = 0;");
+set(0x18, 0, 3, `x = ${n} << 24 >> 24; pc = pc + 2 + x & 65535; if(x === -2) { t = stop - 3; }`);          // a jump to itself: only an interrupt gets out
+for(const [i, yes] of COND.entries()) {
+  O[0x20 + i * 8] = `if(${yes}) { x = ${n} << 24 >> 24; pc = pc + 2 + x & 65535; t += 3; if(x < 0 && x > -24) { ${wait("-2 - x", 3)} } } else { pc = pc + 2 & 65535; t += 2; } break;`;
+  O[0xc2 + i * 8] = `if(${yes}) { r = pc; pc = ${nn}; t += 4; x = r - pc; if(x > 0 && x < 24) { ${wait("x", 4)} } } else { pc = pc + 3 & 65535; t += 3; } break;`;
+  O[0xc4 + i * 8] = `if(${yes}) { k = ${nn}; r = pc + 3 & 65535; ${push("r >> 8", "r & 255").replace("t + 2", "t + 4").replace("t + 3", "t + 5")} pc = k; t += 6; } else { pc = pc + 3 & 65535; t += 3; } break;`; O[0xc0 + i * 8] = `if(${yes}) { ${pop} pc = r << 8 | x; t += 5; } else { pc = pc + 1 & 65535; t += 2; } break;`;
+}
+set(0xc3, 0, 4, `pc = ${nn};`); set(0xcd, 0, 6, `k = ${nn}; r = pc + 3 & 65535; ${push("r >> 8", "r & 255").replace("t + 2", "t + 4").replace("t + 3", "t + 5")} pc = k;`); set(0xc9, 0, 4, `${pop} pc = r << 8 | x;`); set(0xd9, 0, 4, `${pop} pc = r << 8 | x; ime = true; stop = 0;`); set(0xe9, 0, 1, `pc = ${HL};`);
+set(0xe0, 2, 3, `x = ${n} | 0xff00; ${wr("x", "a", 2)}`); set(0xf0, 2, 3, `x = ${n} | 0xff00; if(x >= 0xff80) a = mem[x]; else { T = t + 2; a = rdio(x); }`); set(0xe2, 1, 2, wr("c | 0xff00", "a", 1)); set(0xf2, 1, 2, rd("a", "c | 0xff00", 1)); set(0xea, 3, 4, `x = ${nn}; ${wr("x", "a", 3)}`); set(0xfa, 3, 4, `x = ${nn}; ${rd("a", "x", 3)}`);
+const spn = `x = ${n}; fz = 1; fn = 0; fh = (sp & 15) + (x & 15) >> 4; fc = (sp & 255) + x >> 8; r = sp + (x << 24 >> 24) & 65535;`; set(0xe8, 2, 4, spn + "sp = r;"); set(0xf8, 2, 3, spn + "h = r >> 8; l = r & 255;"); set(0xf9, 1, 2, `sp = ${HL};`); set(0xf3, 1, 1, "ime = eiWait = false;"); set(0xfb, 1, 1, "if(!ime) { eiWait = true; stop = 0; }");
+for(const op of [0xd3, 0xdb, 0xdd, 0xe3, 0xe4, 0xeb, 0xec, 0xed, 0xf4, 0xfc, 0xfd]) O[op] = "t = stop; break;";          // the real one hangs here
+const CB = []; for(let op = 0; op < 256; op++) {
+  const r = REG[op & 7], i = op >> 3 & 7, g = op >> 6, v = r === "M" ? "x" : r, act = g === 0 ? turn[i](v) + `fz = ${v}; fn = fh = 0;` : g === 1 ? `fz = ${v} & ${1 << i}; fn = 0; fh = 1;` : g === 2 ? `${v} &= ${255 & ~(1 << i)};` : `${v} |= ${1 << i};`;
+  CB.push(`case ${op}: ${r === "M" ? `${rd("x", HL, 2)} ${act} ${g === 1 ? "t += 3;" : wr(HL, "x", 3) + " t += 4;"}` : `${act} t += 2;`} break;`);
+}
+O[0xcb] = `switch(${n}) {\n          ${CB.join("\n          ")}\n        } pc = pc + 2 & 65535; break;`;
+const all = `switch(${code("pc")}) {\n        ${Array.from({ length: 256 }, (_, i) => `case ${i}: ${O[i]}`).join("\n        ")}\n        }`;
+const out = "// MADE BY make.mjs FROM core.js. Do not edit.\n" + fs.readFileSync(path.join(H, "core.js"), "utf8").replace("/*INSTRUCTIONS*/", () => all); if(process.argv[2] === "--print") process.stdout.write(out); else { fs.writeFileSync(path.join(H, "gameboy.js"), out); console.log(`gameboy.js ${out.length >> 10} KB`); }
