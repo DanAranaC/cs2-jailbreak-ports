@@ -41,6 +41,7 @@ function Picture(patterns) {
 
   /** p = the picture chip (code: a number per point, colorsOf: 256 colors per line, colorsId: same id = same colors, below 0 = never seen before). Returns how many cells were looked at again */
   this.encode = function(p) {
+    this.shown = true;
     const { code, colorsOf, colorsId, bright, dirty } = p, code4 = new Int32Array(code.buffer); let changed = 0, lit = 0; wanted = 0;
     for(let cy = 0; cy < CH; cy++) {
       const y0 = cy * 4; if((dirty[y0] | dirty[y0 + 1] | dirty[y0 + 2] | dirty[y0 + 3]) === 0 && seenBright[y0] >= 0) { lit += litIn[cy]; wanted += litIn[cy]; continue; }
@@ -59,5 +60,5 @@ function Picture(patterns) {
     this.fronts = lit; if(lit >= this.maxFronts * .98) need = Math.min(20000, need * 1.3); else if(lit < this.maxFronts * .85 && need > 500) need = Math.max(500, need * .9);       // too many wanted: only the cells that win most
     return changed;
   }
-  this.forget = function() { seenId.fill(-2); seenBright.fill(-1); this.frontSkin.fill(-1); }
+  this.forget = function() { this.shown = false; seenId.fill(-2); seenBright.fill(-1); this.frontSkin.fill(-1); }
 }

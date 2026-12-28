@@ -50,6 +50,8 @@ CS2 gives a script no picture to draw on. So the TV is 64 x 56 = 3584 flat model
 
 **Speed (`console/pace.js`, 2026-12-28).** A PC with a GTX 1060 (Linux, Proton): 60 fps in the room, 4 to 6 fps while STAR CATCH ran. Most likely reason, not measured in CS2: a game started on the player's own PC runs all missed ticks before it paints, so limits "per tick" (they were 11 ms and 900 cells) feed themselves: later picture, more ticks, later picture. Now the emulator gets 40% of the real time, and the cells per tick go down when the game gets slow. When that is not enough the SNES runs slower, not CS2. The ground of STAR CATCH stands still since then: moving it changed 1290 cells per picture, now 124. **Games that scroll the whole screen still change most cells: they will look slower on the TV.**
 **`!test` in the chat** measures for half a minute what costs how much (emulator, colors, patterns, on/off) and writes it into the console of CS2. Leave the controller first.
+**`!draw` in the chat** (stand still, look at the TV, V-sync off): nothing moves and no emulator runs, the TV stands there with 0, 3584, 4184 and 4984 pieces. So it shows what only drawing costs. It can not count above 64 fps. **`!detail 0` to `!detail 1400`**: how many pieces in front, 0 is like `--simple` without a new build.
+**With the new emulator (2026-12-28):** SPEED 100%, but 30 fps when the game's picture is in view. Before, with the empty screen in view, 60. So what is left is probably drawing, not measured yet.
 **Measured on that PC:** the emulator needed 34.5 ms per picture (4 fps), 100 colors per tick were free (62 fps), 100 patterns 43 fps, 100 pieces on or off 29 fps. Node without its compiler (`node --jitless`) needs 25 ms for the same, with it 1 ms: so CS2 most likely runs scripts without compiler. **Always measure with `node --jitless`.** After that the emulator was rebuilt for it (2026-12-28), times in ms with `--jitless` for STAR CATCH:
 
 | | before | now |
@@ -71,7 +73,7 @@ How: lines, rows of the backgrounds and cells that did not change are kept (`ppu
 - The whole console with STAR CATCH: NMI, line IRQ, DMA, HDMA, color math, both pads, sound computer, saved memory. **No commercial game was tried, and it was not compared with an exact emulator such as bsnes.** Games with tricky timing can fail.
 - `fast.js` against `cpu.js`: 120 000 random instructions. Kept lines of the picture chip against painting everything: thousands of random screens (`tests/keep.test.mjs`).
 - Speed: see the table above. In CS2 the shop screen shows it.
-- The map script with two simulated players, 37 checks, also on a simulated slow PC. The map file: no broken parts, nothing between the camera and the TV. Generated with a stand-in for Valve's template map.
+- The map script with two simulated players, 42 checks, also on a simulated slow PC. The map file: no broken parts, nothing between the camera and the TV. Generated with a stand-in for Valve's template map.
 
 ## Only the game can show
 1. **Frame rate while a game runs**, see Speed above: 60 fps at rest is known, playing with the new limits is not. Still slow: `!test`, and `build.sh nolight --simple` builds the map without the second layer.

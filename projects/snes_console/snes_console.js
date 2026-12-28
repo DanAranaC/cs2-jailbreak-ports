@@ -38,7 +38,7 @@ function eject() { box.snes = box.rom = undefined; box.error = ""; box.played = 
 function keep() { if(box.snes && box.rom.head.battery) safely("save", () => save(box.key, box.snes.sram)); }
 
 function runConsole(dt) {
-  const s = box.snes; if(!s) return; if(box.played && !seats.some(q => q.pawn)) { box.from = now; box.frames = box.work = 0; return; }         // nobody holds a controller any more: the game waits
+  const s = box.snes; if(!s) return; if(box.played && !seats.some(q => q.pawn)) { if(!tv.picture.shown) tv.picture.encode(s.ppu); box.from = now; box.frames = box.work = 0; return; }         // nobody holds a controller any more: the game waits
   box.debt = Math.min(box.debt + dt * s.fps, 4); const start = Date.now(); let done = 0; pace.busy = true;
   while(box.debt >= 1) {
     if(pace.credit <= 0) { box.debt = 0; break; }                 // too slow for this PC: the game runs slower, the server does not
@@ -94,7 +94,7 @@ const BUTTONS = {
 };
 function runShop() {
   const first = Math.max(0, Math.min(shop.at - (ROWS >> 1), roms.length - ROWS)); for(let i = 0; i < ROWS; i++) { const r = roms[first + i]; write("shop_" + i, !r ? " " : `${first + i === shop.at ? ">" : "  "} ${cut(r.name, 30)}${r === box.rom ? "  (ON)" : ""}`); write("mark_" + i, !r || first + i !== shop.at ? " " : r.note); }
-  const playing = seats.some(s => s.pawn); write("shop_state", test.text || box.error || (box.rom ? `${cut(box.rom.name, 26)}: ${box.played && !playing ? "PAUSED, NOBODY PLAYS" : `SPEED ${box.speed}%, GAME ${pace.fps()} FPS`}` : "NO CARTRIDGE")); write("shop_rate", `${SPEEDS[box.rate]} PICTURES PER SECOND${box.rom && box.ms ? `, ${box.ms.toFixed(1)} MS EACH` : ""}`);
+  const playing = seats.some(s => s.pawn); write("shop_state", test.text || drawing.text || box.error || (box.rom ? `${cut(box.rom.name, 26)}: ${box.played && !playing ? "PAUSED, NOBODY PLAYS" : `SPEED ${box.speed}%, GAME ${pace.fps()} FPS`}` : "NO CARTRIDGE")); write("shop_rate", `${SPEEDS[box.rate]} PICTURES PER SECOND${box.rom && box.ms ? `, ${box.ms.toFixed(1)} MS EACH` : ""}`);
   write("tv_note", box.rom ? " " : roms.length === 1 ? "PRESS E AT A CONTROLLER" : "CHOOSE A CARTRIDGE AT THE SCREEN ON THE RIGHT");
   for(const s of seats) write("seat_" + s.i, s.pawn ? cut(s.name, 16) : `E: PLAYER ${s.i + 1}`);
 }
@@ -103,12 +103,12 @@ function runShop() {
 let minute = 0, shopAt = 0;
 function tick() {
   Instance.SetNextThink(Instance.GetGameTime()); const time = Instance.GetGameTime(), dt = Math.max(0, Math.min(.1, time - now)); now = time;
-  safely("players", runPlayers); if(test.on) safely("test", runTest); else { safely("pace", runPace); safely("console", () => runConsole(dt)); safely("tv", sendPieces); } if(now >= shopAt) { shopAt = now + .1; safely("shop", runShop); } if(now >= minute) { minute = now + 60; if(seats.some(s => s.pawn)) keep(); }
+  safely("players", runPlayers); if(test.on) safely("test", runTest); else if(drawing.on) safely("draw", runDraw); else { safely("pace", runPace); safely("console", () => runConsole(dt)); safely("tv", sendPieces); } if(now >= shopAt) { shopAt = now + .1; safely("shop", runShop); } if(now >= minute) { minute = now + 60; if(seats.some(s => s.pawn)) keep(); }
 }
 function fresh() { now = Instance.GetGameTime(); minute = shopAt = box.nextPicture = 0; box.from = now; for(const s of seats) leave(s); texts.clear(); for(const [k, v] of Object.entries(SETTINGS)) safely("setting " + k, () => Console.SetConvar(k, v)); findPieces(); if(!box.snes) idleScreen(); }
 const wake = () => Instance.SetNextThink(Instance.GetGameTime());
 Instance.SetThink(tick); wake(); Instance.OnActivate(() => { wake(); safely("start", fresh); }); Instance.OnRoundStart(() => { wake(); safely("round", fresh); });
 Instance.OnPlayerReset(({ player }) => { wake(); Instance.QueueAfterThinks(() => safely("spawn", () => { if(!player.IsValid()) return; for(const s of seats) if(s.pawn === player) leave(s); free(player); player.DestroyWeapons(); })); });       // mouse buttons are controller buttons: no weapon in the hands
-Instance.OnPlayerChat(({ text }) => { if(/^!test\b/i.test(text ?? "")) { wake(); safely("test", startTest); } });
+Instance.OnPlayerChat(({ text }) => { if(/^!test\b/i.test(text ?? "")) { wake(); safely("test", startTest); } else if(/^!draw\b/i.test(text ?? "")) { wake(); safely("draw", startDraw); } else { const m = /^!detail\s+(\d+)/i.exec(text ?? ""); if(m && !test.on && !drawing.on) safely("detail", () => setDetail(+m[1])); } });
 Instance.OnPlayerDisconnect(({ playerSlot }) => { for(const s of seats) if(s.slot === playerSlot) leave(s); });
 Instance.OnScriptReload({ before: () => { for(const s of seats) leave(s); keep(); }, after: () => safely("reload", fresh) });

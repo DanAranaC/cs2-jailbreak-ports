@@ -1,12 +1,12 @@
 // The picture on the pieces: 3584 flat models (back_0 ...) and as many in front of them (front_0 ...), 64 per line, from the top left. They never move, only color and skin change, and only so many per tick.
 const EMPTY = MAP.patterns.fronts.length, IDLE = 2;          // the last mask shows nothing. After two seconds without use a piece in front is switched off
-const tv = { picture: new Picture(MAP.patterns), backs: [], fronts: [], color: new Int32Array(CELLS), skin: new Int16Array(CELLS), color2: new Int32Array(CELLS), skin2: new Int16Array(CELLS), used: new Float64Array(CELLS), at: 0, sent: 0, done: true, valid: false };
+const tv = { picture: new Picture(MAP.patterns), backs: [], fronts: [], color: new Int32Array(CELLS), skin: new Int16Array(CELLS), color2: new Int32Array(CELLS), skin2: new Int16Array(CELLS), used: new Float64Array(CELLS), at: 0, most: 1400, sent: 0, done: true, valid: false };
 
 /** after the start of a round the pieces are new ones: find them again and send everything */
 function findPieces() {
   tv.backs = []; tv.fronts = []; for(const e of Entities.FindByClass("prop_dynamic")) { const m = e.GetEntityName().match(/^(back|front)_(\d+)$/); if(m) (m[1] === "back" ? tv.backs : tv.fronts)[+m[2]] = e; }
   for(const e of tv.fronts) e?.FireInput({ input: "Disable" });          // a restarted script does not know what was on
-  tv.color.fill(-1); tv.skin.fill(-1); tv.color2.fill(-1); tv.skin2.fill(-1); tv.used.fill(-1); tv.valid = tv.backs.length === CELLS; tv.picture.maxFronts = tv.fronts.length ? 1400 : 0; if(!tv.valid) Console.Log(`snes: ${tv.backs.length} of ${CELLS} pieces of the TV found`);
+  tv.color.fill(-1); tv.skin.fill(-1); tv.color2.fill(-1); tv.skin2.fill(-1); tv.used.fill(-1); tv.valid = tv.backs.length === CELLS; tv.picture.maxFronts = tv.fronts.length ? tv.most : 0; if(!tv.valid) Console.Log(`snes: ${tv.backs.length} of ${CELLS} pieces of the TV found`);
 }
 const far = (a, b) => a < 0 || Math.abs((a >> 16) - (b >> 16)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) > (tv.done ? 5 : 16);          // a smaller difference nobody sees. While there is much to send, the big differences go first
 const colorOf = v => ({ r: v >> 16, g: v >> 8 & 255, b: v & 255 });
