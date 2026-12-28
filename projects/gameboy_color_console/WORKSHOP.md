@@ -3,12 +3,16 @@
 Not uploaded yet. Written on 2026-12-28. The steps in the Workshop Manager come from `docs/5-lighting-and-builds.md` (done on Windows). **Uploading from Linux with Proton was never tried here.**
 
 ## Before the upload
-1. **Only the version made with `--publish` may be uploaded.** It has SEED DRIFT in color and the old one inside, never the games in `roms/`, and no speed test in the chat:
+1. **Only the version made with `--publish` may be uploaded.** Inside are SEED DRIFT, in color and the old one, and the games in `roms/publish/`, never the others in `roms/`. No speed test in the chat. Your own homebrew:
    ```
+   mkdir -p projects/gameboy_color_console/roms/publish
+   cp MYGAME.gbc projects/gameboy_color_console/roms/publish/
    bash projects/gameboy_color_console/build.sh nolight --publish
    ```
-   The output has to say `FOR THE WORKSHOP: only our own cartridges are inside`. Later builds without `--publish` put your own games back in: build again before every upload or update.
-2. Close CS2 for the build, then load the map: `map_workshop gameboy_color_console gameboy_color_console`. The screen CARTRIDGES must list exactly two: SEED DRIFT and SEED DRIFT, OLD ONE. Play both, press OLD GAMES until it says GREY.
+   The name of the file becomes the name in the map. The output lists every cartridge and says `FOR THE WORKSHOP: 3 cartridges` (or how many there are).
+   **Put in only games you made yourself, or whose author allows it.** That includes their music, pictures and names: no hacks or copies of commercial games. Players can take the ROM out of the map.
+   Later builds without `--publish` put your own games back in: build again before every upload or update.
+2. Close CS2 for the build, then load the map: `map_workshop gameboy_color_console gameboy_color_console`. The screen CARTRIDGES must list exactly the two SEED DRIFT and your games from `roms/publish/`. Play all of them, press OLD GAMES until it says GREY.
 3. Ask João Victor. The tools that build the room are his, from his private project without a license. Ask if he agrees, and under which name he wants to be credited.
 
 ## Upload
@@ -18,7 +22,7 @@ Not uploaded yet. Written on 2026-12-28. The steps in the Workshop Manager come 
 4. Title and description from below, the picture `workshop_picture.jpg` (16:9), game mode **Custom**.
 5. Visibility **Hidden**, then submit. Accept the Steam Workshop agreement if Steam asks: until then others can not see it.
 6. Open the page in Steam. Compare the description with the one below: Valve says that long ones can get cut after an update. Paste it there again if needed.
-7. Subscribe, start CS2 normally (without `-tools -insecure`), and play that copy from Play > Workshop Maps. Check again that only the two cartridges are there.
+7. Subscribe, start CS2 normally (without `-tools -insecure`), and play that copy from Play > Workshop Maps. Check the list of cartridges again.
 8. Set it to **Public** on the Workshop page.
 
 Updates: build with `--publish`, open the same item in the Workshop Manager, submit again.
@@ -26,7 +30,7 @@ Updates: build with `--publish`, open the same item in the Workshop Manager, sub
 If the Workshop Manager does not work with Proton: copy the two folders `content/csgo_addons/gameboy_color_console` and `game/csgo_addons/gameboy_color_console` to a Windows PC with the Workshop Tools and upload there with the same Steam account.
 
 ## Picture
-`python projects/gameboy_color_console/make_preview.py workshop_picture.jpg` draws it: our own game, worked out as the pieces of the screen show it. It is not a photo from CS2. Add real screenshots of the map on the Workshop page, only with SEED DRIFT on the screen, not with games of others.
+`python projects/gameboy_color_console/make_preview.py workshop_picture.jpg` draws it: our own game, worked out as the pieces of the screen show it. It is not a photo from CS2. Add real screenshots of the map on the Workshop page, with SEED DRIFT or your own games on the screen, not with games of others.
 
 ## Title
 Playable GBC Emulator (Game Boy Color in CS2)
@@ -49,6 +53,11 @@ These are the default keys of CS2. The map follows your own key settings.
 
 [h2]Games[/h2]
 The map comes with SEED DRIFT, a small game made for this project, in color and in a version for the first Game Boy. Hold A to rise, collect the drops and keep away from the thistles. Change the cartridge at the screen on the right wall.
+
+Also inside, homebrew by Daniel:
+[list]
+[*]NAME OF THE GAME: one line about it
+[/list]
 
 No commercial games are included, and games can not be added to this Workshop version. Please do not ask for ROMs.
 

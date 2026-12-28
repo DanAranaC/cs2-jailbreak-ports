@@ -2,7 +2,7 @@
 # The Game Boy Color room: generate, simulate, compile, check. Windows (Git Bash) and Linux (Proton, see NOTES.md). CS2 may be open, but not with this map.
 #   bash projects/gameboy_color_console/build.sh [good|fast|nolight|script] [--roms FOLDER] [--publish]
 # nolight = lamps without baking, for graphics cards without ray tracing (GTX). script = only the cartridges and the code: no map build, also while the map runs with Workshop Tools.
-# --publish = for the Workshop: only our own cartridges inside (WORKSHOP.md).
+# --publish = for the Workshop: our own cartridges and the games in roms/publish, not the others in roms (WORKSHOP.md).
 # CS2 in another place: export CS2_PATH="D:/Steam/steamapps/common/Counter-Strike Global Offensive"
 set -o pipefail; cd "$(dirname "$0")/../.."; H=projects/gameboy_color_console; A=gameboy_color_console; L=$(mktemp -d); touch "$L/start"; MODE=good; case "$1" in good|fast|nolight|script) MODE=$1; shift;; --*|"") ;; *) echo "good, fast, nolight or script?"; exit 1;; esac
 LINUX=; [ "$(uname -s)" = Linux ] && LINUX=1; PY=$(command -v python3 || command -v python); [ -n "$LINUX" ] || PY=python

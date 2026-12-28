@@ -1,6 +1,6 @@
 """The room with the big Game Boy Color: a screen made of small models, a controller, a screen with buttons to change the cartridge.
     python build_gameboy_color_console.py [--script] [--live] [--roms FOLDER] [--publish]        then build.sh in this folder does the rest
---publish = for the Workshop: only our own cartridges, whatever lies in roms, and no speed test in the chat
+--publish = for the Workshop: only our own cartridges and the games in roms/publish (made by yourself, or with the permission of their author), and no speed test in the chat
 --script = only the script with the cartridges (no map build needed)
 Your own games: put .gb and .gbc files into the folder roms next to this file. They go INTO the script of the map. Never publish a map with games that are not yours."""
 import base64, json, os, subprocess, sys
@@ -23,16 +23,18 @@ ROWS = 8
 def cartridges():
     folder = sys.argv[sys.argv.index("--roms") + 1] if "--roms" in sys.argv else os.path.join(H, "roms"); own = os.path.join(common.OUT, "seed_drift.gbc"); os.makedirs(common.OUT, exist_ok=True); old = own[:-1]; files = [("SEED DRIFT", own), ("SEED DRIFT, OLD ONE", old)]          # in color, and the one of the first Game Boy
     for f, made in (("..", "gameboy_console", "cartridge", "seed_drift.mjs"), old), (("cartridge", "seed_drift.mjs"), own): subprocess.run(["node", os.path.join(H, *f), made], check=True)
-    for f in sorted(os.listdir(folder)) if os.path.isdir(folder) and "--publish" not in sys.argv else []:
+    share, public = os.path.join(folder, "publish"), "--publish" in sys.argv; found = [os.path.join(d, f) for d in ([share] if public else [share, folder]) if os.path.isdir(d) for f in sorted(os.listdir(d))]
+    for file in found:
+        f = os.path.basename(file)
         if not f.lower().endswith((".gb", ".gbc")): continue
-        size = os.path.getsize(os.path.join(folder, f))
+        size = os.path.getsize(file)
         if not 0x8000 <= size <= 0x800000: print("LEFT OUT, not the size of a cartridge:", f); continue
-        files.append(("".join(c if " " <= c <= "~" else "?" for c in os.path.splitext(f)[0]).upper(), os.path.join(folder, f)))
+        files.append(("".join(c if " " <= c <= "~" else "?" for c in os.path.splitext(f)[0]).upper(), file))
     out = []
     for name, path in files: data = open(path, "rb").read(); out.append(dict(name=name, data=base64.b64encode(data).decode())); print(f"cartridge: {name} ({len(data) // 1024} KB)")
     os.remove(own); os.remove(old)
-    if "--publish" in sys.argv: print("FOR THE WORKSHOP: only our own cartridges are inside")
-    if len(out) > 2: print(f"NOTE: {len(out) - 2} of your own games are inside this script now. Play with it, do not upload it.")
+    if public: print(f"FOR THE WORKSHOP: {len(out)} cartridges, see the list above. Everybody gets them")
+    elif len(out) > 2: print(f"NOTE: {len(out) - 2} of your own games are inside this script now. Play with it, do not upload it.")
     return out
 
 # ---------------------------------------------------------------- models: one flat piece with all patterns as skins
