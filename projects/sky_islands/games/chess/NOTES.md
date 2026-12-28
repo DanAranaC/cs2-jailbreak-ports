@@ -66,6 +66,9 @@ The guard's points: king of the hill, three checks and mixed pieces are only for
 - The fix of the blue frame came after the robot: only the simulator has seen it.
 - Nobody has tried yet: two real players against each other, 4:3 screens, a dedicated server.
 
+## Own models (2026-12-28)
+Thrones, crystal king, chess clock, book table and candle trees (`../models/set_chess.py`). The thrones are only the look: invisible blocks of the old size are inside, the seats did not change. The king floats east at (1700, 0), outside of both cameras. The south west corner stays empty: the portal of the hub is there. Seen in pictures of the game, not played. The Workshop version does not have them, and a new build needs `buildcubemaps` again.
+
 ## The bar with the taken pieces (2026-12-27, João on a server)
 He saw checkers coins and pieces of the own team in the bar, and a rook that became a coin at a promotion. Three causes:
 - The disc of four in a row had the same picture name as the rook (`r`). Every rook of the Workshop version of 2026-12-27 is a disc, in the bar and in the promotion choice. Now `v`, `assets.py` stops when two names are the same.

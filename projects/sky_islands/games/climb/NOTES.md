@@ -72,3 +72,5 @@ Only the game can show: how hard and insane feel, whether the insane jumps are p
 - For such a test: with the script on it sends the player back in the air ("wrong way"), that looks like a landing. And a player who fell deep keeps his speed in noclip and shoots through the next plate: check him standing, not only not falling.
 - Build after the third play test: all fixed plates of the four difficulties hold a standing player (43, 38, 33, 32). Not tested by a person: the new insane, impossible, springs, wind, hop beat. Not seen in pictures: the new steps of insane and impossible.
 - **Pictures that are all the same: the game window is behind another window, then CS2 does not draw.** The player does move (getpos).
+
+**2026-12-28 (João):** THE TOWER starts right behind its gate now (angles -24 to -72, radius 330 to 522), everybody looks through it. Before it was the empty side of the plaza. The hub brings players to the same place (`world.py`). The star sphere and the telescope stand at the edge of the plaza at 225 and 195 degrees.

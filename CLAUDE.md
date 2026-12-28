@@ -14,6 +14,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | Surf ramps, bhop, gravity, push | `docs/7-surf-and-movement.md` |
 | How each minigame was made | `docs/8-minigames.md` |
 | Own models, sounds, animations by script, clicking on the world, computer players | `docs/10-own-assets-and-games.md` |
+| **Own models with Blender by script** (scale, axes, normals, collision, all measured) | `docs/11-blender-models.md` |
 | **Our own map: islands in the sky** (started 2026-12-26, felipe only) | `projects/sky_islands/TODO.md` (one step at a time), then `PLAN.md` and `map/NOTES.md` |
 | **Games of our own map, one by one** (test maps, addon `jail_sky_games`, both PCs: everything is made by the scripts in the repo) | **`projects/sky_islands/games/README.md`: where every game stands**, then `projects/sky_islands/games/GAME/NOTES.md`, ideas and new CS2 features: `projects/sky_islands/CS2_FEATURES.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
@@ -127,7 +128,10 @@ node sim/arcade3.test.mjs                               third match: agar.io, Tr
 node sim/arcade4.test.mjs                               fourth match: button pictures, dropper, low gravity, words, typing, tutorial pages
 node sim/arcade5.test.mjs                               fifth match: winner steps, auto bhop, cell games and rewards, secrets
 bash projects/sky_islands/games/chess/build.sh           Board games (own addon jail_sky_chess): generate, simulate, build, check, 1 minute. CS2 may be open with another addon
+bash projects/sky_islands/games/models/build_models.sh [NAME or GROUP]   Own models: Blender, checks, compile, contact sheet (TEMP/sky_models/sheet.jpg)
 python tools/map_size.py ADDON [ADDON ...]                how heavy is a map? Limit for our own map: 2 GB (João)
+node projects/sky_islands/games/GAME/GAME.sim.mjs         rope, lasers, dodge, tower, kart: 12 parts side by side, 10 s. Shared fake engine: survive.sim.mjs
+python projects/sky_islands/games/pictures/show.py GAME OUT   pictures of a RUNNING new game (map loaded by pictures.sh)
 node projects/sky_islands/games/chess/chess.sim.mjs      Board games: script test, 10 s. Rules alone: engine.sim.mjs, tables.sim.mjs in the same folder
 ```
 Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's importer only: do not use it for these tools.

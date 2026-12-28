@@ -95,3 +95,15 @@ Label { font-family: Stratum2, 'Arial Unicode MS'; color: white; }
 .Go.Close:hover { background-color: #4a5690; }
 """
 def style(extra=""): return (BASE + extra).replace("SOFT", SOFT).replace("BOX", BOX)
+def survive(unit):
+    """the line on top of the games of survive.js: lives, how many are left, one number. Returns (extra, css)"""
+    return f'<Panel id="run" class="Run Off" hittest="false">{T("hearts", "Hearts")}<Panel class="Mid">{T("left", "Left")}{T("own", "Own")}</Panel><Panel class="PaceBox">{T("pace", "Pace")}<Label class="PaceText" text="{unit}" /></Panel></Panel>', """.Run { horizontal-align: center; margin-top: 96px; padding: 8px 20px; flow-children: right; BOX opacity: 1; transform: translateY(0px); SOFT }
+.Run.Off { opacity: 0; transform: translateY(-70px); }
+.Hearts { width: 150px; font-size: 32px; font-weight: bold; color: #ff6a7c; vertical-align: center; }
+.Mid { width: 300px; flow-children: down; vertical-align: center; }
+.Left { horizontal-align: center; font-size: 27px; font-weight: bold; }
+.Own { horizontal-align: center; font-size: 21px; color: #b9c0d8; }
+.PaceBox { width: 150px; flow-children: down; vertical-align: center; }
+.Pace { horizontal-align: right; font-size: 32px; font-weight: bold; color: #ffd86a; }
+.PaceText { horizontal-align: right; font-size: 14px; color: #b9c0d8; }
+"""

@@ -78,3 +78,12 @@ CS2 has no `env_texturetoggle`. One `func_brush` per picture and showing one of 
 - **Test the way in, not only the reward.** Start where a player starts, with a knife, as the right team. In Arcade most secrets are only for Terrorists, and João once tested as CT.
 - One wait and one message per power ("Lunge ready", "no enemy near", the damage number). Without a message João reported "does nothing" for things that worked.
 - Lists: `projects/undertale/MINIGAMES.md`, `SECRET_PLACES` in `jail_arcade.js`.
+
+## Survival, puzzle and race (sky islands, 2026-12-28)
+- **Climbing puzzle (tower):** blocks that move under players are `func_tracktrain`, the script gives StartForward and StartBackward and says it again when something stopped them. Let the simulator climb with real jumps and measure how long a button must last: the guesses were wrong twice. Carried things are only drawn and only lie on floors that do not move.
+- **Let the world come to the player.** Dodge course: the platform stands still, rings, columns and everything dangerous fly past. It looks like a ride, nobody slides off a moving floor.
+- **Prove that it can be survived.** Every wave is a pure function of time. The simulator searches backwards from the end which places have a way out (`ways` in `survive.sim.mjs`). It found an unfair press pattern that no one would have seen by reading.
+- Nothing solid moves: the script checks the hits between the last and the new place of the player, in three steps. So nobody gets stuck or pushed.
+- **Vehicles without physics:** park the player (`MoveType NONE`), move a model with `Move` every tick, camera `CONTROLLED`. The road is a list of points, a vehicle only looks near its last place.
+- One function that gives the text and the action of E at once. Then the screen can not lie.
+- Computer cooks and drivers who press real keys in the simulator show at once whether a game can be played at every difficulty.

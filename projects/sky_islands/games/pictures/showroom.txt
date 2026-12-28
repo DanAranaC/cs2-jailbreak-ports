@@ -1,0 +1,5 @@
+weapon_rack 101 66 84 14 180
+telescope -94 212 84 14 180
+feather -94 536 84 14 180
+crystals -335 116 84 14 180
+angel -388 537 154 2 180

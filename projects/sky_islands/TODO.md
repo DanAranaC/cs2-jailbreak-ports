@@ -66,6 +66,14 @@ Order is a suggestion:
 - [ ] Chess, then other board games
 - [ ] Arcade machines: frog, pinball (last)
 
+**Before the jailbreak map (João, 2026-12-28): more minigames first.** João, 2026-12-28: start right away, ask only what is really important. More names will come from him.
+- [x] (made 2026-12-28, waits for the play test) Jump rope, advanced
+- [x] (made 2026-12-28, waits for the play test) Dodge course
+- [ ] **NOW: Puzzle tower** (João, 2026-12-28, after he saw the Crystal workshop and did not like it): press buttons that open and move blocks for some time, to reach the top. In co-op also pressure plates where somebody has to stay. More mechanics are free to choose: lever, carry a ball onto a plate, and so on. Teams 1x1 to 4x4 and a difficulty, as before
+- [x] (Crystal workshop, **João did not like it**, replaced by the Puzzle tower) Puzzle game: team against team, 1x1 to 4x4, with a difficulty setting. Inspiration: the Overcooked map (João, 2026-12-28): look it up before designing
+- [x] (made 2026-12-28, waits for the play test) Kart race: a pure race, no items (João, 2026-12-28). First a small driving test
+- [x] (made 2026-12-28, waits for the play test) Laser game, advanced
+
 ## Step 6: the normal round
 - [x] cells open by button and alone after 60 s, guard doors, guns on the wall, 2 guns per round for prisoners (in the simulator, João has not reported on them)
 - [ ] sky table final: roads, cells, stop all games
