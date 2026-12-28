@@ -56,8 +56,8 @@ function GameBoy(image, seconds = () => 0) {
     if(stat & 64 && lyc < 154) { y = lyc ? lyc * 114 : 153 * 114 + 1; if(y > p && y < n) n = y; } lcdAt = F + n; soon();
   }
   function beam() {
-    let p = lcdAt - F; const before = (stat & 0x78) !== 0 && level(p - 1); if(p === GB_FRAME) { F += GB_FRAME; p = 0; drawing = want; winLine = 0; winSeen = false; }
-    if(p === VBLANK) { iff |= 1; if(drawing) { drawing = want = false; me.ready = true; } } else if(drawing && p % 114 === DRAWN && p < VBLANK) paint(p / 114 | 0);
+    let p = lcdAt - F; const before = (stat & 0x78) !== 0 && level(p - 1); if(p === GB_FRAME) { F += GB_FRAME; p = 0; drawing = want; want = false; winLine = 0; winSeen = false; }
+    if(p === VBLANK) { iff |= 1; if(drawing) { drawing = false; me.ready = true; } } else if(drawing && p % 114 === DRAWN && p < VBLANK) paint(p / 114 | 0);
     if((stat & 0x78) !== 0 && !before && level(p)) iff |= 2; plan(p);
   }
   function events() { while(T >= next) { if(T >= lcdAt) beam(); if(T >= timerAt) syncTimer(); if(T >= serialAt) { serialAt = NEVER; mem[0xff01] = 255; mem[0xff02] &= 127; iff |= 8; soon(); } } }
@@ -86,7 +86,7 @@ function GameBoy(image, seconds = () => 0) {
       case 0xff02: if((v & 129) === 129) { serialAt = T + 1024; if(me.serial) me.serial(mem[0xff01]); soon(); cut = true; } return;          // no cable: nobody answers
       case 0xff04: syncTimer(); { const half = tac & 3 ? 1 << (tac & 3) * 2 - 1 : 128; if(tac & 4 && T - divBase & half) { if(++tima > 255) { tima = tma; iff |= 4; } } } divBase = timaT = T; syncTimer(); cut = true; return;
       case 0xff05: syncTimer(); tima = v; syncTimer(); cut = true; return; case 0xff06: syncTimer(); tma = v; return; case 0xff07: syncTimer(); tac = v & 7; syncTimer(); cut = true; return;
-      case 0xff40: { const was = lcdc; lcdc = v; if((was ^ v) & 4) oamNew = true; if((was ^ v) & 128) { if(v & 128) { F = T; drawing = want; winLine = 0; winSeen = false; plan(0); if(stat & 0x78 && level(0)) iff |= 2; } else { lcdAt = NEVER; offSince = T; soon(); } cut = true; } return; }
+      case 0xff40: { const was = lcdc; lcdc = v; if((was ^ v) & 4) oamNew = true; if((was ^ v) & 128) { if(v & 128) { F = T; drawing = drawing || want; want = false; winLine = 0; winSeen = false; plan(0); if(stat & 0x78 && level(0)) iff |= 2; } else { lcdAt = NEVER; offSince = T; soon(); } cut = true; } return; }
       case 0xff41: case 0xff45: { const on = lcdc & 128, p = on ? place() : 0, before = on && level(p); if(q === 0xff41) stat = v & 0x78; else lyc = v; if(on) { if(!before && level(p)) iff |= 2; plan(p); cut = true; } return; }
       case 0xff46: { const from = v << 8; for(let i = 0; i < 160; i++) mem[0xfe00 + i] = from < 0x4000 ? rom[from + i + low] : from < 0x8000 ? rom[from + i + high] : from < 0xa000 || from >= 0xc000 && from < 0xe000 ? mem[from + i] : from < 0xc000 ? rdio(from + i) : mem[from + i - 0x2000]; oamNew = true; return; }
       case 0xff26: if(!(v & 128)) { for(let i = 0xff10; i < 0xff26; i++) mem[i] = 0; ended.fill(0); } return;
@@ -681,7 +681,7 @@ function GameBoy(image, seconds = () => 0) {
   me.runFrame = function(draw) {
     if(time > 0x2000000) { const d = time - time % 16384; time -= d; F -= d; timaT -= d; divBase -= d; divBase %= 16384; if(timerAt !== NEVER) timerAt -= d; if(serialAt !== NEVER) serialAt -= d; if(lcdAt !== NEVER) lcdAt -= d; offSince -= d; for(let i = 0; i < 4; i++) if(ended[i] !== NEVER) ended[i] -= d; soon(); }
     if(draw) want = true; const end = time + GB_FRAME - over; run(end); over = time - end;
-    if(!(lcdc & 128) && want && time - offSince > GB_FRAME * 3) { pic.fill(0); want = false; me.ready = true; }          // the screen is off. Most games do that for a moment when they load, that is not worth a white flash
+    if(!(lcdc & 128) && (want || drawing) && time - offSince > GB_FRAME * 3) { pic.fill(0); want = drawing = false; me.ready = true; }          // the screen is off. Most games do that for a moment when they load, that is not worth a white flash
   };
   /** bits: right, left, up, down, A, B, select, start */
   me.press = function(p) { if(p & ~pads) { iff |= 16; } pads = p; };

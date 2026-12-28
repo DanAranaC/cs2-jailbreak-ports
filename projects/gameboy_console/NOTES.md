@@ -37,6 +37,8 @@ CS2 most likely runs scripts without compiler: **always measure with `node --jit
 
 The SNES console needed 1.4 and 2.4 to 2.9 for STAR CATCH on such a measurement. To pieces: under 0.1 ms. **So the emulator is no longer the problem, changing pieces is.** SEED DRIFT, half of it scrolling: about 330 changed cells per picture. A whole detailed picture that scrolls: about 500. On the GTX 1060 100 patterns per tick cost 62 to 43 fps, so scrolling games may still cost frames there: PICTURES 10 or 15 helps. `console/pace.js` lowers the changes per tick by itself.
 
+**Until 2026-12-28 PICTURES 60 really showed only 30** (and 30 about 20): the next picture was asked for half a tick too late, and a wish for a picture could get lost in the emulator. Daniel's "it runs well" was with that. SHOWN on the shop screen tells the true number, the simulator checks it.
+
 **`!test` in the chat**, half a minute, look at the big screen: what costs how much. The answer is in the console of CS2.
 
 How the emulator got fast (`emulator/core.js`): timer, clock and beam are worked out from the time only when somebody asks. The processor is one switch without calls, written by `emulator/make.mjs` into `gameboy.js` (never edit that one). One byte = 4 points, whole bytes are painted. Loops that only wait are skipped to the next event.
@@ -48,7 +50,7 @@ How the emulator got fast (`emulator/core.js`): timer, clock and beam are worked
 
 ## Tested, without the game
 - Public test programs of blargg: all processor instructions, their times, memory times, the HALT bug. Picture test dmg-acid2: every point right.
-- Presente Quest (own game of Daniel) for 11 seconds against the emulator PyBoy: 591 of 672 pictures exactly the same, the others differ in small parts, by about 100 points on average. SEED DRIFT title: all the same.
+- Presente Quest (own game of Daniel) for 11 seconds against the emulator PyBoy: 663 of 672 pictures exactly the same. SEED DRIFT title: all the same.
 - `bash projects/gameboy_console/tests/all.sh`: emulator, picture, and the map script with two simulated players, also on a simulated slow PC.
 - The map file: generated with a stand-in for Valve's template map (`tests/stand_in.py`), no broken parts. **No commercial game was tried.**
 

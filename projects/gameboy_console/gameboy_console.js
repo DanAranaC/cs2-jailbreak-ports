@@ -33,14 +33,15 @@ function keep() { if(!box.gb || !box.rom.head.battery) return; safely("save", ()
 const clocks = new Map();
 const showPicture = pic => screen.picture.encode(pic);
 
+/** the .008: half a tick early is fine. A tick is a little shorter than 1/60 s, waiting for the next one would show only 30 pictures instead of 60 */
 function runConsole(dt) {
   const g = box.gb; if(!g) return; if(box.played && !seats.some(q => q.pawn)) { box.from = now; box.frames = box.work = box.pictures = 0; return; }         // nobody holds the controller any more: the game waits
   box.debt = Math.min(box.debt + dt * g.fps, 4); const start = Date.now(); let done = 0; pace.busy = true;
   while(box.debt >= 1) {
     if(pace.credit <= 0) { box.debt = 0; break; }                 // too slow for this PC: the game runs slower, the server does not
-    const draw = box.debt < 2 && now >= box.nextPicture && (screen.done || now >= box.nextPicture + .4), began = Date.now(); box.debt--; done++;          // first the whole picture, then the next one
+    const draw = box.debt < 2 && now >= box.nextPicture - .008 && (screen.done || now >= box.nextPicture + .4), began = Date.now(); box.debt--; done++;          // first the whole picture, then the next one
     try { g.runFrame(draw); } catch(error) { Console.Log(`gameboy: ${box.rom.name} crashed: ${error}\n${error?.stack ?? ""}`); eject(); box.error = "THE GAME CRASHED"; return; }
-    if(g.ready) { g.ready = false; showPicture(g.pic); box.pictures++; box.nextPicture = Math.max(now, box.nextPicture + 1 / SPEEDS[box.rate]); }
+    if(g.ready) { g.ready = false; showPicture(g.pic); box.pictures++; box.nextPicture = Math.max(now - .008, box.nextPicture + 1 / SPEEDS[box.rate]); }
     pace.credit -= Date.now() - began;
   }
   box.frames += done; box.work += Date.now() - start;
