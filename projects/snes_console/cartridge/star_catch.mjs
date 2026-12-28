@@ -515,8 +515,7 @@ irq: rep #$20
  sep #$20
  a8
  lda $4211
- lda $10              ; from here on the ground moves fast
- sta $210d
+ stz $210d            ; from here on the ground stands still: it is full of details, moving it changes 1100 pieces of the TV for every picture
  stz $210d
  rep #$20
  a16

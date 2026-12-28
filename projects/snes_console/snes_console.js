@@ -12,10 +12,11 @@ const MAP = /*MAPDATA*/{};
 let now = 0;
 /*INCLUDE console/tv.js*/
 /*INCLUDE console/saves.js*/
+/*INCLUDE console/pace.js*/
 const SETTINGS = { mp_freezetime: 0, mp_buytime: 0, mp_roundtime: 60, mp_roundtime_defuse: 60, mp_ignore_round_win_conditions: true, mp_warmuptime: 0, mp_autoteambalance: false, mp_limitteams: 0, mp_give_player_c4: false, mp_t_default_secondary: "", mp_ct_default_secondary: "", mp_t_default_melee: "", mp_ct_default_melee: "", mp_autokick: false };
 // the 12 buttons of a controller on the keys that a script can read. Bits as the SNES has them
 const KEYS = [[CSInputs.JUMP, 0x8000], [CSInputs.ATTACK, 0x4000], [CSInputs.SHOW_SCORES, 0x2000], [CSInputs.LOOK_AT_WEAPON, 0x1000], [CSInputs.FORWARD, 0x0800], [CSInputs.BACK, 0x0400], [CSInputs.LEFT, 0x0200], [CSInputs.RIGHT, 0x0100], [CSInputs.ATTACK2, 0x0080], [CSInputs.RELOAD, 0x0040], [CSInputs.WALK, 0x0020], [CSInputs.DUCK, 0x0010]];
-const SPEEDS = [10, 15, 20, 30], WORK = 11;           // pictures per second to choose from, and how many milliseconds of a tick (15.6) the emulator may take
+const SPEEDS = [10, 15, 20, 30];           // pictures per second to choose from. How much time the emulator may take: console/pace.js
 const V = ([x, y, z]) => ({ x, y, z }), reported = new Set();
 function safely(what, action) { try { return action(); } catch(error) { if(!reported.has(what)) Console.Log(`snes: ${what} problem: ${error}\n${error?.stack ?? ""}`); reported.add(what); } }
 const tell = (name, input, value) => { for(const e of Entities.FindByName(name)) if(e?.IsValid()) e.FireInput(value === undefined ? { input } : { input, value }); };
@@ -37,12 +38,13 @@ function keep() { if(box.snes && box.rom.head.battery) safely("save", () => save
 
 function runConsole(dt) {
   const s = box.snes; if(!s) return; if(box.played && !seats.some(q => q.pawn)) { box.from = now; box.frames = box.work = 0; return; }         // nobody holds a controller any more: the game waits
-  box.debt = Math.min(box.debt + dt * s.fps, 4); const start = Date.now(); let done = 0;
+  box.debt = Math.min(box.debt + dt * s.fps, 4); const start = Date.now(); let done = 0; pace.busy = true;
   while(box.debt >= 1) {
-    if(Date.now() - start >= WORK) { box.debt = 0; break; }                 // too slow for this PC: the game runs slower, the server does not
-    const last = box.debt < 2, draw = last && now >= box.nextPicture; box.debt--; done++;
+    if(pace.credit <= 0) { box.debt = 0; break; }                 // too slow for this PC: the game runs slower, the server does not
+    const last = box.debt < 2, draw = last && now >= box.nextPicture && (tv.done || now >= box.nextPicture + .4), began = Date.now(); box.debt--; done++;          // first the whole picture, then the next one
     try { s.runFrame(draw); } catch(error) { Console.Log(`snes: ${box.rom.name} crashed: ${error}\n${error?.stack ?? ""}`); eject(); box.error = "THE GAME CRASHED"; return; }
     if(draw) { tv.picture.encode(s.ppu.out, s.ppu.bright); box.nextPicture = Math.max(now, box.nextPicture + 1 / SPEEDS[box.rate]); }
+    pace.credit -= Date.now() - began;
   }
   box.frames += done; box.work += Date.now() - start;
   if(now - box.from >= 2) { if(box.frames) { box.speed = Math.round(box.frames / (now - box.from) / s.fps * 100); box.ms = box.work / box.frames; } box.frames = box.work = 0; box.from = now; }
@@ -91,7 +93,7 @@ const BUTTONS = {
 };
 function runShop() {
   const first = Math.max(0, Math.min(shop.at - (ROWS >> 1), roms.length - ROWS)); for(let i = 0; i < ROWS; i++) { const r = roms[first + i]; write("shop_" + i, !r ? " " : `${first + i === shop.at ? ">" : "  "} ${cut(r.name, 30)}${r === box.rom ? "  (ON)" : ""}`); write("mark_" + i, !r || first + i !== shop.at ? " " : r.note); }
-  const playing = seats.some(s => s.pawn); write("shop_state", box.error || (box.rom ? `${cut(box.rom.name, 26)}: ${box.played && !playing ? "PAUSED, NOBODY PLAYS" : `SPEED ${box.speed}%`}` : "NO CARTRIDGE")); write("shop_rate", `${SPEEDS[box.rate]} PICTURES PER SECOND${box.rom && box.ms ? `, ${box.ms.toFixed(1)} MS EACH` : ""}`);
+  const playing = seats.some(s => s.pawn); write("shop_state", test.text || box.error || (box.rom ? `${cut(box.rom.name, 26)}: ${box.played && !playing ? "PAUSED, NOBODY PLAYS" : `SPEED ${box.speed}%, GAME ${pace.fps()} FPS`}` : "NO CARTRIDGE")); write("shop_rate", `${SPEEDS[box.rate]} PICTURES PER SECOND${box.rom && box.ms ? `, ${box.ms.toFixed(1)} MS EACH` : ""}`);
   write("tv_note", box.rom ? " " : roms.length === 1 ? "PRESS E AT A CONTROLLER" : "CHOOSE A CARTRIDGE AT THE SCREEN ON THE RIGHT");
   for(const s of seats) write("seat_" + s.i, s.pawn ? cut(s.name, 16) : `E: PLAYER ${s.i + 1}`);
 }
@@ -100,11 +102,12 @@ function runShop() {
 let minute = 0, shopAt = 0;
 function tick() {
   Instance.SetNextThink(Instance.GetGameTime()); const time = Instance.GetGameTime(), dt = Math.max(0, Math.min(.1, time - now)); now = time;
-  safely("players", runPlayers); safely("console", () => runConsole(dt)); safely("tv", sendPieces); if(now >= shopAt) { shopAt = now + .1; safely("shop", runShop); } if(now >= minute) { minute = now + 60; if(seats.some(s => s.pawn)) keep(); }
+  safely("players", runPlayers); if(test.on) safely("test", runTest); else { safely("pace", runPace); safely("console", () => runConsole(dt)); safely("tv", sendPieces); } if(now >= shopAt) { shopAt = now + .1; safely("shop", runShop); } if(now >= minute) { minute = now + 60; if(seats.some(s => s.pawn)) keep(); }
 }
 function fresh() { now = Instance.GetGameTime(); minute = shopAt = box.nextPicture = 0; box.from = now; for(const s of seats) leave(s); texts.clear(); for(const [k, v] of Object.entries(SETTINGS)) safely("setting " + k, () => Console.SetConvar(k, v)); findPieces(); if(!box.snes) idleScreen(); }
 const wake = () => Instance.SetNextThink(Instance.GetGameTime());
 Instance.SetThink(tick); wake(); Instance.OnActivate(() => { wake(); safely("start", fresh); }); Instance.OnRoundStart(() => { wake(); safely("round", fresh); });
 Instance.OnPlayerReset(({ player }) => { wake(); Instance.QueueAfterThinks(() => safely("spawn", () => { if(!player.IsValid()) return; for(const s of seats) if(s.pawn === player) leave(s); free(player); player.DestroyWeapons(); })); });       // mouse buttons are controller buttons: no weapon in the hands
+Instance.OnPlayerChat(({ text }) => { if(/^!test\b/i.test(text ?? "")) { wake(); safely("test", startTest); } });
 Instance.OnPlayerDisconnect(({ playerSlot }) => { for(const s of seats) if(s.slot === playerSlot) leave(s); });
 Instance.OnScriptReload({ before: () => { for(const s of seats) leave(s); keep(); }, after: () => safely("reload", fresh) });

@@ -1,6 +1,6 @@
 // The picture on the pieces: 3584 flat models (back_0 ...) and as many in front of them (front_0 ...), 64 per line, from the top left. They never move, only color and skin change, and only so many per tick.
 const EMPTY = MAP.patterns.fronts.length, IDLE = 2;          // the last mask shows nothing. After two seconds without use a piece in front is switched off
-const tv = { picture: new Picture(MAP.patterns), backs: [], fronts: [], color: new Int32Array(CELLS), skin: new Int16Array(CELLS), color2: new Int32Array(CELLS), skin2: new Int16Array(CELLS), used: new Float64Array(CELLS), at: 0, sent: 0, budget: 900, valid: false };
+const tv = { picture: new Picture(MAP.patterns), backs: [], fronts: [], color: new Int32Array(CELLS), skin: new Int16Array(CELLS), color2: new Int32Array(CELLS), skin2: new Int16Array(CELLS), used: new Float64Array(CELLS), at: 0, sent: 0, done: true, valid: false };
 
 /** after the start of a round the pieces are new ones: find them again and send everything */
 function findPieces() {
@@ -8,12 +8,12 @@ function findPieces() {
   for(const e of tv.fronts) e?.FireInput({ input: "Disable" });          // a restarted script does not know what was on
   tv.color.fill(-1); tv.skin.fill(-1); tv.color2.fill(-1); tv.skin2.fill(-1); tv.used.fill(-1); tv.valid = tv.backs.length === CELLS; tv.picture.maxFronts = tv.fronts.length ? 1400 : 0; if(!tv.valid) Console.Log(`snes: ${tv.backs.length} of ${CELLS} pieces of the TV found`);
 }
-const far = (a, b) => a < 0 || Math.abs((a >> 16) - (b >> 16)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) > 5;          // a smaller difference nobody sees
+const far = (a, b) => a < 0 || Math.abs((a >> 16) - (b >> 16)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) > (tv.done ? 5 : 16);          // a smaller difference nobody sees. While there is much to send, the big differences go first
 const colorOf = v => ({ r: v >> 16, g: v >> 8 & 255, b: v & 255 });
 
 /** brings the TV closer to the wanted picture. What does not fit into this tick comes in the next one, going on at the same place */
 function sendPieces() {
-  if(!tv.valid) return; const p = tv.picture; let left = tv.budget;
+  if(!tv.valid) return; const p = tv.picture; let left = pace.budget;
   for(let n = 0; n < CELLS && left > 0; n++) {
     const c = tv.at; tv.at = c + 1 === CELLS ? 0 : c + 1; const back = tv.backs[c], front = tv.fronts[c]; let did = false;
     if(tv.skin[c] !== p.backSkin[c]) { back.FireInput({ input: "Skin", value: tv.skin[c] = p.backSkin[c] }); did = true; }
@@ -29,8 +29,9 @@ function sendPieces() {
         else if(now - tv.used[c] > IDLE) { front.FireInput({ input: "Disable" }); tv.used[c] = -1; did = true; }
       }
     }
-    if(did) { left--; tv.sent++; }
+    if(did) { left--; tv.sent++; pace.busy = true; }
   }
+  tv.done = left > 0; if(!tv.done) pace.full = true;          // the whole picture is on the TV: time for the next one
 }
 /** no cartridge: a dark blue screen with the letters SNES made of cells */
 const LETTERS = ["01111010001011111001111", "10000011001010000010000", "01110010101011110001110", "00001010011010000000001", "11110010001011111011110"];

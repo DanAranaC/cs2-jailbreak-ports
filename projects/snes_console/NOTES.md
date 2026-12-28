@@ -45,7 +45,10 @@ A script can only read these actions, not letters. They follow the own key setti
 | `tests/all.sh` | all tests without the game |
 
 ## How the TV works
-CS2 gives a script no picture to draw on. So the TV is 64 x 56 = 3584 flat models, each covers 4 x 4 points of the SNES and gets a color (`SetColor`) and one of 256 grey patterns (`Skin`). That alone makes letters muddy. Where two colors meet, a second model in front gets the other color and one of 512 masks, at most 1400 at a time, all others are switched off. Only what changed is sent, at most 900 cells per tick (`tv.budget`), so a wild picture gets behind for a moment instead of slowing the server.
+CS2 gives a script no picture to draw on. So the TV is 64 x 56 = 3584 flat models, each covers 4 x 4 points of the SNES and gets a color (`SetColor`) and one of 256 grey patterns (`Skin`). That alone makes letters muddy. Where two colors meet, a second model in front gets the other color and one of 512 masks, at most 1400 at a time, all others are switched off. Only what changed is sent, 60 to 900 cells per tick, and the next picture is made when the last one is complete.
+
+**Speed (`console/pace.js`, 2026-12-28).** A PC with a GTX 1060 (Linux, Proton): 60 fps in the room, 4 to 6 fps while STAR CATCH ran. Most likely reason, not measured in CS2: a game started on the player's own PC runs all missed ticks before it paints, so limits "per tick" (it was 11 ms and 900 cells) feed themselves: later picture, more ticks, later picture. Now the emulator gets 40% of the real time, and the cells per tick go down when the game gets slow. When that is not enough the SNES runs slower, not CS2. The ground of STAR CATCH stands still since then: moving it changed 1290 cells per picture, now 124. **Games that scroll the whole screen still change most cells: they will look slower on the TV.**
+**`!test` in the chat** measures for half a minute what costs how much (emulator, colors, patterns, on/off) and writes it into the console of CS2. Node without its compiler (`node --jitless`) needs 12 ms per picture instead of 0.6: if CS2 shows such numbers, that is the reason.
 
 ## What does not work
 - **No sound.** A map script can start sound files but not make sound. The sound computer runs (games wait for it), it is just silent.
@@ -55,11 +58,11 @@ CS2 gives a script no picture to draw on. So the TV is 64 x 56 = 3584 flat model
 ## Tested, without the game
 - Processors: 203 200 random instructions like the original SnesJs. Picture chip: random screens of all modes, every pixel like SnesJs after correcting its known errors (`tests/snesjs.mjs` lists them). Mode 6 offsets and mosaic in modes 5 to 7 are not compared: SnesJs is wrong there.
 - The whole console with STAR CATCH: NMI, line IRQ, DMA, HDMA, color math, both pads, sound computer, saved memory. **No commercial game was tried, and it was not compared with an exact emulator such as bsnes.** Games with tricky timing can fail.
-- Speed in Node: about 1 ms per picture for STAR CATCH, 4 ms for a program that never rests (16.7 ms is the limit). In CS2 the shop screen shows it.
-- The map script with two simulated players, 34 checks. The map file: no broken parts, nothing between the camera and the TV. Generated with a stand-in for Valve's template map.
+- Speed in Node: about 1 ms per picture for STAR CATCH, 4 ms for a program that never rests (16.7 ms is the limit, the script takes 40% of the time at most). In CS2 the shop screen shows it.
+- The map script with two simulated players, 37 checks, also on a simulated slow PC. The map file: no broken parts, nothing between the camera and the TV. Generated with a stand-in for Valve's template map.
 
 ## Only the game can show
-1. **Frame rate with up to 7168 models.** Slow: `build.sh good --simple` builds the map without the second layer. Or press PICTURES.
+1. **Frame rate while a game runs**, see Speed above: 60 fps at rest is known, playing with the new limits is not. Still slow: `!test`, and `build.sh nolight --simple` builds the map without the second layer.
 2. Do 257 and 513 skins on one model compile and show? The most in this project so far was 34.
 3. Are the pieces upright and seamless, are the colors right?
 4. Do the mouse buttons and F arrive with the camera on the TV and no weapon in the hands?
