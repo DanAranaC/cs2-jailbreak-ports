@@ -1,6 +1,6 @@
 # SNES console: a room with a working SNES
 
-Addon and map `snes_console`. Asked for by Daniel, made 2026-12-28 in the cloud, **without CS2: it was never built or seen in the game yet.** The emulator runs in the map script, the TV is made of models.
+Addon and map `snes_console`. Asked for by Daniel, made 2026-12-28 in the cloud, **without CS2. First build on 2026-12-28 (Linux), not seen in the game yet.** The emulator runs in the map script, the TV is made of models.
 
 ## Build and play
 1. CS2 with Workshop Tools, Python 3 with `numpy` and `Pillow`, Node, Git Bash. Steam somewhere else: `export CS2_PATH="D:/Steam/steamapps/common/Counter-Strike Global Offensive"`.
@@ -8,7 +8,7 @@ Addon and map `snes_console`. Asked for by Daniel, made 2026-12-28 in the cloud,
 3. In the console of CS2: `map_workshop snes_console snes_console`
 
 ### On Linux
-Valve's map tools exist only for Windows, so they run with Proton. First tried by Daniel on 2026-12-28: it got to the map build and stopped there without a message. Proton's lines about `nvngx_update.exe` are only noise, the script hides them now. **No finished build on Linux yet.**
+Valve's map tools exist only for Windows, so they run with Proton. First finished build: Daniel, 2026-12-28, Gentoo, Steam as Flatpak, GTX 1060, `nolight`, 0 files missing. The line about `scripts/detail_prop_types.vdata_c` did not stop it. **Baked light on Linux is not tried yet.**
 1. Steam, CS2, Properties, Compatibility: force **Proton Experimental**. Steam then downloads the Windows version of CS2 (big). Without this the folder `game/bin/win64` is missing.
 2. The same window, DLC: tick **Counter-Strike 2 Workshop Tools**.
 3. `python3` with `numpy` and `Pillow`, `node`, `psmisc` (for `fuser`).
