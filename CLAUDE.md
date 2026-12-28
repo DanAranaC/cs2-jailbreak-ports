@@ -17,6 +17,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | **Our own map: islands in the sky** (started 2026-12-26, felipe only) | `projects/sky_islands/TODO.md` (one step at a time), then `PLAN.md` and `map/NOTES.md` |
 | **Games of our own map, one by one** (test maps, addon `jail_sky_games`, both PCs: everything is made by the scripts in the repo) | **`projects/sky_islands/games/README.md`: where every game stands**, then `projects/sky_islands/games/GAME/NOTES.md`, ideas and new CS2 features: `projects/sky_islands/CS2_FEATURES.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
+| SNES console: a room with a working SNES emulator, TV made of models (made 2026-12-28 without CS2, first build still open) | `projects/snes_console/NOTES.md` |
 | Arcade (finished 2026-12-26, PC joao-victor, upload by João) | `projects/arcade/NOTES.md`, from "START HERE" |
 | Changing Undertale again (finished 2026-12-26 with build 19, friends-only on the Workshop, PC felipe). New minigame modes for a future map: `projects/undertale/extras/README.md` | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |
 
@@ -129,6 +130,8 @@ node sim/arcade5.test.mjs                               fifth match: winner step
 bash projects/sky_islands/games/chess/build.sh           Board games (own addon jail_sky_chess): generate, simulate, build, check, 1 minute. CS2 may be open with another addon
 python tools/map_size.py ADDON [ADDON ...]                how heavy is a map? Limit for our own map: 2 GB (João)
 node projects/sky_islands/games/chess/chess.sim.mjs      Board games: script test, 10 s. Rules alone: engine.sim.mjs, tables.sim.mjs in the same folder
+bash projects/snes_console/build.sh [good|nolight|script]  SNES console (own addon snes_console): generate, simulate, build, check. script = only code and cartridges, no map build
+bash projects/snes_console/tests/all.sh                 SNES console: all tests without the game, half a minute
 ```
 Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's importer only: do not use it for these tools.
 

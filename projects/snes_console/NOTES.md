@@ -1,0 +1,56 @@
+# SNES console: a room with a working SNES
+
+Addon and map `snes_console`. Asked for by Daniel, made 2026-12-28 in the cloud, **without CS2: it was never built or seen in the game yet.** The emulator runs in the map script, the TV is made of models.
+
+## Build and play
+1. CS2 with Workshop Tools, Python 3 with `numpy` and `Pillow`, Node, Git Bash. Steam somewhere else: `export CS2_PATH="D:/Steam/steamapps/common/Counter-Strike Global Offensive"`.
+2. `bash projects/snes_console/build.sh`, the first time some minutes (769 small materials).
+3. In the console of CS2: `map_workshop snes_console snes_console`
+
+Own games: put `.sfc` / `.smc` into `roms/` (read `roms/README.md`), then `bash projects/snes_console/build.sh script`: no map build. **They are then inside the map. Never upload it like that.** Included is only our own cartridge STAR CATCH, made from `cartridge/star_catch.mjs`.
+
+## In the map
+- **Controllers on the table:** look at the red or the blue button, press E. The camera goes to the TV, E again leaves. Two players at once, everybody else sees the TV too.
+- **Screen CARTRIDGES on the right wall:** UP, DOWN, INSERT, EJECT, RESET, PICTURES (10, 15, 20 or 30 per second on the TV, the game itself always runs at full speed).
+- When nobody holds a controller the game waits. Games with a battery are saved when somebody leaves, at a change of the cartridge, and once a minute.
+
+| SNES | Key | SNES | Key |
+|---|---|---|---|
+| D-pad | W A S D | L | Shift (walk) |
+| B | Space | R | Ctrl (duck) |
+| Y | left mouse | Start | F (inspect) |
+| A | right mouse | Select | Tab (scores) |
+| X | R (reload) | leave | E |
+
+A script can only read these actions, not letters. They follow the own key settings of the player.
+
+## Files
+| | |
+|---|---|
+| `emulator/` | `cpu.js`, `spc.js`: from [SnesJs](https://github.com/angelo-wf/SnesJs) (c) 2019 angelo_wf, MIT (`LICENSE-SnesJs.txt`), changed to run whole instructions. `snes.js`, `apu.js`, `cart.js`: rebuilt after it, much faster. `ppu.js`: new, paints whole lines |
+| `console/picture.js`, `patterns.json` | picture to pieces. `tv.js`: pieces to the game. `saves.js`: saved games |
+| `snes_console.js` | seats, keys, shop screen, events |
+| `build_snes_console.py`, `build.sh` | room, models, materials, cartridges. Uses `common.py` of the sky games |
+| `tests/all.sh` | all tests without the game |
+
+## How the TV works
+CS2 gives a script no picture to draw on. So the TV is 64 x 56 = 3584 flat models, each covers 4 x 4 points of the SNES and gets a color (`SetColor`) and one of 256 grey patterns (`Skin`). That alone makes letters muddy. Where two colors meet, a second model in front gets the other color and one of 512 masks, at most 1400 at a time, all others are switched off. Only what changed is sent, at most 900 cells per tick (`tv.budget`), so a wild picture gets behind for a moment instead of slowing the server.
+
+## What does not work
+- **No sound.** A map script can start sound files but not make sound. The sound computer runs (games wait for it), it is just silent.
+- Cartridges with extra chips (Super FX, SA-1, DSP, S-DD1 ...). The screen says so. No mouse, no light gun, no multitap.
+- Changes in the middle of a line and interlace. Hires screens are shown with half the width. Sharpness of the TV: thin details with three colors in one cell get blurred.
+
+## Tested, without the game
+- Processors: 203 200 random instructions like the original SnesJs. Picture chip: random screens of all modes, every pixel like SnesJs after correcting its known errors (`tests/snesjs.mjs` lists them). Mode 6 offsets and mosaic in modes 5 to 7 are not compared: SnesJs is wrong there.
+- The whole console with STAR CATCH: NMI, line IRQ, DMA, HDMA, color math, both pads, sound computer, saved memory. **No commercial game was tried, and it was not compared with an exact emulator such as bsnes.** Games with tricky timing can fail.
+- Speed in Node: about 1 ms per picture for STAR CATCH, 4 ms for a program that never rests (16.7 ms is the limit). In CS2 the shop screen shows it.
+- The map script with two simulated players, 34 checks. The map file: no broken parts, nothing between the camera and the TV. Generated with a stand-in for Valve's template map.
+
+## Only the game can show
+1. **Frame rate with up to 7168 models.** Slow: `build.sh good --simple` builds the map without the second layer. Or press PICTURES.
+2. Do 257 and 513 skins on one model compile and show? The most in this project so far was 34.
+3. Are the pieces upright and seamless, are the colors right?
+4. Do the mouse buttons and F arrive with the camera on the TV and no weapon in the hands?
+5. How big may a script be? A 4 MB game makes it 5.5 MB bigger. Try a small one first.
+6. Light of the room, size of the texts.

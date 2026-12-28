@@ -1,0 +1,13 @@
+#!/bin/bash
+# The SNES room: generate, simulate, compile, check. CS2 may be open, but not with this map.      bash projects/snes_console/build.sh [good|fast|nolight|script] [--simple]
+# script = only the cartridges and the code: 10 seconds, no map build, also while the map runs with Workshop Tools. --simple = half as many models. CS2 in another place: export CS2_PATH="D:/Steam/steamapps/common/Counter-Strike Global Offensive"
+set -o pipefail; cd "$(dirname "$0")/../.."; H=projects/snes_console; export CS2_PATH="${CS2_PATH:-C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive}"; U="$CS2_PATH"; A=snes_console; C="$U/content/csgo_addons/$A"; V="$U/game/csgo_addons/$A/maps/$A.vpk"; L=$(mktemp -d); MODE=${1:-good}
+[ -x "$U/game/bin/win64/resourcecompiler.exe" ] || { echo "CS2 with Workshop Tools not found in $U"; exit 1; }
+run() { "$U/game/bin/win64/resourcecompiler.exe" -nop4 -i "$C/$1" > "$L/$2" 2>&1 < /dev/null || { echo "== $1"; tail -15 "$L/$2"; return 1; }; }
+if [ "$MODE" = script ]; then python $H/build_snes_console.py --script || exit 1; node $H/tests/console.sim.mjs "$C/maps/scripts/$A.js" > $L/sim 2>&1 || { cat $L/sim; exit 1; }; run "maps/scripts/$A.js" script || exit 1; tail -1 $L/sim; echo "script ready. In the running map it starts by itself, otherwise: map_workshop $A $A"; exit 0; fi
+[ -f "$V" ] && ! mv "$V" "$V.try" 2>/dev/null && { echo "THE MAP IS OPEN IN CS2, not built"; exit 1; }; [ -f "$V.try" ] && mv "$V.try" "$V"
+python $H/build_snes_console.py "${@:2}" || exit 1; node $H/tests/console.sim.mjs "$C/maps/scripts/$A.js" > $L/sim 2>&1 || { cat $L/sim; exit 1; }; echo "simulator: $(tail -1 $L/sim)"
+echo "materials and models (some minutes the first time)"; run "materials/snes_console/*.vmat" m1 & P1=$!; run "materials/sky_games/*.vmat" m2 & P2=$!; run "soundevents/*.vsndevts" m3 & P3=$!; run "postprocess/*.vpost" m4 & P4=$!; bad=0; for p in $P1 $P2 $P3 $P4; do wait $p || bad=1; done; [ $bad = 0 ] || exit 1; run "models/snes_console/*.vmdl" m5 || exit 1        # after the materials: a model compiles its materials too
+cmd //c "templates\\BUILD_MAP.bat $A $A $MODE" < /dev/null > $L/build 2>&1 || { grep -iE "error|fail" $L/build | head; tail -15 $L/build; exit 1; }
+grep -iE "warning|error" $L/build | sort | uniq -c | sort -rn | head -12; grep -qE "Failed to create physics|ExtrudeReplaceHull failed" $L/build && { echo "SHAPES WITHOUT COLLISION, do not play this"; exit 1; }
+R=0; python tools/vmap.py check "$C/maps/$A.vmap" || R=1; python tools/check_files.py $A $A || R=1; ls -la "$V" || R=1; [ $R = 0 ] && echo "BUILD OK. In the console of CS2: map_workshop $A $A"; exit $R

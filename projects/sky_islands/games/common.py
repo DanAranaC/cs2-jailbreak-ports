@@ -36,7 +36,7 @@ def song_mp3(wav, game, kbit=192):
 
 class Game:
     def __init__(self, name, sky="materials/skybox/sky_rain_night_01.vmat"):
-        self.name = name; self.sky = sky; self.skylight = ".6"; self.b = Builder(os.path.join(TEMPLATE, "maps", "xxx_mapname_xxx.vmap")); self.E = self.b.E; self.sounds = {}; self.say = "Games" if name == "colors" else name.capitalize()       # first part of the sound names: all games share one sound file
+        self.name = name; self.sky = sky; self.skylight = ".6"; self.watch = (-700, -700, 320); self.b = Builder(os.path.join(TEMPLATE, "maps", "xxx_mapname_xxx.vmap")); self.E = self.b.E; self.sounds = {}; self.say = "Games" if name == "colors" else name.capitalize()       # first part of the sound names: all games share one sound file
         self.b.keep({"info_map_parameters", "env_sky", "light_environment", "post_processing_volume", "info_player_start", "team_select", "end_of_match", "info_player_terrorist", "info_player_counterterrorist"})
     def cube(self, lo, hi, mat): return self.b.mesh(box(lo, hi), [mat], "convex_single")
     def cubes(self, many, mat): return self.b.mesh([f for lo, hi in many for f in box(lo, hi)], [mat], "none")        # only to look at
@@ -75,7 +75,7 @@ class Game:
             if c in n:
                 if n[c]: x, y, z, yaw = n[c].pop(0); set_origin(e, x, y, z); set_angles(e, 0, yaw, 0)
                 else: drop.add(i)
-            elif c in ("info_player_start", "team_select", "end_of_match"): set_origin(e, *(t[0][:3] if c == "info_player_start" else (-700, -700, 320))); set_angles(e, 0 if c == "info_player_start" else 15, 45, 0)
+            elif c in ("info_player_start", "team_select", "end_of_match"): set_origin(e, *(t[0][:3] if c == "info_player_start" else self.watch)); set_angles(e, 0 if c == "info_player_start" else 15, 45, 0)
             elif c == "env_sky": setp(E, e, "skyname", self.sky); setp(E, e, "brightnessscale", self.skylight)
             elif c == "light_environment":
                 set_angles(e, sun[0], sun[1], 0)

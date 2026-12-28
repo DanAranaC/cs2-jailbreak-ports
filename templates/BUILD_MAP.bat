@@ -9,6 +9,8 @@ rem Close the map in Hammer and in the game first. Never nav or cubemaps: run bu
 setlocal
 if "%~2"=="" ( echo Usage: BUILD_MAP.bat ADDON MAP [good^|nolight] & exit /b 1 )
 set "CSGO=C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"
+rem CS2_PATH: when Steam is not in its usual place
+if defined CS2_PATH set "CSGO=%CS2_PATH%"
 set "SRC=%CSGO%\content\csgo_addons\%~1\maps"
 set "RC=%CSGO%\game\bin\win64\resourcecompiler.exe"
 if not exist "%SRC%\%~2.vmap" ( echo Missing "%SRC%\%~2.vmap" & exit /b 1 )
