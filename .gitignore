@@ -25,3 +25,5 @@ projects/snes_console/roms/*
 *.gbc
 projects/gameboy_console/roms/*
 !projects/gameboy_console/roms/README.md
+projects/gameboy_color_console/roms/*
+!projects/gameboy_color_console/roms/README.md
