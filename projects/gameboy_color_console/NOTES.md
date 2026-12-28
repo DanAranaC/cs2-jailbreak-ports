@@ -1,6 +1,6 @@
 # Game Boy Color console: a room with a working Game Boy Color
 
-Addon and map `gameboy_color_console`. Made 2026-12-28 in the cloud from `projects/gameboy_console` (wish of Daniel), **without CS2: not built and not seen in the game yet.** The map of the first Game Boy stays as it is. Read its NOTES.md for the keys, the pace of the script and why things are slow in CS2, and the one of `projects/snes_console` for Linux and Proton.
+Addon and map `gameboy_color_console`. Made 2026-12-28 in the cloud from `projects/gameboy_console` (wish of Daniel), without CS2. **Built and played the same day by Daniel (Linux, GTX 1060): "works well", 80 to 90 fps, 50 to 60 while a game scrolls.** The map of the first Game Boy stays as it is. Read its NOTES.md for the keys, the pace of the script and why things are slow in CS2, and the one of `projects/snes_console` for Linux and Proton.
 
 ## Build and play
 1. `bash projects/gameboy_color_console/build.sh nolight` (graphics card without ray tracing) or without `nolight`. The first time takes some minutes: 1025 small materials.
@@ -14,7 +14,16 @@ Keys, controller and shop screen are the same as in the Game Boy map. The last b
 40 x 36 cells of 4 x 4 points. Every cell is two flat models: `back_N` has one plain color, `front_N` close in front of it has its own color and one of 1024 patterns (skin). In a pattern every point is see-through, the color, or one of two darker shades of it. So a cell shows two free colors and two shades: ground, figure, dark outline. Cells with three really different colors lose one of them, small things lose some points.
 - Nothing is ever switched on or off, that was slow in the SNES console. One skin and at most two colors per changed cell. Colors were nearly free there, skins are what costs.
 - `console/make_patterns.mjs` learns the patterns from random tiles, figures and letters, no pictures of games. `console/picture.js` finds the pattern: table with the 4 best ones, tried with the real colors, the result is kept (the same tiles come again and again).
-- 2880 models are drawn instead of 1440 in the Game Boy map (SNES console: 3584 and more). **That is the open question for the frame rate.**
+- 2880 models are drawn instead of 1440 in the Game Boy map (SNES console: 3584 and more). 
+
+**Scrolling** (after Daniel's numbers, 2026-12-28): then most cells change with every picture, and a new skin is what costs. Now a cell keeps its skin when that is nearly as good with other colors (`KEEP` in `picture.js`), and while a lot moves small color differences are not sent (`MOVING` in `screen.js`). A quarter of a second after the movement the best skins and exact colors come. Per picture, worked out in Node:
+
+| | skins before | now | colors before | now | error before | now |
+|---|---|---|---|---|---|---|
+| SEED DRIFT | 242 | 85 | 280 | 177 | 2.9% | 3.5% |
+| Presente Quest, climbing without a stop | 318 | 244 | 512 | 487 | 4.8% | 5.0% |
+
+What that means in fps only CS2 can show. PICTURES also has "60, SCROLLING 30": half the messages while a lot moves. Idea that was not tried: move the models with the scroll of the game. Sprites, bars that stand still and lines with their own scroll make that hard, and nobody knows what moving 2880 models costs.
 
 ## The emulator
 `emulator/core.js` began as the one of the Game Boy map, `make.mjs` writes the processor into it: `gameboy.js`, never edit that one. New: palettes (may change on every line), tiles from two banks with mirror and priority, 8 banks of work memory, copies by the picture chip (at once and line by line), double speed. Hidden banks change places with the visible ones by copying: that costs a script nothing, a question at every access would.
@@ -42,6 +51,5 @@ Worst cases for the pieces, made with random tiles: fading the whole screen 5 ms
 - `bash projects/gameboy_color_console/tests/all.sh`: emulator, picture, and the map script with two simulated players, also on a simulated slow PC. The map file: generated with a stand-in for Valve's template map (`tests/stand_in.py`), no broken parts. **No commercial game was tried.**
 
 ## Only the game can show
-1. Does it build, and do the front pieces show their see-through points? The SNES console uses the same kind of material.
-2. Frame rate, standing still and while a game scrolls. `!test` in the chat measures it.
-3. Thin bright or dark lines at the edges of the cells?
+1. Frame rate while a game scrolls, with the changes above, and does the picture still look good while it moves? `!test` in the chat measures it.
+2. Thin bright or dark lines at the edges of the cells?

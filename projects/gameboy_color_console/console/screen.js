@@ -1,22 +1,22 @@
 // The picture on the pieces: 1440 plain models (back_0 ...), 40 per line, from the top left, and as many with a pattern close in front of them (front_0 ...). They never move and are never switched off, only colors and skins change, and only so many per tick.
-const screen = { picture: new Picture(MAP.patterns.patterns, fromBase64(MAP.patterns.first), fromBase64(MAP.patterns.pair)), backs: [], fronts: [], skin: new Int16Array(CELLS), back: new Int32Array(CELLS), front: new Int32Array(CELLS), at: 0, done: true, valid: false, sent: 0, old: 2 };
+const screen = { picture: new Picture(MAP.patterns.patterns, fromBase64(MAP.patterns.first), fromBase64(MAP.patterns.pair)), backs: [], fronts: [], skin: new Int16Array(CELLS), back: new Int32Array(CELLS), front: new Int32Array(CELLS), at: 0, done: true, valid: false, sent: 0, old: 2, rough: false, since: 0 };
 MAP.patterns.first = MAP.patterns.pair = "";
-const OLD_COLORS = ["GREY", "GREEN", "COLORFUL"], COLOR_COST = .25;          // for games of the first Game Boy. A color costs CS2 much less than a skin (measured with the SNES console: 100 colors per tick were free, 100 skins were not)
+const OLD_COLORS = ["GREY", "GREEN", "COLORFUL"], COLOR_COST = .25, MOVING = 150;          // for games of the first Game Boy. A color costs CS2 much less than a skin (measured with the SNES console: 100 colors per tick were free, 100 skins were not)
 
 /** after the start of a round the pieces are new ones: find them again and send everything */
 function findPieces() {
   screen.backs = []; screen.fronts = []; for(const e of Entities.FindByClass("prop_dynamic")) { const m = e.GetEntityName().match(/^(back|front)_(\d+)$/); if(m) (m[1] === "back" ? screen.backs : screen.fronts)[+m[2]] = e; } screen.skin.fill(-1); screen.back.fill(-1); screen.front.fill(-1); screen.valid = screen.backs.length === CELLS && screen.fronts.length === CELLS; screen.done = false;
   if(!screen.valid) Console.Log(`gameboy color: ${screen.backs.length} and ${screen.fronts.length} of ${CELLS} pieces of the screen found`);
 }
-const colorOf = v => ({ r: v >> 16, g: v >> 8 & 255, b: v & 255 }), near = (a, b) => { if(a === b) return true; if(a < 0) return false; let r = (a >> 16) - (b >> 16), g = (a >> 8 & 255) - (b >> 8 & 255), u = (a & 255) - (b & 255); if(r < 0) r = -r; if(g < 0) g = -g; if(u < 0) u = -u; return r + g + u < 7; };          // a smaller difference nobody sees
+const colorOf = v => ({ r: v >> 16, g: v >> 8 & 255, b: v & 255 }), near = (a, b, most) => { if(a === b) return true; if(a < 0) return false; let r = (a >> 16) - (b >> 16), g = (a >> 8 & 255) - (b >> 8 & 255), u = (a & 255) - (b & 255); if(r < 0) r = -r; if(g < 0) g = -g; if(u < 0) u = -u; return r + g + u < most; };          // a smaller difference nobody sees, while a lot moves a bigger one too
 /** brings the screen closer to the wanted picture. What does not fit into this tick comes in the next one, going on at the same place */
 function sendPieces() {
-  if(!screen.valid) return; const p = screen.picture; if(p.fresh) { p.fresh = false; screen.done = false; } if(screen.done) return;
-  const { skin, back, front, fronts, backs } = screen, skin2 = p.skin, back2 = p.back, front2 = p.front; const began = Date.now(); let left = pace.budget, c = screen.at, cut = pace.send <= 0;
+  if(!screen.valid) return; const p = screen.picture; let quiet = false; if(p.fresh) { p.fresh = false; screen.done = false; screen.rough = true; screen.since = now; } else if(screen.rough && now - screen.since > .25) { quiet = true; if(screen.done) { screen.rough = p.settle() > 0; screen.done = false; } } if(screen.done) return;          // no new picture for a moment: now everything exactly
+  const { skin, back, front, fronts, backs } = screen, skin2 = p.skin, back2 = p.back, front2 = p.front, most = p.moving > MOVING && !quiet ? 28 : 7; const began = Date.now(); let left = pace.budget, c = screen.at, cut = pace.send <= 0;
   for(let n = 0; n < CELLS && left > 0 && !cut; n++) {
     if(skin[c] !== skin2[c]) { fronts[c].FireInput({ input: "Skin", value: skin[c] = skin2[c] }); left--; screen.sent++; }
-    if(back[c] !== back2[c] && !near(back[c], back2[c])) { backs[c].SetColor(colorOf(back[c] = back2[c])); left -= COLOR_COST; screen.sent++; }
-    if(front[c] !== front2[c] && !near(front[c], front2[c])) { fronts[c].SetColor(colorOf(front[c] = front2[c])); left -= COLOR_COST; screen.sent++; } if(++c === CELLS) c = 0; if((n & 31) === 31 && Date.now() - began >= pace.send) cut = true;          // no time left, whatever the budget says
+    if(back[c] !== back2[c] && !near(back[c], back2[c], most)) { backs[c].SetColor(colorOf(back[c] = back2[c])); left -= COLOR_COST; screen.sent++; }
+    if(front[c] !== front2[c] && !near(front[c], front2[c], most)) { fronts[c].SetColor(colorOf(front[c] = front2[c])); left -= COLOR_COST; screen.sent++; } if(++c === CELLS) c = 0; if((n & 31) === 31 && Date.now() - began >= pace.send) cut = true;          // no time left, whatever the budget says
   }
   if(left < pace.budget) pace.busy = true; screen.at = c; pace.send -= Date.now() - began; screen.done = left > 0 && !cut; if(left <= 0) pace.full = true;          // done = the whole picture is there: time for the next one
 }

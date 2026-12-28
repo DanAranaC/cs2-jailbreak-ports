@@ -11,7 +11,7 @@ let now = 0;
 const SETTINGS = { mp_freezetime: 0, mp_buytime: 0, mp_roundtime: 60, mp_roundtime_defuse: 60, mp_ignore_round_win_conditions: true, mp_warmuptime: 0, mp_autoteambalance: false, mp_limitteams: 0, mp_give_player_c4: false, mp_t_default_secondary: "", mp_ct_default_secondary: "", mp_t_default_melee: "", mp_ct_default_melee: "", mp_autokick: false };
 // the 8 buttons of the Game Boy on the keys that a script can read. Bits: right, left, up, down, A, B, select, start
 const KEYS = [[CSInputs.RIGHT, 1], [CSInputs.LEFT, 2], [CSInputs.FORWARD, 4], [CSInputs.BACK, 8], [CSInputs.JUMP, 16], [CSInputs.ATTACK2, 16], [CSInputs.ATTACK, 32], [CSInputs.SHOW_SCORES, 64], [CSInputs.LOOK_AT_WEAPON, 128]];
-const SPEEDS = [10, 15, 20, 30, 60];           // pictures per second to choose from. The game itself always runs at full speed. How much time the emulator may take: console/pace.js
+const SPEEDS = [10, 15, 20, 30, 45, 60];           // pictures per second to choose from. The game itself always runs at full speed. 45 = 60, but 30 while more than MOVING cells change. How much time the emulator may take: console/pace.js
 const V = ([x, y, z]) => ({ x, y, z }), reported = new Set();
 function safely(what, action) { try { return action(); } catch(error) { if(!reported.has(what)) Console.Log(`gameboy color: ${what} problem: ${error}\n${error?.stack ?? ""}`); reported.add(what); } }
 const tell = (name, input, value) => { for(const e of Entities.FindByName(name)) if(e?.IsValid()) e.FireInput(value === undefined ? { input } : { input, value }); };
@@ -33,6 +33,7 @@ function keep() { if(!box.gb || !box.rom.head.battery) return; safely("save", ()
 const clocks = new Map();
 const showPicture = g => screen.picture.encode(g);
 
+const speed = () => SPEEDS[box.rate] !== 45 ? SPEEDS[box.rate] : screen.picture.moving > MOVING ? 30 : 60;
 /** the .008: half a tick early is fine. A tick is a little shorter than 1/60 s, waiting for the next one would show only 30 pictures instead of 60 */
 function runConsole(dt) {
   const g = box.gb; if(!g) return; if(box.played && !seats.some(q => q.pawn)) { box.from = now; box.frames = box.work = box.pictures = 0; return; }         // nobody holds the controller any more: the game waits
@@ -41,7 +42,7 @@ function runConsole(dt) {
     if(pace.credit <= 0) { box.debt = 0; break; }                 // too slow for this PC: the game runs slower, the server does not
     const draw = box.debt < 2 && now >= box.nextPicture - .008 && (screen.done || now >= box.nextPicture + .4), began = Date.now(); box.debt--; done++;          // first the whole picture, then the next one
     try { g.runFrame(draw); } catch(error) { Console.Log(`gameboy color: ${box.rom.name} crashed: ${error}\n${error?.stack ?? ""}`); eject(); box.error = "THE GAME CRASHED"; return; }
-    if(g.ready) { g.ready = false; showPicture(g); box.pictures++; box.nextPicture = Math.max(now - .008, box.nextPicture + 1 / SPEEDS[box.rate]); }
+    if(g.ready) { g.ready = false; showPicture(g); box.pictures++; box.nextPicture = Math.max(now - .008, box.nextPicture + 1 / speed()); }
     const took = Date.now() - began; pace.credit -= took; pace.send -= took;
   }
   box.frames += done; box.work += Date.now() - start;
@@ -93,7 +94,7 @@ const BUTTONS = {
 };
 function runShop() {
   const first = Math.max(0, Math.min(shop.at - (ROWS >> 1), roms.length - ROWS)); for(let i = 0; i < ROWS; i++) { const r = roms[first + i]; write("shop_" + i, !r ? " " : `${first + i === shop.at ? ">" : "  "} ${cut(r.name, 30)}${r === box.rom ? "  (ON)" : ""}`); write("mark_" + i, !r || first + i !== shop.at ? " " : r.note); }
-  const playing = seats.some(s => s.pawn); write("shop_state", test.text || box.error || (box.rom ? `${cut(box.rom.name, 26)}: ${box.played && !playing ? "PAUSED, NOBODY PLAYS" : `SPEED ${box.speed}%, GAME ${pace.fps()} FPS`}` : "NO CARTRIDGE")); write("shop_rate", `${SPEEDS[box.rate]} PICTURES PER SECOND${box.rom && box.ms ? `, SHOWN ${box.shown}, ${box.ms.toFixed(1)} MS EACH` : ""}`);
+  const playing = seats.some(s => s.pawn); write("shop_state", test.text || box.error || (box.rom ? `${cut(box.rom.name, 26)}: ${box.played && !playing ? "PAUSED, NOBODY PLAYS" : `SPEED ${box.speed}%, GAME ${pace.fps()} FPS`}` : "NO CARTRIDGE")); write("shop_rate", `${SPEEDS[box.rate] === 45 ? "60, SCROLLING 30" : SPEEDS[box.rate]} PICTURES PER SECOND${box.rom && box.ms ? `, SHOWN ${box.shown}, ${box.ms.toFixed(1)} MS EACH` : ""}`);
   write("shop_screen", box.rom?.head.color ? "THIS GAME HAS ITS OWN COLORS" : `OLD GAMES IN: ${OLD_COLORS[screen.old]}`); write("tv_note", box.rom ? " " : roms.length === 1 ? "PRESS E AT THE CONTROLLER" : "CHOOSE A CARTRIDGE AT THE SCREEN ON THE RIGHT");
   for(const s of seats) write("seat_" + s.i, s.pawn ? cut(s.name, 16) : "E: PLAY");
 }
