@@ -1,5 +1,5 @@
 """The SNES room: a TV made of small models, two controllers, a screen with buttons to change the cartridge.
-    python build_snes_console.py [--script] [--simple] [--roms FOLDER]        then build.sh in this folder does the rest
+    python build_snes_console.py [--script] [--simple] [--live] [--roms FOLDER]        then build.sh in this folder does the rest
 --script = only the script with the cartridges (no map build needed), --simple = no second layer of pieces: half as many models, letters less sharp
 Your own games: put .sfc or .smc files into the folder roms next to this file. They go INTO the script of the map. Never publish a map with games that are not yours."""
 import base64, json, os, subprocess, sys
@@ -78,7 +78,7 @@ def room(g):
     line(" ", 98, "shop_state", .11, "140 255 160 255"); line(" ", 86, "shop_rate", .09, "190 190 205 255"); buttons = []
     for k, (n, t, col) in enumerate((("up", "UP", "255 215 90"), ("down", "DOWN", "255 215 90"), ("insert", "INSERT", "90 230 120"), ("eject", "EJECT", "255 100 90"), ("reset", "RESET", "255 150 70"), ("rate", "PICTURES", "120 170 255"))):
         by = sy + 80 - 32 * k; g.brush(f"button_{n}", [g.cube((W - 8, by - 8, 48), (W, by + 8, 60), WHITE)], solid=False, color=col, at=(W - 4, by, 54)); line(t, 65, "", .085, "255 255 255 255", by - sy); buttons.append(dict(id=n, at=[W - 8, by, 54]))
-    for q in ((-170, -90), (170, -90), (-170, 40), (170, 40)): g.lamp((*q, 226), 420, 900, "255 236 214")
+    for q in ((-170, -90), (170, -90), (-170, 40), (170, 40)): g.lamp((*q, 226), 420, 900, "255 236 214", "", "--live" in sys.argv)          # --live: lamps that need no baking
     g.b.probe((-W, -D, 0), (W, D, TOP), 48); g.b.cubemap((0, -40, 90), (-W, -D, 0), (W, D, TOP), 1); g.sound("click", "ui/menu_accept", 700, .5, 1.)
     spawns = [(px, py, 4, 90) for py in (-210, -150) for px in range(-250, 251, 50)]; return seats, buttons, spawns
 

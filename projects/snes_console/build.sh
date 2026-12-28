@@ -1,7 +1,7 @@
 #!/bin/bash
 # The SNES room: generate, simulate, compile, check. Windows (Git Bash) and Linux (Proton, see NOTES.md). CS2 may be open, but not with this map.
 #   bash projects/snes_console/build.sh [good|fast|nolight|script] [--simple] [--roms FOLDER]
-# script = only the cartridges and the code: no map build, also while the map runs with Workshop Tools. --simple = half as many models
+# nolight = lamps without baking, for graphics cards without ray tracing (GTX). script = only the cartridges and the code: no map build, also while the map runs with Workshop Tools. --simple = half as many models
 # CS2 in another place: export CS2_PATH="D:/Steam/steamapps/common/Counter-Strike Global Offensive"
 set -o pipefail; cd "$(dirname "$0")/../.."; H=projects/snes_console; A=snes_console; L=$(mktemp -d); touch "$L/start"; MODE=good; case "$1" in good|fast|nolight|script) MODE=$1; shift;; --*|"") ;; *) echo "good, fast, nolight or script?"; exit 1;; esac
 LINUX=; [ "$(uname -s)" = Linux ] && LINUX=1; PY=$(command -v python3 || command -v python); [ -n "$LINUX" ] || PY=python
@@ -23,15 +23,20 @@ simulate() { node $H/tests/console.sim.mjs "$C/maps/scripts/$A.js" > $L/sim 2>&1
 if [ "$MODE" = script ]; then "$PY" $H/build_snes_console.py --script "$@" || exit 1; simulate || exit 1; run "maps/scripts/$A.js" script || exit 1; echo "script ready. In the running map it starts by itself, otherwise: map_workshop $A $A"; exit 0; fi
 if [ -n "$LINUX" ]; then command -v fuser > /dev/null && [ -f "$V" ] && fuser -s "$V" 2>/dev/null && { echo "THE MAP IS OPEN IN CS2, not built"; exit 1; }
 else [ -f "$V" ] && ! mv "$V" "$V.try" 2>/dev/null && { echo "THE MAP IS OPEN IN CS2, not built"; exit 1; }; [ -f "$V.try" ] && mv "$V.try" "$V"; fi
-"$PY" $H/build_snes_console.py "$@" || exit 1; simulate || exit 1; echo "materials and models (some minutes the first time)"; bad=0
+LIVE=; [ "$MODE" = nolight ] && LIVE=--live; "$PY" $H/build_snes_console.py "$@" $LIVE || exit 1; simulate || exit 1
+if [ -n "$LINUX" ]; then          # one small file first: which way of starting Proton works here?
+  RUN_WAY=; one="$C/materials/snes_console/b0.vmat"; made="$O/materials/snes_console/b0.vmat_c"; for w in $(run_ways); do RUN_WAY=$w; rm -f "$made"; compiler -nop4 -f -i "$(winpath "$one")" > "$L/try_$w" 2>&1; ok=$?; [ $ok = 0 ] && [ -f "$made" ] && break; failed "first try, way $w" "$L/try_$w" $ok; RUN_WAY=; done
+  [ -n "$RUN_WAY" ] || { echo "THE COMPILER DOES NOT RUN HERE"; run_ways | grep -q runtime || echo "The container for Proton is missing. In Steam: Library, Tools, install Steam Linux Runtime 3.0 (sniper)"; exit 1; }; echo "the compiler runs (way: $RUN_WAY)"
+fi
+echo "materials and models (some minutes the first time)"; bad=0
 if [ -n "$LINUX" ]; then for f in "materials/snes_console/*.vmat" "materials/sky_games/*.vmat" "soundevents/*.vsndevts" "postprocess/*.vpost"; do run "$f" files || { bad=1; break; }; done          # one after the other: they share one Windows folder
 else run "materials/snes_console/*.vmat" m1 & P1=$!; run "materials/sky_games/*.vmat" m2 & P2=$!; run "soundevents/*.vsndevts" m3 & P3=$!; run "postprocess/*.vpost" m4 & P4=$!; for p in $P1 $P2 $P3 $P4; do wait $p || bad=1; done; fi
 [ $bad = 0 ] || exit 1; run "models/snes_console/*.vmdl" models || exit 1        # after the materials: a model compiles its materials too
 echo "map and light"
 if [ -n "$LINUX" ]; then          # the same as templates/BUILD_MAP.bat
   run "maps/scripts/$A.js" script || exit 1; map() { rm -f "$V"; compiler -threads "$(nproc)" -fshallow -maxtextureres 256 -nop4 -world -entities -phys "$@" -i "$(winpath "$C/maps/$A.vmap")" > "$L/build" 2>&1 < /dev/null; ok=$?; [ $ok = 0 ] && [ ! -f "$V" ] && ok="0, but no map"; [ "$ok" = 0 ]; }
-  LIGHT=(-bakelighting -lightmapMaxResolution 1024 -lightmapVRadQuality 0); [ "$MODE" = good ] && LIGHT=(-bakelighting -lightmapMaxResolution 2048 -lightmapVRadQuality 1); [ "$MODE" = nolight ] && LIGHT=()
-  if ! map "${LIGHT[@]}"; then failed "map" "$L/build" "$ok"; [ "$MODE" = nolight ] && exit 1; cp "$L/build" "$L/build_light"; echo "trying it without light (baking light needs a graphics card with ray tracing)"; map || { failed "map without light" "$L/build" "$ok"; exit 1; }; echo "THE MAP HAS NO BAKED LIGHT. The TV and all texts shine by themselves"; fi
+  LIGHT=(-bakelighting -lightmapMaxResolution 1024 -lightmapVRadQuality 0); [ "$MODE" = good ] && LIGHT=(-bakelighting -lightmapMaxResolution 2048 -lightmapVRadQuality 1); [ "$MODE" = nolight ] && LIGHT=(-nolightmaps)
+  if ! map "${LIGHT[@]}"; then failed "map" "$L/build" "$ok"; [ "$MODE" = nolight ] && exit 1; cp "$L/build" "$L/build_light"; echo "trying it without light (baking light needs a graphics card with ray tracing)"; "$PY" $H/build_snes_console.py "$@" --live > "$L/live" || { cat "$L/live"; exit 1; }; map -nolightmaps || { failed "map without light" "$L/build" "$ok"; exit 1; }; echo "THE MAP HAS NO BAKED LIGHT, only simple lamps. The TV and all texts shine by themselves"; fi
 else cmd //c "templates\\BUILD_MAP.bat $A $A $MODE" < /dev/null > $L/build 2>&1 || { failed "map" "$L/build" $?; exit 1; }; fi
 no_noise < $L/build | grep -aiE "warning|error" | sort | uniq -c | sort -rn | head -12; grep -qE "Failed to create physics|ExtrudeReplaceHull failed" $L/build && { echo "SHAPES WITHOUT COLLISION, do not play this"; exit 1; }
 R=0; "$PY" tools/vmap.py check "$C/maps/$A.vmap" || R=1; "$PY" tools/check_files.py $A $A || R=1; ls -la "$V" || R=1; [ $R = 0 ] && echo "BUILD OK. In the console of CS2: map_workshop $A $A" || echo "NOT COMPLETE, see above. The whole output: $L"; exit $R
