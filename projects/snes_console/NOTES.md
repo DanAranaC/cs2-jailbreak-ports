@@ -73,7 +73,7 @@ How: lines, rows of the backgrounds and cells that did not change are kept (`ppu
 - The whole console with STAR CATCH: NMI, line IRQ, DMA, HDMA, color math, both pads, sound computer, saved memory. **No commercial game was tried, and it was not compared with an exact emulator such as bsnes.** Games with tricky timing can fail.
 - `fast.js` against `cpu.js`: 120 000 random instructions. Kept lines of the picture chip against painting everything: thousands of random screens (`tests/keep.test.mjs`).
 - Speed: see the table above. In CS2 the shop screen shows it.
-- The map script with two simulated players, 42 checks, also on a simulated slow PC. The map file: no broken parts, nothing between the camera and the TV. Generated with a stand-in for Valve's template map.
+- The map script with two simulated players, 41 checks, also on a simulated slow PC. The map file: no broken parts, nothing between the camera and the TV. Generated with a stand-in for Valve's template map.
 
 ## Only the game can show
 1. **Frame rate while a game runs**, see Speed above: 60 fps at rest is known, playing with the new limits is not. Still slow: `!test`, and `build.sh nolight --simple` builds the map without the second layer.
