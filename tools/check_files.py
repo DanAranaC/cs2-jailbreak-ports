@@ -2,7 +2,7 @@
     python tools/check_files.py ADDON MAP [IGNORE...]     exit code 1 = files are missing. IGNORE = starts of names that may be missing"""
 import os, re, sys
 import vmap, vpk
-CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"
+CS2 = os.environ.get("CS2_PATH") or r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"
 FILES = re.compile(r"[\w\-./\\ ]+\.(?:vmat|vmdl|vpost|vpcf|vsnd|vsndevts|vjs|vtex|vdata)\b")
 
 def texts(v):

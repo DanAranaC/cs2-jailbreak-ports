@@ -15,3 +15,8 @@ work/*/source/
 .claude/settings.local.json
 projects/arcade/tests/engine_surf_now.js
 projects/arcade/tests/engine_games_now.js
+# games for the SNES console: everybody uses his own, never in git
+*.sfc
+*.smc
+projects/snes_console/roms/*
+!projects/snes_console/roms/README.md
