@@ -47,21 +47,6 @@ def pieces():
         put(f"materials/gameboy_console/p{i}.vmat", f'"Layer0"\n{{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n\t"F_RENDER_BACKFACES"\t\t"1"\n\t"F_BLEND_MODE"\t\t"0"\n\t"TextureColor"\t\t"materials/gameboy_console/p{i}_color.png"\n}}\n')
     piece("cell", [f"p{i}" for i in range(len(PATTERNS["patterns"]))])
 
-# ---------------------------------------------------------------- the sharp screen: 72 lines of text for each of the three darker greys, 160 letters wide, on the own screen of who plays
-SIZE, LINE = 11, 12          # a letter of 11 px is about 6.6 wide and 12.5 high: two points above each other. A little higher than its line, otherwise thin lines shine through (seen in a browser)
-def sharp():
-    lines = "".join(f'<Label id="l{g}_{k}" class="L G{g} T{k}" text="{{s:l{g}_{k}}}" />' for g in range(3) for k in range(72)); looks = (("#cedc88", "#8c955c", "#4a4f31", "#15160e"), ("#e8ece2", "#9da099", "#545551", "#181817"), ("#ffbe5a", "#ad813d", "#5c4420", "#1a1309"))          # as COLORS in screen.js times GREYS
-    help_ = '<Label class="H" text="W A S D: D-PAD   LEFT MOUSE: B   RIGHT MOUSE OR SPACE: A   F: START   TAB: SELECT   E: LEAVE" />'
-    xml = f'<root>\n\t<styles><include src="file://{{resources}}/styles/custom_game/gameboy_console.css" /></styles>\n\t<Panel class="Root"><Panel id="gb" class="Gb Off Color0" hittest="false"><Panel class="S" hittest="false">{lines}</Panel>{help_}</Panel></Panel>\n</root>\n'
-    css = f""".Root {{ width: 100%; height: 100%; }}
-.Gb {{ width: 100%; height: 100%; background-color: #000000; }}
-.Gb.Off {{ visibility: collapse; }}
-.S {{ width: {160 * SIZE * 6 // 10}px; height: {72 * LINE}px; horizontal-align: center; margin-top: 90px; }}
-.L {{ font-family: 'Liberation Mono', 'DejaVu Sans Mono', 'Noto Mono', 'Courier New', 'Consolas', monospace; font-size: {SIZE}px; white-space: nowrap; horizontal-align: center; }}
-.H {{ horizontal-align: center; margin-top: 40px; font-size: 20px; color: #aab0c0; }}
-""" + "".join(f".T{k} {{ margin-top: {k * LINE}px; }}\n" for k in range(72)) + "".join(f".Color{i} .S {{ background-color: {c[0]}; }}\n" + "".join(f".Color{i} .G{g} {{ color: {c[g + 1]}; }}\n" for g in range(3)) for i, c in enumerate(looks))
-    return xml, css
-
 # ---------------------------------------------------------------- the room
 def room(g):
     g.block((-W, -D, -16), (W, D, 0), FLOOR); g.block((-W, -D, TOP), (W, D, TOP + 16), DARK)
@@ -74,19 +59,19 @@ def room(g):
     # the table with the controller. Nobody can walk between the table and the screen, so nobody stands in the picture
     g.block((-90, 78, 0), (90, 118, 36), WOOD); g.block((-W, 78, 0), (W, 82, TOP), CLIP); g.block((-15, 84, 36), (15, 98, 40), BODY); g.brush("pad_0", [g.cube((-6, 86, 40), (6, 96, 44), WHITE)], solid=False, color="90 230 120", at=(0, 91, 42)); g.text("E: PLAY", (0, 90, 54), 270, .16, "255 230 140 255", "seat_0", 60); seats = [dict(at=[0, 91, 42])]
     g.text("", (0, y - 6, TV[2] - z - 20), 270, .12, "40 44 60 255", "tv_note", 60)
-    for side, lines in ((-1, ["W A S D", "D-PAD"]), (1, ["LEFT MOUSE", "B", "", "RIGHT MOUSE", "OR SPACE", "A"])):
+    for side, lines in ((-1, ["W A S D", "D-PAD", "", "TAB", "SELECT", "", "E", "LEAVE"]), (1, ["LEFT MOUSE", "B", "", "RIGHT MOUSE", "OR SPACE", "A", "", "F", "START"])):
         for k, t in enumerate(lines):
-            if t: g.text(t, (side * (x + 52), D - 1, TV[2] + 40 - 11 * k), 270, .11, "255 210 90 255" if len(t) == 1 or t == "D-PAD" else "255 255 255 255", "", 60)
-    g.text("F: START        TAB: SELECT        E: LEAVE", (0, D - 1, TV[2] + z + 18), 270, .1, "255 255 255 255", "", 60)
-    # the shop screen on the wall to the right, with eight buttons under it
+            if t: g.text(t, (side * (x + 52), D - 1, TV[2] + 40 - 11 * k), 270, .11, "255 210 90 255" if t in ("D-PAD", "SELECT", "B", "A", "START", "LEAVE") else "255 255 255 255", "", 60)
+    for t, tx in (("TAB: SELECT", -28), ("F: START", 24)): g.text(t, (tx, y - 1, 52), 270, .06, "40 44 60 255", "", 60)          # over the two small keys of the big handheld, for who stands in the room
+    # the shop screen on the wall to the right, with seven buttons under it
     sx, sy = W - 6, -70; g.block((sx, sy - 116, 72), (W, sy + 116, 218), BLACK); line = lambda t, z_, name, px, col, off=0: g.text(t, (sx - 1, sy + off, z_), 180, px, col, name, 60)
     line("CARTRIDGES", 208, "", .17, "255 230 140 255")
     for k in range(ROWS): line(" ", 193 - 10 * k, f"shop_{k}", .11, "255 255 255 255", 30); line(" ", 193 - 10 * k, f"mark_{k}", .085, "150 220 255 255", -76)
     line(" ", 109, "shop_state", .11, "140 255 160 255"); line(" ", 97, "shop_rate", .085, "190 190 205 255"); line(" ", 86, "shop_screen", .085, "190 190 205 255"); buttons = []
-    for k, (n, t, col) in enumerate((("up", "UP", "255 215 90"), ("down", "DOWN", "255 215 90"), ("insert", "INSERT", "90 230 120"), ("eject", "EJECT", "255 100 90"), ("reset", "RESET", "255 150 70"), ("rate", "PICTURES", "120 170 255"), ("color", "COLOR", "120 170 255"), ("sharp", "SCREEN", "200 130 255"))):
+    for k, (n, t, col) in enumerate((("up", "UP", "255 215 90"), ("down", "DOWN", "255 215 90"), ("insert", "INSERT", "90 230 120"), ("eject", "EJECT", "255 100 90"), ("reset", "RESET", "255 150 70"), ("rate", "PICTURES", "120 170 255"), ("color", "COLOR", "120 170 255"))):
         by = sy + 98 - 28 * k; g.brush(f"button_{n}", [g.cube((W - 8, by - 7, 48), (W, by + 7, 60), WHITE)], solid=False, color=col, at=(W - 4, by, 54)); line(t, 65, "", .075, "255 255 255 255", by - sy); buttons.append(dict(id=n, at=[W - 8, by, 54]))
     for q in ((-170, -90), (170, -90), (-170, 40), (170, 40)): g.lamp((*q, 256), 420, 900, "255 236 214", "", "--live" in sys.argv)          # --live: lamps that need no baking
-    g.hud("gameboy_console", *sharp()); g.b.probe((-W, -D, 0), (W, D, TOP), 48); g.b.cubemap((0, -40, 90), (-W, -D, 0), (W, D, TOP), 1); g.sound("click", "ui/menu_accept", 700, .5, 1.)
+    g.b.probe((-W, -D, 0), (W, D, TOP), 48); g.b.cubemap((0, -40, 90), (-W, -D, 0), (W, D, TOP), 1); g.sound("click", "ui/menu_accept", 700, .5, 1.)
     spawns = [(px, py, 4, 90) for py in (-210, -150) for px in range(-250, 251, 50)]; return seats, buttons, spawns
 
 if __name__ == "__main__":

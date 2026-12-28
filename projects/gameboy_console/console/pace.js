@@ -16,20 +16,19 @@ function runPace() {
   pace.full = pace.busy = false;
 }
 
-// ------------------------------------------------------------ the speed test: !test in the chat, 40 seconds. What costs how much on this PC? The answer is in the console of CS2
-const STEP = 5000, SETTLE = 1000, TEST = [["nothing", 0], ["the emulator, every third picture painted", 0], ["100 patterns per tick", 100], ["300 patterns per tick", 300], ["600 patterns per tick", 600], ["100 colors per tick", 100], ["sharp screen, 24 lines per tick", 24], ["sharp screen, 72 lines per tick", 72]];
-const test = { on: false, step: 0, from: 0, gaps: [], ms: 0, n: 0, last: 0, at: 0, slot: -1, gb: undefined, lines: [], text: "" };
-function startTest(slot) {
-  if(test.on || !screen.valid) return; const rom = roms.find(r => !r.head.missing); Object.assign(test, { on: true, step: 0, slot, from: Date.now(), last: Date.now(), gaps: [], ms: 0, n: 0, lines: [], gb: rom && safely("test", () => new GameBoy(rom.bytes)) }); Console.Log(`gameboy: speed test, 40 seconds. Do not move, look at the screen. WebAssembly: ${typeof WebAssembly}`);          // "undefined" = CS2 runs scripts without a compiler
+// ------------------------------------------------------------ the speed test: !test in the chat, half a minute. What costs how much on this PC? The answer is in the console of CS2
+const STEP = 5000, SETTLE = 1000, TEST = [["nothing", 0], ["the emulator, every third picture painted", 0], ["100 patterns per tick", 100], ["300 patterns per tick", 300], ["600 patterns per tick", 600], ["100 colors per tick", 100]];
+const test = { on: false, step: 0, from: 0, gaps: [], ms: 0, n: 0, last: 0, at: 0, gb: undefined, lines: [], text: "" };
+function startTest() {
+  if(test.on || !screen.valid) return; const rom = roms.find(r => !r.head.missing); Object.assign(test, { on: true, step: 0, from: Date.now(), last: Date.now(), gaps: [], ms: 0, n: 0, lines: [], gb: rom && safely("test", () => new GameBoy(rom.bytes)) }); Console.Log(`gameboy: speed test, half a minute. Do not move, look at the screen. WebAssembly: ${typeof WebAssembly}`);          // "undefined" = CS2 runs scripts without a compiler
 }
 function runTest() {
   const t = Date.now(), age = t - test.from, [what, many] = TEST[test.step], gap = t - test.last; test.last = t; test.text = `SPEED TEST ${test.step + 1} OF ${TEST.length}`; if(age > SETTLE) test.gaps.push(gap);
   if(test.step === 1 && test.gb) { test.gb.runFrame(test.n % 3 === 0); if(test.gb.ready) { test.gb.ready = false; screen.picture.encode(test.gb.pic); } }
   else if(test.step < 5) for(let k = 0; k < many; k++) { const c = test.at = (test.at + 1) % CELLS; screen.cells[c].FireInput({ input: "Skin", value: (c * 7 + test.n * 5) % MAP.patterns.patterns }); }
-  else if(test.step === 5) for(let k = 0; k < many; k++) { const c = test.at = (test.at + 1) % CELLS; screen.cells[c].SetColor({ r: (c * 5 + test.n) % 256, g: 200, b: test.n % 256 }); }
-  else if(test.slot >= 0) { showSharp(test.slot); const h = hud(), text = "\u2588\u2580\u2584\u00a0".repeat(40); if(h) for(let k = 0; k < many; k++) { const c = test.at = (test.at + 1) % 216, id = `l${c / 72 | 0}_${c % 72}`; h.SetDialogVariableStringForPlayer(test.slot, id, id, text.slice(test.n % 4) + text.slice(0, test.n % 4)); } }
+  else for(let k = 0; k < many; k++) { const c = test.at = (test.at + 1) % CELLS; screen.cells[c].SetColor({ r: (c * 5 + test.n) % 256, g: 200, b: test.n % 256 }); }
   test.ms += Date.now() - t; test.n++; if(age < STEP) return;
   const pause = guessPause(test.gaps); test.lines.push(`${what}: ${pause.toFixed(0)} ms per picture of CS2 (about ${Math.round(1000 / Math.max(1, pause))} fps), script ${(test.ms / Math.max(1, test.n)).toFixed(1)} ms per tick`); Console.Log("gameboy: " + test.lines[test.lines.length - 1]);
   Object.assign(test, { step: test.step + 1, from: Date.now(), last: Date.now(), gaps: [], ms: 0, n: 0 }); if(test.step < TEST.length) return;
-  Object.assign(test, { on: false, gb: undefined, text: "" }); showSharp(-1); Console.Log("gameboy: speed test done"); findPieces(); screen.picture.encode(box.gb ? box.gb.pic : idle); pace.last = 0;
+  Object.assign(test, { on: false, gb: undefined, text: "" }); Console.Log("gameboy: speed test done"); findPieces(); screen.picture.encode(box.gb ? box.gb.pic : idle); pace.last = 0;
 }

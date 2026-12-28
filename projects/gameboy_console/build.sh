@@ -29,8 +29,8 @@ if [ -n "$LINUX" ]; then          # one small file first: which way of starting 
   [ -n "$RUN_WAY" ] || { echo "THE COMPILER DOES NOT RUN HERE"; run_ways | grep -q runtime || echo "The container for Proton is missing. In Steam: Library, Tools, install Steam Linux Runtime 3.0 (sniper)"; exit 1; }; echo "the compiler runs (way: $RUN_WAY)"
 fi
 echo "materials and models (some minutes the first time)"; bad=0
-if [ -n "$LINUX" ]; then for f in "materials/gameboy_console/*.vmat" "materials/sky_games/*.vmat" "soundevents/*.vsndevts" "postprocess/*.vpost" "panorama/styles/custom_game/*.css" "panorama/layout/custom_game/*.xml"; do run "$f" files || { bad=1; break; }; done          # one after the other: they share one Windows folder
-else run "materials/gameboy_console/*.vmat" m1 & P1=$!; run "materials/sky_games/*.vmat" m2 & P2=$!; run "soundevents/*.vsndevts" m3 & P3=$!; run "postprocess/*.vpost" m4 & P4=$!; run "panorama/styles/custom_game/*.css" m5 && run "panorama/layout/custom_game/*.xml" m6 & P5=$!; for p in $P1 $P2 $P3 $P4 $P5; do wait $p || bad=1; done; fi
+if [ -n "$LINUX" ]; then for f in "materials/gameboy_console/*.vmat" "materials/sky_games/*.vmat" "soundevents/*.vsndevts" "postprocess/*.vpost"; do run "$f" files || { bad=1; break; }; done          # one after the other: they share one Windows folder
+else run "materials/gameboy_console/*.vmat" m1 & P1=$!; run "materials/sky_games/*.vmat" m2 & P2=$!; run "soundevents/*.vsndevts" m3 & P3=$!; run "postprocess/*.vpost" m4 & P4=$!; for p in $P1 $P2 $P3 $P4; do wait $p || bad=1; done; fi
 [ $bad = 0 ] || exit 1; run "models/gameboy_console/*.vmdl" models || exit 1        # after the materials: a model compiles its materials too
 echo "map and light"
 if [ -n "$LINUX" ]; then          # the same as templates/BUILD_MAP.bat
