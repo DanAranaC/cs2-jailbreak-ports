@@ -16,12 +16,18 @@ find_proton() {
 }
 # Linux path -> the same file as Windows programs see it
 winpath() { echo "Z:$1"; }
+# "run" makes the Windows folder, but it starts programs through a stand-in for Steam that can swallow their output and exit code. So "run" only once, then "runinprefix": the program directly
 windows_run() {
   if [ -n "$WINDOWS_RUN" ]; then $WINDOWS_RUN "$@"; return; fi
   mkdir -p "$CS2_PREFIX"; local p; p=$(find_proton) || { echo "No Proton found. In Steam: Library, Tools, install Proton Experimental"; return 1; }
-  if command -v umu-run > /dev/null; then GAMEID=umu-default PROTONPATH="$(dirname "$p")" WINEPREFIX="$CS2_PREFIX/pfx" umu-run "$@"; return; fi          # umu starts Proton inside the runtime of Steam, like Steam does
-  STEAM_COMPAT_DATA_PATH="$CS2_PREFIX" STEAM_COMPAT_CLIENT_INSTALL_PATH="$(steam_root)" "$p" run "$@"
+  [ -f "$CS2_PREFIX/pfx/system.reg" ] || proton_do run cmd.exe /c exit > /dev/null 2>&1; proton_do runinprefix "$@"
 }
+proton_do() {          # uses p of windows_run
+  local verb=$1; shift; if command -v umu-run > /dev/null; then PROTON_VERB=$verb GAMEID=umu-default PROTONPATH="$(dirname "$p")" WINEPREFIX="$CS2_PREFIX/pfx" umu-run "$@"; return; fi          # umu starts Proton inside the runtime of Steam, like Steam does
+  STEAM_COMPAT_DATA_PATH="$CS2_PREFIX" STEAM_COMPAT_CLIENT_INSTALL_PATH="$(steam_root)" "$p" "$verb" "$@"
+}
+# messages of Proton that say nothing about the program
+no_noise() { grep -avE "^Proton: |^(fsync|esync|ntsync|wineserver): |fixme:" || true; }
 # explains what is missing. 0 = everything there
 check_cs2() {
   local u; u=$(find_cs2) || { echo "CS2 not found. Set CS2_PATH to the folder \"Counter-Strike Global Offensive\""; return 1; }
