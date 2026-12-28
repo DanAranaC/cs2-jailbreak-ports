@@ -19,7 +19,7 @@ const texts = new Map(), write = (name, text) => { if(texts.get(name) !== text) 
 const click = () => tell("snd_click", "StartSound");
 
 // ------------------------------------------------------------ the console
-const box = { gb: undefined, rom: undefined, error: "", key: "", debt: 0, nextPicture: 0, rate: 2, played: false, frames: 0, work: 0, pictures: 0, from: 0, speed: 100, ms: 0, shown: 0 };
+const box = { gb: undefined, rom: undefined, error: "", key: "", debt: 0, nextPicture: 0, rate: SPEEDS.length - 1, played: false, frames: 0, work: 0, pictures: 0, from: 0, speed: 100, ms: 0, shown: 0 };
 const roms = MAP.roms.map(r => { const bytes = fromBase64(r.data), head = readHeader(bytes); r.data = ""; return { name: r.name, bytes, head, note: head.missing || `${Math.round(bytes.length / 1024)} KB${head.battery ? "  SAVES" : ""}` }; });
 
 function insert(rom) {

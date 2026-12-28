@@ -11,7 +11,7 @@ Own games: `.gb` files into `roms/` (read `roms/README.md`), then `build.sh scri
 
 ## In the map
 - **Controller on the table:** look at the green button, press E. E again leaves. One player, everybody else sees the big screen.
-- **Screen CARTRIDGES on the right wall:** UP, DOWN, INSERT, EJECT, RESET, PICTURES (10 to 60 per second, the game itself always runs at full speed), COLOR (green, grey, amber).
+- **Screen CARTRIDGES on the right wall:** UP, DOWN, INSERT, EJECT, RESET, PICTURES (10 to 60 per second, 60 from the start: Daniel, 2026-12-28, "it runs well", the game itself always runs at full speed), COLOR (green, grey, amber).
 - Nobody at the controller: the game waits. Games with a battery are saved when somebody leaves, at a change of the cartridge, and once a minute.
 
 | Game Boy | Key |
