@@ -14,7 +14,7 @@ for(const kind of kinds) for(let mode = 0; mode < 8; mode++) { if(kind === "offs
     w(0x1a, r(256)); for(const at of [0x1b, 0x1c, 0x1d, 0x1e]) w(at, r(256), r(2) ? r(3) : 255 - r(3)); w(0x1f, r(256), r(4)); w(0x20, r(256), r(4)); w(0x33, r(3) ? 0 : 0x40);
     if(kind !== "plain") { for(const at of [0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b]) w(at, r(256)); w(0x2e, r(32)); w(0x2f, r(32)); }
     w(0x2c, r(32) | (kind === "sprites" ? 16 : 0)); w(0x2d, r(32)); w(0x30, kind === "math" ? r(4) << 6 | r(4) << 4 | r(2) << 1 | r(2) : r(2)); w(0x31, kind === "math" ? r(256) : 0); w(0x32, r(256)); w(0x32, r(256)); w(0x00, 0x0f);
-    for(let y = 0; y < 225; y++) { a.renderLine(y); if(y) b.renderLine(y); }
+    for(let y = 0; y < 225; y++) { a.renderLine(y); if(y) b.renderLine(y); } b.colors();
     let n = 0; const hires = mode === 5 || mode === 6; if(b.over) continue;      // too many sprites on a line: SnesJs drops the wrong ones
     for(let y = 1; y < 225; y++) for(let x = kind === "offsets" ? 8 : 0; x < 256; x++) { const at = (y * 512 + x * 2) * 3, five = i => a.pixelOutput[at + 3 + i] >> 3, two = i => a.pixelOutput[at + i] >> 3, v = b.out[(y - 1) * 256 + x], c = [v & 31, v >> 5 & 31, v >> 10 & 31]; for(let i = 0; i < 3; i++) if(c[i] !== (hires ? (five(i) + two(i)) >> 1 : five(i))) { n++; first ||= `screen ${k} x ${x} y ${y}: new ${c} old ${[0, 1, 2].map(five)} pri ${b.bg3top} ext ${b.setini} over ${b.over}`; break; } }
     if(n) wrong++;

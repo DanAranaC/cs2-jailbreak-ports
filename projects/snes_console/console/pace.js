@@ -17,14 +17,14 @@ function runPace() {
 }
 
 // ------------------------------------------------------------ the speed test: !test in the chat, half a minute. What costs how much on this PC? The answer is in the console of CS2 and on the shop screen
-const TEST = [["nothing", 0], ["only the emulator", 0], ["100 colors per tick", 100], ["100 patterns per tick", 100], ["100 pieces on or off per tick", 100], ["500 colors per tick", 500]], STEP = 5000, SETTLE = 1000;
+const TEST = [["nothing", 0], ["only the emulator, every third picture painted", 0], ["100 colors per tick", 100], ["100 patterns per tick", 100], ["100 pieces on or off per tick", 100], ["500 colors per tick", 500]], STEP = 5000, SETTLE = 1000;
 const test = { on: false, step: 0, from: 0, gaps: [], ms: 0, n: 0, last: 0, at: 0, snes: undefined, lines: [], text: "" };
 function startTest() {
-  if(test.on || !tv.valid) return; const rom = roms.find(r => !r.head.chip); Object.assign(test, { on: true, step: 0, from: Date.now(), last: Date.now(), gaps: [], ms: 0, n: 0, lines: [], snes: rom && safely("test", () => new Snes(rom.bytes)) }); Console.Log("snes: speed test, half a minute. Do not move, watch the TV");
+  if(test.on || !tv.valid) return; const rom = roms.find(r => !r.head.chip); Object.assign(test, { on: true, step: 0, from: Date.now(), last: Date.now(), gaps: [], ms: 0, n: 0, lines: [], snes: rom && safely("test", () => new Snes(rom.bytes)) }); Console.Log(`snes: speed test, half a minute. Do not move, watch the TV. WebAssembly: ${typeof WebAssembly}`);          // "undefined" = V8 runs without its compiler
 }
 function runTest() {
   const t = Date.now(), age = t - test.from, [what, many] = TEST[test.step], gap = t - test.last; test.last = t; test.text = `SPEED TEST ${test.step + 1} OF ${TEST.length}`; if(age > SETTLE) test.gaps.push(gap);
-  if(test.step === 1 && test.snes) { test.snes.runFrame(true); test.ms += Date.now() - t; test.n++; }
+  if(test.step === 1 && test.snes) { const draw = test.n % 3 === 0; test.snes.runFrame(draw); if(draw) tv.picture.encode(test.snes.ppu); test.ms += Date.now() - t; test.n++; }
   for(let k = 0; k < many; k++) {
     const c = test.at = (test.at + 1) % CELLS, odd = test.n + k & 1;
     if(test.step === 3) tv.backs[c].FireInput({ input: "Skin", value: (c * 7 + test.n) % 256 }); else if(test.step === 4) tv.fronts[c]?.FireInput({ input: odd ? "Enable" : "Disable" }); else tv.backs[c].SetColor({ r: (c * 5 + test.n) % 256, g: test.n % 256, b: odd * 200 });

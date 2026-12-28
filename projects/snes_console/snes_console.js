@@ -4,6 +4,7 @@ import { Instance, Console, Entities, CSInputs, CSMoveType, CustomCameraMode } f
 const MAP = /*MAPDATA*/{};
 /*INCLUDE emulator/cart.js*/
 /*INCLUDE emulator/cpu.js*/
+/*INCLUDE emulator/fast.js*/
 /*INCLUDE emulator/spc.js*/
 /*INCLUDE emulator/apu.js*/
 /*INCLUDE emulator/ppu.js*/
@@ -43,7 +44,7 @@ function runConsole(dt) {
     if(pace.credit <= 0) { box.debt = 0; break; }                 // too slow for this PC: the game runs slower, the server does not
     const last = box.debt < 2, draw = last && now >= box.nextPicture && (tv.done || now >= box.nextPicture + .4), began = Date.now(); box.debt--; done++;          // first the whole picture, then the next one
     try { s.runFrame(draw); } catch(error) { Console.Log(`snes: ${box.rom.name} crashed: ${error}\n${error?.stack ?? ""}`); eject(); box.error = "THE GAME CRASHED"; return; }
-    if(draw) { tv.picture.encode(s.ppu.out, s.ppu.bright); box.nextPicture = Math.max(now, box.nextPicture + 1 / SPEEDS[box.rate]); }
+    if(draw) { tv.picture.encode(s.ppu); box.nextPicture = Math.max(now, box.nextPicture + 1 / SPEEDS[box.rate]); }
     pace.credit -= Date.now() - began;
   }
   box.frames += done; box.work += Date.now() - start;

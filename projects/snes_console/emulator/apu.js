@@ -9,16 +9,17 @@ function Apu() {
 
   this.reset = function() {
     this.ram.fill(0); this.toCpu.fill(0); this.fromCpu.fill(0);
-    this.dspAdr = 0; this.romOn = true; this.left = 0; this.slow = 0; this.fast = 0; this.samples = 0;
+    this.dspAdr = 0; this.romOn = true; this.left = 0; this.slow = 0; this.fast = 0; this.samples = 0; this.asked = false;
+    this.quiet = false; this.loopAt = -1; this.loopLeft = 0; this.loopState = [0, 0, 0, 0, 0];
     this.on = [false, false, false]; this.div = [0, 0, 0]; this.target = [0, 0, 0]; this.count = [0, 0, 0];
     this.spc.reset(); this.dsp.reset(); this.boot = 1;
   }
 
   /** runs so many cycles of 1.024 MHz */
   this.run = function(cycles) {
-    this.left += cycles;
+    this.left += cycles; this.loopLeft += cycles;
     while(this.left > 0) {
-      const c = this.boot ? this.bootStep() : this.spc.step();
+      let c; if(this.boot) { this.waits = false; c = this.bootStep(); if(this.waits && this.left > c) c *= Math.ceil(this.left / c); } else c = this.spc.step();          // nothing can come from the CPU before this block is over
       this.left -= c;
       if(!this.boot && this.romOn && this.spc.br[0] >= 0xffc0) this.boot = 1;
       this.slow += c;
@@ -26,9 +27,25 @@ function Apu() {
       this.fast += c;
       while(this.fast >= 16) { this.fast -= 16; this.timer(2); }
       this.samples += c;
-      while(this.samples >= 32) { this.samples -= 32; this.dsp.sample(); }
     }
   }
+
+  /** The program jumped back. When nothing changed since the last time it was here (same registers, nothing written, no timer read that was not 0), it waits: then as many rounds are skipped as nothing can happen in. */
+  this.loop = function() {
+    const s = this.spc, r = s.r, at = s.br[0], o = this.loopState, p = s.getP();
+    if(at === this.loopAt && this.quiet && r[0] === o[0] && r[1] === o[1] && r[2] === o[2] && r[3] === o[3] && p === o[4]) {
+      const long = this.loopLeft - this.left; let free = this.left - s.cyclesLeft;
+      for(let i = 0; i < 3; i++) if(this.on[i]) { const ticks = ((this.target[i] - this.div[i] - 1) & 0xff) + 1, t = i < 2 ? ticks * 128 - this.slow : ticks * 16 - this.fast; if(t < free) free = t; }
+      const n = Math.ceil(free / long) - 1;
+      if(n > 0) {
+        const c = n * long; this.left -= c; this.samples += c; this.slow += c; let t = this.slow >> 7; this.slow &= 127; if(this.on[0]) this.div[0] = (this.div[0] + t) & 0xff; if(this.on[1]) this.div[1] = (this.div[1] + t) & 0xff;
+        this.fast += c; t = this.fast >> 4; this.fast &= 15; if(this.on[2]) this.div[2] = (this.div[2] + t) & 0xff;
+      }
+    } else { this.loopAt = at; o[0] = r[0]; o[1] = r[1]; o[2] = r[2]; o[3] = r[3]; o[4] = p; }
+    this.loopLeft = this.left; this.quiet = true;
+  }
+  /** the sound chip only runs when somebody looks at it. Before a program asks for the first time how a voice is doing (most never do), its voices are not followed in detail */
+  this.sound = function() { let n = this.samples >> 5; this.samples &= 31; if(!this.asked && n > 8) n = 8; while(n-- > 0) this.dsp.sample(); }
 
   this.timer = function(i) {
     if(!this.on[i]) return;
@@ -43,14 +60,14 @@ function Apu() {
       this.ram.fill(0, 0, 0xf0); this.spc.r[3] = 0xef; out[0] = 0xaa; out[1] = 0xbb; this.boot = 2;
       return 1500;
     }
-    if(this.boot === 2) { if(p[0] === 0xcc) this.bootBlock(); return 8; }
-    if(this.boot === 3) { if(p[0] === 0) { this.boot = 4; this.bootAt = 0; } else return 8; }
+    if(this.boot === 2) { if(p[0] === 0xcc) this.bootBlock(); else this.waits = true; return 8; }
+    if(this.boot === 3) { if(p[0] === 0) { this.boot = 4; this.bootAt = 0; } else { this.waits = true; return 8; } }
     const number = p[0];
     if(number === this.bootAt) {
       this.ram[this.bootTo] = p[1]; this.bootTo = (this.bootTo + 1) & 0xffff; out[0] = number; this.bootAt = (number + 1) & 0xff;
       return 28;
     }
-    if((this.bootAt - number) & 0x80) this.bootBlock();
+    if((this.bootAt - number) & 0x80) this.bootBlock(); else this.waits = true;
     return 10;
   }
   this.bootBlock = function() {
@@ -65,9 +82,9 @@ function Apu() {
     if(adr >= 0xf0 && adr <= 0xff) {
       switch(adr) {
         case 0xf2: return this.dspAdr;
-        case 0xf3: return this.dsp.ram[this.dspAdr & 0x7f];
+        case 0xf3: { const a = this.dspAdr & 0x7f; this.quiet = false; if(a === 0x7c || (a & 0x0e) === 8) this.asked = true; this.sound(); return this.dsp.ram[a]; }
         case 0xf4: case 0xf5: case 0xf6: case 0xf7: case 0xf8: case 0xf9: return this.fromCpu[adr - 0xf4];
-        case 0xfd: case 0xfe: case 0xff: { const v = this.count[adr - 0xfd]; this.count[adr - 0xfd] = 0; return v; }
+        case 0xfd: case 0xfe: case 0xff: { const v = this.count[adr - 0xfd]; if(v) { this.count[adr - 0xfd] = 0; this.quiet = false; } return v; }
         default: return 0;
       }
     }
@@ -76,8 +93,8 @@ function Apu() {
   }
 
   this.write = function(adr, value) {
-    adr &= 0xffff; this.ram[adr] = value;
-    if(adr < 0xf0 || adr > 0xff) return;
+    adr &= 0xffff; if(this.ram[adr] !== value) { this.ram[adr] = value; this.quiet = false; }
+    if(adr < 0xf0 || adr > 0xff) return; if(adr < 0xf4 || adr > 0xf7 || this.toCpu[adr - 0xf4] !== value) this.quiet = false;
     switch(adr) {
       case 0xf1:
         for(let i = 0; i < 3; i++) {
@@ -90,7 +107,7 @@ function Apu() {
         if(value & 0x20) this.fromCpu[2] = this.fromCpu[3] = 0;
         break;
       case 0xf2: this.dspAdr = value; break;
-      case 0xf3: if(this.dspAdr < 0x80) this.dsp.write(this.dspAdr, value); break;
+      case 0xf3: if(this.dspAdr < 0x80) { this.sound(); this.dsp.write(this.dspAdr, value); } break;
       case 0xf4: case 0xf5: case 0xf6: case 0xf7: this.toCpu[adr - 0xf4] = value; break;
       case 0xf8: case 0xf9: this.fromCpu[adr - 0xf4] = value; break;
       case 0xfa: case 0xfb: case 0xfc: this.target[adr - 0xfa] = value; break;

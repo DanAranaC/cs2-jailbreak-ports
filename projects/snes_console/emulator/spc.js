@@ -155,6 +155,7 @@ const Spc = (function() {
         this.br[PC] += rel;
         // taken branch: 2 extra cycles
         this.cyclesLeft += 2;
+        if(rel < 0 && this.mem.loop) this.mem.loop();
       }
     }
 
@@ -905,6 +906,7 @@ const Spc = (function() {
 
     this.bra = function(adr, adrh, instr) {
       this.br[PC] += adr;
+      if(adr < 0 && this.mem.loop) this.mem.loop();
     }
 
     this.call = function(adr, adrh, instr) {

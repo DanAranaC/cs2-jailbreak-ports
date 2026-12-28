@@ -42,13 +42,24 @@ A script can only read these actions, not letters. They follow the own key setti
 | `console/picture.js`, `patterns.json` | picture to pieces. `tv.js`: pieces to the game. `saves.js`: saved games |
 | `snes_console.js` | seats, keys, shop screen, events |
 | `build_snes_console.py`, `build.sh` | room, models, materials, cartridges. Uses `common.py` of the sky games |
+| `emulator/fast.js` | the most used instructions of the main processor again, in one loop |
 | `tests/all.sh` | all tests without the game |
 
 ## How the TV works
 CS2 gives a script no picture to draw on. So the TV is 64 x 56 = 3584 flat models, each covers 4 x 4 points of the SNES and gets a color (`SetColor`) and one of 256 grey patterns (`Skin`). That alone makes letters muddy. Where two colors meet, a second model in front gets the other color and one of 512 masks, at most 1400 at a time, all others are switched off. Only what changed is sent, 60 to 900 cells per tick, and the next picture is made when the last one is complete.
 
-**Speed (`console/pace.js`, 2026-12-28).** A PC with a GTX 1060 (Linux, Proton): 60 fps in the room, 4 to 6 fps while STAR CATCH ran. Most likely reason, not measured in CS2: a game started on the player's own PC runs all missed ticks before it paints, so limits "per tick" (it was 11 ms and 900 cells) feed themselves: later picture, more ticks, later picture. Now the emulator gets 40% of the real time, and the cells per tick go down when the game gets slow. When that is not enough the SNES runs slower, not CS2. The ground of STAR CATCH stands still since then: moving it changed 1290 cells per picture, now 124. **Games that scroll the whole screen still change most cells: they will look slower on the TV.**
-**`!test` in the chat** measures for half a minute what costs how much (emulator, colors, patterns, on/off) and writes it into the console of CS2. Node without its compiler (`node --jitless`) needs 12 ms per picture instead of 0.6: if CS2 shows such numbers, that is the reason.
+**Speed (`console/pace.js`, 2026-12-28).** A PC with a GTX 1060 (Linux, Proton): 60 fps in the room, 4 to 6 fps while STAR CATCH ran. Most likely reason, not measured in CS2: a game started on the player's own PC runs all missed ticks before it paints, so limits "per tick" (they were 11 ms and 900 cells) feed themselves: later picture, more ticks, later picture. Now the emulator gets 40% of the real time, and the cells per tick go down when the game gets slow. When that is not enough the SNES runs slower, not CS2. The ground of STAR CATCH stands still since then: moving it changed 1290 cells per picture, now 124. **Games that scroll the whole screen still change most cells: they will look slower on the TV.**
+**`!test` in the chat** measures for half a minute what costs how much (emulator, colors, patterns, on/off) and writes it into the console of CS2. Leave the controller first.
+**Measured on that PC:** the emulator needed 34.5 ms per picture (4 fps), 100 colors per tick were free (62 fps), 100 patterns 43 fps, 100 pieces on or off 29 fps. Node without its compiler (`node --jitless`) needs 25 ms for the same, with it 1 ms: so CS2 most likely runs scripts without compiler. **Always measure with `node --jitless`.** After that the emulator was rebuilt for it (2026-12-28), times in ms with `--jitless` for STAR CATCH:
+
+| | before | now |
+|---|---|---|
+| picture of the game, not painted | 5.3 | 1.4 |
+| painted | 25 | 2.4 to 2.9 |
+| painted to pieces of the TV | 5.4 | 0.9 to 1.5 |
+
+How: lines, rows of the backgrounds and cells that did not change are kept (`ppu.js`, `picture.js`), waiting loops of both processors are skipped to the next event (`loop` in `snes.js`, `apu.js`), the most used instructions run in one loop without calls (`fast.js`).
+**A mistake found on the way:** `this.h += cpu.step() * 6` forgets what `step` adds to `h` itself. The main processor ran up to 5 times too fast until 2026-12-28.
 
 ## What does not work
 - **No sound.** A map script can start sound files but not make sound. The sound computer runs (games wait for it), it is just silent.
@@ -58,7 +69,8 @@ CS2 gives a script no picture to draw on. So the TV is 64 x 56 = 3584 flat model
 ## Tested, without the game
 - Processors: 203 200 random instructions like the original SnesJs. Picture chip: random screens of all modes, every pixel like SnesJs after correcting its known errors (`tests/snesjs.mjs` lists them). Mode 6 offsets and mosaic in modes 5 to 7 are not compared: SnesJs is wrong there.
 - The whole console with STAR CATCH: NMI, line IRQ, DMA, HDMA, color math, both pads, sound computer, saved memory. **No commercial game was tried, and it was not compared with an exact emulator such as bsnes.** Games with tricky timing can fail.
-- Speed in Node: about 1 ms per picture for STAR CATCH, 4 ms for a program that never rests (16.7 ms is the limit, the script takes 40% of the time at most). In CS2 the shop screen shows it.
+- `fast.js` against `cpu.js`: 120 000 random instructions. Kept lines of the picture chip against painting everything: thousands of random screens (`tests/keep.test.mjs`).
+- Speed: see the table above. In CS2 the shop screen shows it.
 - The map script with two simulated players, 37 checks, also on a simulated slow PC. The map file: no broken parts, nothing between the camera and the TV. Generated with a stand-in for Valve's template map.
 
 ## Only the game can show

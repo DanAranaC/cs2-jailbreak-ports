@@ -31,12 +31,12 @@ function Snes(rom) {
   };
 
   this.lines = cart.pal ? 312 : 262; this.fps = cart.pal ? 50.007 : 60.0988;
-  this.cpu = new Cpu(this); this.ppu = new Ppu(this); this.apu = new Apu();
+  this.cpu = new Cpu(this); this.ppu = new Ppu(this); this.apu = new Apu(); this.fast = fastCpu(this);
   this.pads = new Uint16Array(2);          // what the players hold: B Y select start up down left right A X L R, B is the highest bit
   this.dma = Array.from({ length: 8 }, () => ({ mode: 0xff, b: 0xff, a: 0xffff, bank: 0xff, size: 0xffff, indirect: 0xff, table: 0xffff, count: 0xff, unused: 0xff, go: false, done: true }));
 
   this.reset = function() {
-    this.h = 0; this.y = 0; this.total = 0; this.apuAt = 0; this.phase = 0; this.at = DRAW; this.irqAt = NEVER; this.next = DRAW; this.memOps = 0; this.frame = 0;
+    this.h = 0; this.y = 0; this.total = 0; this.apuAt = 0; this.phase = 0; this.at = DRAW; this.quiet = false; this.loopAt = -1; this.loopH = 0; this.loopState = [0, 0, 0, 0, 0, 0, 0]; this.irqAt = NEVER; this.next = DRAW; this.memOps = 0; this.frame = 0;
     this.openBus = 0; this.ramAdr = 0; this.irqMode = 0; this.nmiOn = false; this.autoJoy = false; this.hTimer = 0x1ff; this.vTimer = 0x1ff; this.inNmi = false; this.inIrq = false; this.inVblank = false;
     this.ioPort = 0xff; this.strobe = false; this.shift = [0, 0]; this.auto = [0, 0]; this.mulA = 0xff; this.divA = 0xffff; this.quotient = 0; this.product = 0; this.hdmaOn = 0; this.setFast(false);
     this.ppu.reset(); this.apu.reset(); this.cpu.reset(); this.h = 0;
@@ -48,7 +48,7 @@ function Snes(rom) {
   this.runFrame = function(draw) {
     this.draw = draw; this.frameDone = false; const cpu = this.cpu;
     while(!this.frameDone) {
-      if((cpu.waiting && !cpu.irqWanted && !cpu.nmiWanted) || cpu.stopped) this.h = Math.max(this.h, this.next); else this.h += cpu.step() * 6;
+      if((cpu.waiting && !cpu.irqWanted && !cpu.nmiWanted) || cpu.stopped) this.h = Math.max(this.h, this.next); else if(!cpu.nmiWanted && !cpu.irqWanted) this.fast(); else { const c = cpu.step(); this.h += c * 6; }          // not in one go: "h += step()" would forget the time that the memory adds to h meanwhile
       if(this.h >= this.next) this.events();
     }
     this.catchUp();
@@ -57,11 +57,19 @@ function Snes(rom) {
     while(this.h >= this.next) {
       if(this.next === this.irqAt) { this.irqAt = NEVER; this.inIrq = this.cpu.irqWanted = true; }
       else if(this.phase === 0) { this.phase = 1; this.at = REFRESH; if(this.y > 0 && this.y < this.vblank()) { if(this.draw) this.ppu.renderLine(this.y); else this.ppu.skipLine(); } }
-      else if(this.phase === 1) { this.phase = 2; this.at = HDMA; this.h += 40; }
-      else if(this.phase === 2) { this.phase = 3; this.at = LINE; if(this.hdmaOn && !this.inVblank) this.runHdma(); }
-      else { this.phase = 0; this.at = DRAW; this.h -= LINE; this.total += LINE; this.newLine(); }
+      else if(this.phase === 1) { if(this.hdmaOn && !this.inVblank) { this.phase = 2; this.at = HDMA; } else { this.phase = 3; this.at = LINE; } this.h += 40; this.loopH += 40; }
+      else if(this.phase === 2) { this.phase = 3; this.at = LINE; if(this.hdmaOn && !this.inVblank) { this.quiet = false; this.runHdma(); } }
+      else { if(this.draw) { this.phase = 0; this.at = DRAW; } else { this.phase = 1; this.at = REFRESH; } this.h -= LINE; this.loopH -= LINE; this.total += LINE; this.newLine(); }
       this.next = this.irqAt < this.at ? this.irqAt : this.at;
     }
+  }
+  /** The program jumped back. When nothing changed since the last time it was here (same registers, nothing written, no register of the console read), it waits for the next picture: all rounds until the next event are skipped. Games do that for half of their time. */
+  this.loop = function() {
+    const c = this.cpu, b = c.br, at = c.r[1] << 16 | b[4], o = this.loopState;
+    if(at === this.loopAt && this.quiet && b[0] === o[0] && b[1] === o[1] && b[2] === o[2] && b[3] === o[3] && b[5] === o[4] && c.r[0] === o[5] && c.getP() === o[6]) {
+      const long = this.h - this.loopH, n = Math.floor((this.next - 1 - this.h - (c.cyclesLeft - this.memOps) * 6) / long); if(n > 0) this.h += n * long;
+    } else { this.loopAt = at; o[0] = b[0]; o[1] = b[1]; o[2] = b[2]; o[3] = b[3]; o[4] = b[5]; o[5] = c.r[0]; o[6] = c.getP(); }
+    this.loopH = this.h; this.quiet = true;
   }
   this.vblank = function() { return this.ppu.overscan ? 240 : 225; }
   this.newLine = function() {
@@ -86,9 +94,10 @@ function Snes(rom) {
   }
   this.write = function(adr, value) {
     adr &= 0xffffff; value &= 0xff; const p = adr >> 13, b = this.wbase[p]; this.memOps++; this.h += this.speed[p]; this.openBus = value;
-    if(b >= 0) this.mem[b + (adr & 0x1fff)] = value; else if(this.base[p] < 0) this.writeIo(adr, value);
+    if(b >= 0) { const at = b + (adr & 0x1fff); if(this.mem[at] !== value) { this.mem[at] = value; this.quiet = false; } } else { this.quiet = false; if(this.base[p] < 0) this.writeIo(adr, value); }
   }
   this.readIo = function(adr) {
+    this.quiet = false;
     const a = adr & 0xffff;
     if((adr & 0x408000) === 0) {
       if(a >= 0x2100 && a < 0x2200) return this.readB(a & 0xff);
@@ -164,7 +173,7 @@ function Snes(rom) {
       case 0x4209: this.vTimer = (this.vTimer & 0x100) | value; this.setIrq(); return;
       case 0x420a: this.vTimer = (this.vTimer & 0xff) | ((value & 1) << 8); this.setIrq(); return;
       case 0x420b: if(value) this.runDma(value); return;
-      case 0x420c: this.hdmaOn = value; return;
+      case 0x420c: this.hdmaOn = value; if(value && !this.inVblank && this.phase === 3 && this.h < HDMA) { this.phase = 2; this.at = HDMA; this.next = Math.min(this.irqAt, HDMA); } return;
       case 0x420d: this.setFast((value & 1) === 1); return;
     }
   }
@@ -195,7 +204,15 @@ function Snes(rom) {
     this.h += 12;
     for(let i = 0; i < 8; i++) if(which >> i & 1) {
       const d = this.dma[i], offsets = DMA_OFFSETS[d.mode & 7], step = d.mode & 8 ? 0 : d.mode & 16 ? -1 : 1, back = d.mode > 0x7f, bank = d.bank << 16; let k = 0; this.h += 8;
+      const ppu = this.ppu, vram = ppu.vram, mem = this.mem, words = (d.mode & 0x9f) === 1 && d.b === 0x18 && (ppu.vmain & 0x8f) === 0x80;
       do {
+        if(words && k === 0 && d.size > 1 && this.h + 16 < this.next) {          // the usual case, words from normal memory to the video memory: as many as fit before the next event, in one short loop
+          const at = this.base[(bank | d.a) >> 13], from = d.a & 0x1fff, n = Math.min(d.size >> 1, (0x2000 - from) >> 1, Math.ceil((this.next - this.h) / 16) - 1);
+          if(at >= 0 && n > 0) {
+            let v = ppu.vadr, p = at + from; for(let j = 0; j < n; j++, p += 2, v++) { const w = mem[p] | mem[p + 1] << 8; if(vram[v & 0x7fff] !== w) ppu.poke(v & 0x7fff, w); }
+            ppu.vadr = v & 0xffff; d.a = (d.a + n * 2) & 0xffff; d.size -= n * 2; this.h += n * 16; this.openBus = mem[p - 1]; continue;
+          }
+        }
         const b = (d.b + offsets[k]) & 0xff; if(++k === offsets.length) k = 0;
         if(back) this.writeA(bank | d.a, this.readB(b)); else this.writeB(b, this.readA(bank | d.a));
         d.a = (d.a + step) & 0xffff; d.size = (d.size - 1) & 0xffff; this.h += 8; if(this.h >= this.next) this.events();

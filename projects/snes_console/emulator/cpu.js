@@ -221,6 +221,7 @@ const Cpu = (function() {
         // taken branch: 1 extra cycle
         this.cyclesLeft++;
         this.br[PC] += rel;
+        if(rel < 0 && this.mem.loop) this.mem.loop();
       }
     }
 
@@ -1121,6 +1122,7 @@ const Cpu = (function() {
 
     this.bra = function(adr, adrh) {
       this.br[PC] += adr;
+      if(adr < 0 && this.mem.loop) this.mem.loop();
     }
 
     this.bvc = function(adr, adrh) {
@@ -1136,7 +1138,9 @@ const Cpu = (function() {
     }
 
     this.jmp = function(adr, adrh) {
+      const back = (adr & 0xffff) < this.br[PC];
       this.br[PC] = adr & 0xffff;
+      if(back && this.mem.loop) this.mem.loop();
     }
 
     this.jml = function(adr, adrh) {
