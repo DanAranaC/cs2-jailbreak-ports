@@ -7,6 +7,7 @@ def checked(xml):
     for tag, rest in re.findall(r'<(\w+)((?:\s+[\w-]+="[^"]*")*)\s*/?>', re.sub(r"<styles>.*?</styles>", "", xml, flags=re.S)):
         if tag == "root": continue
         bad = set(re.findall(r'([\w-]+)="', re.sub(r'"[^"]*"', '""', rest))) - set(ALLOWED.get(tag, "").split()); assert tag in ALLOWED and not bad, f"CS2 does not accept <{tag}{rest}>: {bad or 'type'}"
+    top = re.search(r"<Panel([^>]*)>", re.sub(r"<styles>.*?</styles>", "", xml, flags=re.S)); assert top and not re.search(r'\bid=', top[1]), "the outer panel of a screen must not have an id: the compiler refuses it"
     return xml
 def plain(xml): return re.sub(r'(<Label[^>]* text="[^"{]*[^\W\d_][^"{]*)"', '\\1\u00a0"', xml)        # the same as `plain` in core.js: CS2 does not translate it by accident
 T = lambda i, c: f'<Label id="{i}" class="{c}" text="{{s:{i}}}" />'
