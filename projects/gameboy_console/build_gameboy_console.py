@@ -52,8 +52,9 @@ SIZE, LINE = 11, 12          # a letter of 11 px is about 6.6 wide and 12.5 high
 def sharp():
     lines = "".join(f'<Label id="l{g}_{k}" class="L G{g} T{k}" text="{{s:l{g}_{k}}}" />' for g in range(3) for k in range(72)); looks = (("#cedc88", "#8c955c", "#4a4f31", "#15160e"), ("#e8ece2", "#9da099", "#545551", "#181817"), ("#ffbe5a", "#ad813d", "#5c4420", "#1a1309"))          # as COLORS in screen.js times GREYS
     help_ = '<Label class="H" text="W A S D: D-PAD   LEFT MOUSE: B   RIGHT MOUSE OR SPACE: A   F: START   TAB: SELECT   E: LEAVE" />'
-    xml = f'<root>\n\t<styles><include src="file://{{resources}}/styles/custom_game/gameboy_console.css" /></styles>\n\t<Panel id="gb" class="Gb Off Color0" hittest="false"><Panel class="S" hittest="false">{lines}</Panel>{help_}</Panel>\n</root>\n'
-    css = f""".Gb {{ width: 100%; height: 100%; background-color: #000000; }}
+    xml = f'<root>\n\t<styles><include src="file://{{resources}}/styles/custom_game/gameboy_console.css" /></styles>\n\t<Panel class="Root" hittest="false"><Panel id="gb" class="Gb Off Color0" hittest="false"><Panel class="S" hittest="false">{lines}</Panel>{help_}</Panel></Panel>\n</root>\n'
+    css = f""".Root {{ width: 100%; height: 100%; }}
+.Gb {{ width: 100%; height: 100%; background-color: #000000; }}
 .Gb.Off {{ visibility: collapse; }}
 .S {{ width: {160 * SIZE * 6 // 10}px; height: {72 * LINE}px; horizontal-align: center; margin-top: 90px; }}
 .L {{ font-family: 'Liberation Mono', 'DejaVu Sans Mono', 'Noto Mono', 'Courier New', 'Consolas', monospace; font-size: {SIZE}px; white-space: nowrap; horizontal-align: center; }}
