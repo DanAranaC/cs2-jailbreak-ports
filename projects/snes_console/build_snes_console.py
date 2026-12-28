@@ -33,9 +33,9 @@ def cartridges():
 
 # ---------------------------------------------------------------- models: one flat piece with all patterns as skins
 MODELDOC = '<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:modeldoc28:version{fb63b6ca-f435-4aa0-a2c7-c66ddc651dca} -->\n'
-def piece(name, skins):
+def piece(name, skins, w=1, h=1):
     """a flat piece that looks to the south. The obj reader wants y up: written as y z x. The picture ends a little before its edge, so the points of the other side never bleed in"""
-    a, b, e = CX / 2, CZ / 2, .03; P = [(-a, 0, -b, e, e), (a, 0, -b, 1 - e, e), (a, 0, b, 1 - e, 1 - e), (-a, 0, b, e, 1 - e)]; d = os.path.join(common.OUT, "models", "snes_console"); os.makedirs(d, exist_ok=True); path = lambda s: f"materials/snes_console/{s}.vmat"
+    a, b, e = CX * w / 2, CZ * h / 2, .03; P = [(-a, 0, -b, e, e), (a, 0, -b, 1 - e, e), (a, 0, b, 1 - e, 1 - e), (-a, 0, b, e, 1 - e)]; d = os.path.join(common.OUT, "models", "snes_console"); os.makedirs(d, exist_ok=True); path = lambda s: f"materials/snes_console/{s}.vmat"
     open(os.path.join(d, name + ".obj"), "w", newline="\n").write("\n".join(["o piece"] + [f"v {y:.4f} {z:.4f} {x:.4f}" for x, y, z, u, v in P] + [f"vt {u:.4f} {v:.4f}" for x, y, z, u, v in P] + ["vn -1 0 0", "usemtl piece", "f 1/1/1 2/2/1 3/3/1", "f 1/1/1 3/3/1 4/4/1"]) + "\n")
     groups = f'{{ _class = "DefaultMaterialGroup" remaps = [ {{ from = "piece.vmat" to = "{path(skins[0])}" }} ] use_global_default = false global_default_material = "" }},\n' + "".join(f'{{ _class = "MaterialGroup" name = "skin{i}" remaps = [ {{ from = "{path(skins[0])}" to = "{path(s)}" }} ] }},\n' for i, s in enumerate(skins) if i)
     open(os.path.join(d, name + ".vmdl"), "w", newline="\n").write(MODELDOC + '{\n rootNode =\n {\n  _class = "RootNode"\n  children =\n  [\n   { _class = "MaterialGroupList" children = [\n' + groups + f' ] }},\n   {{ _class = "RenderMeshList" children = [ {{ _class = "RenderMeshFile" name = "piece" filename = "models/snes_console/{name}.obj" import_scale = 1.0 }} ] }},\n  ]\n }}\n}}\n')
@@ -44,7 +44,7 @@ def pieces():
     d = os.path.join(common.OUT, "materials", "snes_console"); os.makedirs(d, exist_ok=True); big = lambda a: Image.fromarray(np.kron(np.array(a, "u1").reshape(4, 4), np.ones((16, 16), "u1")))          # 16 x 16 for every point: stays sharp when the picture is compressed
     head = '"Layer0"\n{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n\t"F_RENDER_BACKFACES"\t\t"1"\n'
     for i, h in enumerate(BACKS): big([int(h[k:k + 2], 16) for k in range(0, 32, 2)]).convert("RGB").save(os.path.join(d, f"b{i}_color.png")); put(f"materials/snes_console/b{i}.vmat", head + f'\t"F_BLEND_MODE"\t\t"0"\n\t"TextureColor"\t\t"materials/snes_console/b{i}_color.png"\n}}\n')
-    piece("back", [f"b{i}" for i in range(len(BACKS))])
+    piece("back", [f"b{i}" for i in range(len(BACKS))]); piece("wide", ["b0"], 8, 2)          # wide: one plain piece in place of 8 x 2 cells
     if SIMPLE: return
     for i, m in enumerate(FRONTS + [0]): big([255 * (m >> k & 1) for k in range(16)]).save(os.path.join(d, f"f{i}_trans.png")); put(f"materials/snes_console/f{i}.vmat", head + f'\t"F_BLEND_MODE"\t\t"2"\n\t"TextureColor"\t\t"[1.000000 1.000000 1.000000 1.000000]"\n\t"TextureTranslucency"\t\t"materials/snes_console/f{i}_trans.png"\n}}\n')
     piece("front", [f"f{i}" for i in range(len(FRONTS) + 1)])
@@ -60,6 +60,7 @@ def room(g):
     for i in range(64 * 56):
         at = ((i % 64 - 31.5) * CX, y, TV[2] + (27.5 - i // 64) * CZ); g.b.point({**base, "targetname": f"back_{i}", "model": "models/snes_console/back.vmdl", "StartDisabled": 0, "rendercolor": "16 18 60"}, at)
         if not SIMPLE: g.b.point({**base, "targetname": f"front_{i}", "model": "models/snes_console/front.vmdl", "StartDisabled": 1, "skin": len(FRONTS), "rendercolor": "255 255 255"}, (at[0], at[1] - .15, at[2]))
+    for i in range(8 * 28): g.b.point({**base, "targetname": f"wide_{i}", "model": "models/snes_console/wide.vmdl", "StartDisabled": 1, "rendercolor": "16 18 60"}, ((i % 8 - 3.5) * CX * 8, y, TV[2] + (13.5 - i // 8) * CZ * 2))
     # the console on its table. Nobody can walk between the table and the TV, so nobody stands in the picture
     g.block((-170, 78, 0), (170, 118, 36), WOOD); g.block((-34, 84, 36), (34, 114, 46), M("snes_grey")); g.block((-15, 92, 46), (15, 104, 58), M("snes_cart")); g.block((-28, 86, 46), (-20, 90, 48), M("snes_violet")); g.block((20, 86, 46), (28, 90, 48), M("snes_violet")); g.block((-W, 78, 0), (W, 82, TOP), CLIP)
     seats = []

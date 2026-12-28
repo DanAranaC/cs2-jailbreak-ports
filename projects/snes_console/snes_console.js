@@ -105,10 +105,10 @@ function tick() {
   Instance.SetNextThink(Instance.GetGameTime()); const time = Instance.GetGameTime(), dt = Math.max(0, Math.min(.1, time - now)); now = time;
   safely("players", runPlayers); if(test.on) safely("test", runTest); else if(drawing.on) safely("draw", runDraw); else { safely("pace", runPace); safely("console", () => runConsole(dt)); safely("tv", sendPieces); } if(now >= shopAt) { shopAt = now + .1; safely("shop", runShop); } if(now >= minute) { minute = now + 60; if(seats.some(s => s.pawn)) keep(); }
 }
-function fresh() { now = Instance.GetGameTime(); minute = shopAt = box.nextPicture = 0; box.from = now; for(const s of seats) leave(s); texts.clear(); for(const [k, v] of Object.entries(SETTINGS)) safely("setting " + k, () => Console.SetConvar(k, v)); findPieces(); if(!box.snes) idleScreen(); }
+function fresh(restarted) { now = Instance.GetGameTime(); minute = shopAt = box.nextPicture = 0; box.from = now; for(const s of seats) leave(s); texts.clear(); for(const [k, v] of Object.entries(SETTINGS)) safely("setting " + k, () => Console.SetConvar(k, v)); findPieces(restarted === true); if(!box.snes) idleScreen(); }
 const wake = () => Instance.SetNextThink(Instance.GetGameTime());
-Instance.SetThink(tick); wake(); Instance.OnActivate(() => { wake(); safely("start", fresh); }); Instance.OnRoundStart(() => { wake(); safely("round", fresh); });
+Instance.SetThink(tick); wake(); Instance.OnActivate(() => { wake(); safely("start", () => fresh()); }); Instance.OnRoundStart(() => { wake(); safely("round", () => fresh()); });
 Instance.OnPlayerReset(({ player }) => { wake(); Instance.QueueAfterThinks(() => safely("spawn", () => { if(!player.IsValid()) return; for(const s of seats) if(s.pawn === player) leave(s); free(player); player.DestroyWeapons(); })); });       // mouse buttons are controller buttons: no weapon in the hands
 Instance.OnPlayerChat(({ text }) => { if(/^!test\b/i.test(text ?? "")) { wake(); safely("test", startTest); } else if(/^!draw\b/i.test(text ?? "")) { wake(); safely("draw", startDraw); } else { const m = /^!detail\s+(\d+)/i.exec(text ?? ""); if(m && !test.on && !drawing.on) safely("detail", () => setDetail(+m[1])); } });
 Instance.OnPlayerDisconnect(({ playerSlot }) => { for(const s of seats) if(s.slot === playerSlot) leave(s); });
-Instance.OnScriptReload({ before: () => { for(const s of seats) leave(s); keep(); }, after: () => safely("reload", fresh) });
+Instance.OnScriptReload({ before: () => { for(const s of seats) leave(s); keep(); }, after: () => safely("reload", () => fresh(true)) });

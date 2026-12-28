@@ -20,9 +20,9 @@ const star = (x, y) => { const px = x - 7.5, py = y - 8, a = Math.atan2(px, -py)
 const sprites = new Uint8Array(32 * 32);          // tiles 0, 1, 16, 17 = ball, 2, 3, 18, 19 = star
 for(const [k, dot] of [ball, star].entries()) for(let i = 0; i < 4; i++) sprites.set(tile4(dot, (i & 1) * 8, (i >> 1) * 8), (k * 2 + (i & 1) + (i >> 1) * 16) * 32);
 const back = new Uint8Array(32 * 4);              // the landscape: nothing, small star, grass, earth
-back.set(tile4((x, y) => x === 3 && y === 4 ? 1 : 0, 0, 0), 32); back.set(tile4((x, y) => y < 2 - (x * 5 % 3) ? 0 : y < 4 ? 3 : (x * 3 + y * 5) % 7 === 0 ? 3 : 2, 0, 0), 64); back.set(tile4((x, y) => (x * 5 + y * 3) % 11 === 0 ? 5 : ((x >> 2) + (y >> 2)) & 1 ? 4 : 6, 0, 0), 96);
+back.set(tile4((x, y) => x === 3 && y === 4 ? 1 : 0, 0, 0), 32); back.set(tile4((x, y) => y < 4 ? 3 : 2, 0, 0), 64); back.set(tile4(() => 6, 0, 0), 96);          // plain on purpose: the TV shows 4 x 4 points of one color with one piece, and plain areas with one big piece
 const word = (list) => list.flatMap(v => [v & 255, v >> 8]), rgb = (r, g, b) => r | g << 5 | b << 10;
-const landscape = word(Array.from({ length: 1024 }, (_, i) => { const y = i >> 5, x = i & 31; return 0x400 | (y === 19 ? 2 : y > 19 ? 3 : (x * 7 + y * 13) % 17 === 0 ? 1 : 0); }));
+const landscape = word(Array.from({ length: 1024 }, (_, i) => { const y = i >> 5, x = i & 31; return 0x400 | (y === 19 ? 2 : y > 19 ? 3 : (x * 7 + y * 13) % 41 === 0 ? 1 : 0); }));
 const colors = new Array(256).fill(0); colors.splice(0, 4, 0, rgb(2, 2, 6), 0, rgb(31, 31, 31)); colors.splice(4, 4, 0, rgb(6, 2, 0), 0, rgb(31, 26, 4)); colors.splice(8, 4, 0, rgb(2, 2, 6), 0, rgb(15, 16, 20));
 colors.splice(17, 6, rgb(28, 28, 31), rgb(5, 17, 6), rgb(10, 25, 8), rgb(12, 7, 3), rgb(18, 12, 6), rgb(10, 6, 3));
 for(const [i, dark, light] of [[0, rgb(20, 4, 4), rgb(31, 10, 9)], [1, rgb(4, 8, 22), rgb(10, 18, 31)], [2, rgb(24, 16, 0), rgb(31, 27, 5)]]) colors.splice(129 + i * 16, 4, rgb(3, 2, 5), dark, light, rgb(31, 31, 31));
@@ -91,6 +91,14 @@ zero: stz $00,x
  sta $2109
  lda #$02
  sta $210b
+ lda #$ff           ; the first line of a picture is line 1 of the map: one up, so that tiles fit the pieces of the TV
+ sta $210e
+ lda #$03
+ sta $210e
+ lda #$ff
+ sta $2112
+ lda #$03
+ sta $2112
  stz $210c
  lda #$02
  sta $2101
