@@ -132,6 +132,7 @@ python tools/map_size.py ADDON [ADDON ...]                how heavy is a map? Li
 node projects/sky_islands/games/chess/chess.sim.mjs      Board games: script test, 10 s. Rules alone: engine.sim.mjs, tables.sim.mjs in the same folder
 bash projects/snes_console/build.sh [good|nolight|script]  SNES console (own addon snes_console): generate, simulate, build, check. script = only code and cartridges, no map build
 bash projects/snes_console/tests/all.sh                 SNES console: all tests without the game, half a minute
+bash tools/cs2_linux.sh                                 Linux: finds CS2 and Proton for Valve's map tools, says what is missing. So far only the SNES console builds on Linux
 ```
 Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's importer only: do not use it for these tools.
 

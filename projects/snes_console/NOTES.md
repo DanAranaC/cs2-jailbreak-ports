@@ -7,6 +7,17 @@ Addon and map `snes_console`. Asked for by Daniel, made 2026-12-28 in the cloud,
 2. `bash projects/snes_console/build.sh`, the first time some minutes (769 small materials).
 3. In the console of CS2: `map_workshop snes_console snes_console`
 
+### On Linux
+Valve's map tools exist only for Windows, so they run with Proton. **Not tried on a real Linux PC yet**: only the order of the steps, the paths and the search for Steam were tested, with a stand-in for Proton.
+1. Steam, CS2, Properties, Compatibility: force **Proton Experimental**. Steam then downloads the Windows version of CS2 (big). Without this the folder `game/bin/win64` is missing.
+2. The same window, DLC: tick **Counter-Strike 2 Workshop Tools**.
+3. `python3` with `numpy` and `Pillow`, `node`, `psmisc` (for `fuser`).
+4. `bash tools/cs2_linux.sh` says what it found and what is missing. By hand: `CS2_PATH`, `PROTON`, `WINDOWS_RUN` (explained in that file).
+5. `bash projects/snes_console/build.sh`, the same modes as on Windows. The light is calculated on the processor (`-lightmapcpu`). If that fails: `build.sh nolight`, the TV shines by itself.
+6. Play: Steam, CS2, Properties, Launch options `-addon snes_console -tools -insecure`, start CS2, then in its console `map_workshop snes_console snes_console`. Take the options away afterwards.
+
+The compiler gets its own Windows folder in `~/.cache/cs2_map_tools`, the one of the game stays as it is. When Proton does not start from the terminal, install `umu-launcher`: the script then uses it. For normal matches switch the compatibility setting off again; the map sources in `content/csgo_addons` have to be made again if Steam removes them.
+
 Own games: put `.sfc` / `.smc` into `roms/` (read `roms/README.md`), then `bash projects/snes_console/build.sh script`: no map build. **They are then inside the map. Never upload it like that.** Included is only our own cartridge STAR CATCH, made from `cartridge/star_catch.mjs`.
 
 ## In the map
