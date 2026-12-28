@@ -45,7 +45,7 @@ How the emulator got fast (`emulator/core.js`): timer, clock and beam are worked
 
 ## What does not work
 - **No sound** (a script can not make sound). The registers answer as if there were some.
-- Games only for the Game Boy Color, special chips (camera, HuC, MBC6, MBC7, MMM01), link cable. Color for later: palettes per tile and a second bank of picture memory in `paint`, and the pieces need colors again.
+- Games only for the Game Boy Color, special chips (camera, HuC, MBC6, MBC7, MMM01), link cable. Color: its own map, `projects/gameboy_color_console`.
 - Changes in the middle of a line. The start picture of the real one (its logo) is left out.
 
 ## Tested, without the game
