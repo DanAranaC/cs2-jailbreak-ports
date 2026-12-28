@@ -6,16 +6,11 @@ import art, heaven as h
 from heaven import MARBLE, GOLD, PAVE
 D = os.path.join(OUT, "materials", "monsters"); f3 = lambda v: "[%.6f %.6f %.6f 0.000000]" % (tuple(v) if isinstance(v, tuple) else (v,) * 3)
 SHADE = dict(tooth=((.80, .73, .60), .25, 0, 0), gold=((.90, .58, .20), .24, .6, .08), eye=((1, .50, .05), .06, 0, 1), pupil=((.02, .01, .01), .06, 0, 0), red=((1, .10, .06), .06, 0, 1), black=((.03, .025, .035), .1, 0, 0))
-GAIN = dict(hand=.42)        # darker or lighter skin of one monster. After a change delete its _game.png
 def looks():
     """materials of teeth, gold and eyes, and the skins a little lighter than in Blender (one place to change it)"""
-    import numpy as np; from PIL import Image; from concurrent.futures import ThreadPoolExecutor
     for n, (c, r, m, g_) in SHADE.items(): k = dict(Shader="csgo_vertexlitgeneric.vfx", TextureColor=f3(c), TextureNormal="[0.501961 0.501961 0.996078 1.000000]", TextureAmbientOcclusion="materials/default/default_ao.tga", TextureRoughness=f3(r), TextureMetalness=f3(m), F_SPECULAR_DIRECT=1, F_SPECULAR_INDIRECT=1, **(dict(F_SELF_ILLUM=1, TextureSelfIllumMask=f3(g_)) if g_ else {})); put(f"materials/monsters/m_{n}.vmat", '"Layer0"\n{\n' + "".join(f'\t"{a}"\t\t"{v}"\n' for a, v in k.items()) + "}\n")
     put("materials/monsters/m_rune.vmat", '"Layer0"\n{\n\t"Shader"\t\t"csgo_unlitgeneric.vfx"\n\t"F_UNLIT"\t\t"1"\n\t"TextureColor"\t\t"[0.550000 0.880000 1.000000 1.000000]"\n\t"F_BLEND_MODE"\t\t"0"\n}\n')
-    def one(p):
-        q = p.replace("_color.png", "_game.png")
-        if not os.path.exists(q) or os.path.getmtime(q) < os.path.getmtime(p): a = (np.asarray(Image.open(p).convert("RGB")).astype("f4") / 255) ** 2.2; Image.fromarray((np.clip(a * np.array((1.12, 1.08, 1.05), "f4") * GAIN.get(os.path.basename(p)[:-10], 1), 0, 1) ** (1 / 2.2) * 255).astype("u1")).save(q, compress_level=1)
-    with ThreadPoolExecutor(3) as e: list(e.map(one, glob.glob(os.path.join(D, "*_color.png"))))
+    import skins; skins.make(OUT)
 SUN = dict(brightness="3.2", color="255 226 190", skyintensity=".8")
 FOR = dict(eye=1, moth=1, crown=1, mask=1, wolf=2, spider=2, serpent=2, ram=2, dragon=4, hand=4, kraken=4, whale=4); SAY = dict(wolf="Two headed wolf", moth="Lantern moth", hand="Titan hand")
 Q = {n: json.load(open(os.path.join(OUT, "models", "monsters", n + ".json"))) for n in FOR if n != "dragon"}; Q["dragon"] = dict(lo=[-299.8, -334.2, -10.4], hi=[113.8, 334.2, 310.8], tris=64820)

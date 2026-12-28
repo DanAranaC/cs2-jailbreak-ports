@@ -96,6 +96,10 @@ class Hard:
             c, r, m_, g = s.LOOK[n]; m = s.mats[n] = bpy.data.materials.new(n); m.use_nodes = True; b = next(q for q in m.node_tree.nodes if q.type == "BSDF_PRINCIPLED"); b.inputs["Base Color"].default_value = b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = r; b.inputs["Metallic"].default_value = m_; b.inputs["Emission Strength"].default_value = g
         return s.mats[n]
     def solid(s, P, F, m, smooth=True, bevel=0):
+        X = np.array(P, float); X = X - X.mean(0); T_ = np.array([(f[0], f[i], f[i + 1]) for f in F for i in range(1, len(f) - 1)]); e = {}
+        for f in F:
+            for i, j in zip(f, (*f[1:], f[0])): e[min(i, j), max(i, j)] = e.get((min(i, j), max(i, j)), 0) + 1
+        if all(n == 2 for n in e.values()) and np.einsum("ij,ij->i", X[T_[:, 0]], np.cross(X[T_[:, 1]], X[T_[:, 2]])).sum() < 0: F = [tuple(f)[::-1] for f in F]          # CS2 draws only the front of a face: closed pieces must look outwards
         q = bpy.data.meshes.new(m); q.from_pydata([tuple(map(float, p)) for p in P], [], F); q.polygons.foreach_set("use_smooth", [smooth] * len(F)); q.update(); o = bpy.data.objects.new(m, q); q.materials.append(s.mat(m)); bpy.context.scene.collection.objects.link(o); s.obs.append(o); s.groups.setdefault(s.group or "part", []).append(o)
         q.set_sharp_from_angle(angle=.6) if smooth else None
         if bevel: b = o.modifiers.new("b", "BEVEL"); b.width = bevel; b.segments = 2; b.limit_method = "ANGLE"
@@ -109,6 +113,26 @@ class Hard:
         s.begin("collar"); s.turned(at, axis, [(r - 5, -high), (r, -high - 2), (r + 3, -high + 1), (r + 1.4, -high + 4), (r + 1.4, high - 4), (r + 3, high - 1), (r, high + 2), (r - 5, high)]); a, u, v = s.frame(axis); [s.ring(np.array(at) + a * w, axis, r + 1.6, 2.2) for w in (-high, high)]
         for i in range(runes): b = 2 * PI * i / runes; w = u * math.cos(b) + v * math.sin(b); s.stud(np.array(at) + w * (r + 1.2), w, a, high * .42)
         s.group = None
+    def band(s, c, at, axis, r, high=11, runes=12, k=1., gap=2.2, m="gold"):
+        """a collar forged to the real shape of the clay: it goes around the part at `at` (r = about how thick it is there), without cutting it and without air. Gives f(out) = the point on the band in this direction"""
+        a, u, v = s.frame(axis); n = 64; B = np.arange(n) * 2 * PI / n; at = np.array(at, float); G = np.arange(0, r * 1.45, c.cell * .5)
+        def cut(mid):
+            D = u * np.cos(B)[:, None] + v * np.sin(B)[:, None]; X = mid + D[:, None, None] * G[None, :, None, None] + a * np.linspace(-high - 2, high + 2, 5)[None, None, :, None]; X[..., 1] = np.abs(X[..., 1]) if c.mirror else X[..., 1]; i = tuple(np.clip(np.rint((X - c.lo) / c.cell).astype(int), 0, np.array(c.F.shape) - 1)[..., q] for q in range(3)); air = (c.F[i] > 0) & (np.cumsum(c.F[i] <= 0, 1) > 0); e = np.where(air.any(1), air.argmax(1), len(G) - 1); return G[e].max(1), G[e].min(1)
+        def hull(mid):
+            q, _ = cut(mid); w = lambda x, f: f([np.roll(x, i) for i in range(-2, 3)], axis=0); q = w(w(q, np.min), np.max); P = sorted(zip(q * np.cos(B), q * np.sin(B))); H_ = []          # thorns do not count
+            for S in (P, P[::-1]):
+                K = []
+                for p in S:
+                    while len(K) > 1 and (K[-1][0] - K[-2][0]) * (p[1] - K[-2][1]) - (K[-1][1] - K[-2][1]) * (p[0] - K[-2][0]) <= 0: K.pop()
+                    K.append(p)
+                H_ += K[:-1]
+            return np.array(H_)
+        for _ in range(3): h = hull(at); x = h.min(0) / 2 + h.max(0) / 2; at = at + u * x[0] + v * x[1]
+        h = hull(at); h1 = np.roll(h, -1, 0); ok = np.linalg.norm(h1 - h, axis=1) > 1e-3; h, h1 = h[ok], h1[ok]; n_ = np.stack([(h1 - h)[:, 1], -(h1 - h)[:, 0]], 1); n_ /= np.linalg.norm(n_, axis=1)[:, None]; far = (n_ * h).sum(1); R_ = lambda b: float((far / np.maximum(n_ @ (math.cos(b), math.sin(b)), 1e-6)).min()) + gap; R = np.array([R_(b) for b in B]); R = np.maximum(R, (np.roll(R, 1) + np.roll(R, -1)) / 2); deep = float(np.clip((R - cut(at)[1]).max() + 1.5, 4, r * .6)); f = lambda b: float(np.interp(b % (2 * PI), np.r_[B, 2 * PI], np.r_[R, R[0]])); print(f"band: around {at.round(1).tolist()}, radius {R.min():.1f} to {R.max():.1f} (asked {r}), {deep:.1f} deep")
+        def loop(outline): j = len(outline); N = 40 if r < 12 else 64; s.solid([at + (u * math.cos(b) + v * math.sin(b)) * (f(b) + x) + a * w for b in np.arange(N) * 2 * PI / N for x, w in outline], [(i * j + q, i * j + (q + 1) % j, ((i + 1) % N) * j + (q + 1) % j, ((i + 1) % N) * j + q) for i in range(N) for q in range(j)], m)
+        s.begin("collar"); loop([(-deep, -high), (0, -high - 2 * k), (3 * k, -high + k), (1.4 * k, -high + 4 * k), (1.4 * k, high - 4 * k), (3 * k, high - k), (0, high + 2 * k), (-deep, high)]); [loop([(1.6 * k + 2.2 * k * math.cos(q), w + 2.2 * k * math.sin(q)) for q in np.arange(6) * PI / 3]) for w in (-high, high)]; go = lambda b: u * math.cos(b) + v * math.sin(b)
+        for i in range(runes): b = 2 * PI * (i + .5) / runes; t = go(b + .05) * f(b + .05) - go(b - .05) * f(b - .05); s.stud(at + go(b) * (f(b) + 1.2 * k), np.cross(t, a), a, high * .42)
+        s.group = None; return lambda out, more=0.: at + go(math.atan2(np.dot(out, v), np.dot(out, u))) * (f(math.atan2(np.dot(out, v), np.dot(out, u))) + 1.4 * k + more)
     def stud(s, p, out, up, r, m="rune"): out, up = unit(out), unit(up); t = np.cross(up, out); s.solid([p + up * x * r + t * y * r * .65 + out * z * r for x, y, z in ((-1, 0, -.1), (0, -1, -.1), (1, 0, -.1), (0, 1, -.1), (0, 0, .55))], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (3, 2, 1, 0)], m, False)
     def link(s, p, d, side, r):
         """one link: straight sides, round ends. Its middle line is 3.3 r long and 2 r wide, the wire .33 r thick"""

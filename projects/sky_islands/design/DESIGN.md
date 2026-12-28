@@ -3,8 +3,30 @@
 **João, 2026-12-28:** many moving and animated things. The cells are the prisons of monsters that the angels took down, for 1, 2 or 4 people, each with its own design. The round starts in the sky above the jail area, when the guards open, the prisons fly to their fixed place. Many crazy secrets (Moonjail and thorgot's maps do it well). More vertical than usual, **not the same formula as other maps**. Mesmerizing just to look at. Blender models fill the gaps, the map is full.
 Everything below that is not in these lines is a proposal. The angel (`../games/hub_jail/HUB.md`) stays.
 
-![side](side.png)
-![above](above.png)
+**The newest layout is number 3, the spiral, right below. `side.png` and `above.png` show number 2 and are outdated (João, 2026-12-28).**
+
+## Layout 3: the spiral (2026-12-28, João said yes to a drawing, he has not judged it yet)
+![side](spiral_side.jpg)
+![above](spiral_above.png)
+From far below: `spiral_low.jpg`, from the yard at eye height: `spiral_yard.jpg`.
+- **One wide road (400) winds up around the jails**, from the plaza to +1750, almost once around. Five islands on it: Maze +350, Gartic +700, Lasers +1050, Slither +1400, Casino +1750.
+- **On the height of the plaza:** Stadium, Colors, Roulette, Jump rope, Longjump. **Under it:** Hide and run in the cave (-1000), the Deep at -2000.
+- Jails, two rows of docks and halo as in layout 2. The angel floats over the yard and holds the halo (the picture shows only its place).
+- Behind portals: Surf, Bhop, Dropper, Kart, Sky climb, Deathrace, Arenas, Wipeout, Dodge course, Puzzle tower, board games.
+- **Checked by `spiral.py`:** no overlaps with the measured sizes, height included (jails as boxes of 800 height). Road at most 13 degrees steep.
+- **Seconds from the middle, running:** plaza games 15, Maze 25, Gartic 50, Lasers 60, Slither 70, Casino 95. Too long for a group on foot from Gartic on, so every high island needs a lift from the plaza.
+- **Not solved:** the flight of the jails swings 1500 outwards at the moment and would cross the road, it has to become steeper. Fps with everything in one view. Whether the guards can control the road.
+- Make it again: `python design/spiral.py`, then `design/spiral3d.py` in Blender (command in its first line).
+
+## Layout 2, with the real jails (2026-12-28, OUTDATED, only the jail docks are still used)
+The first drawing gave a jail 170 to 310 units. Measured, they are 490 to 1080 wide, all twelve side by side about 10300. So:
+- **Two rows of docks.** The eight jails for 1 and 2 stand at the ring (radius 1600), the four big ones behind them, 450 higher, each with its own stairs between two small jails. `layout.py` searches the angles: nothing overlaps, smallest gap 40 (seen from above, as boxes). View of the guards, flight paths and jumps between the jails are not checked.
+- The yard stays 1600 across, as in other maps. The ring around it is new.
+- The wings start further out: near games 12 s from the middle, tips 20 s at 250 a second (before 8 and 16).
+- Hide and run lies 700 lower, so the way to it goes down between two jails.
+- **There are 22 games and 9 places** (old choice, see layout 3). On the angel: quick ones for the whole group (Colors, Jump rope, Roulette, Longjump), longer ones at the tips (Slither, Lasers, Maze, GUEST), Hide and run. All others behind portals. Which ones is João's choice.
+- Surf is measured about 15000 x 9600 with its scenery, half of the width a CS2 map can have. It needs a place of its own, checked before all games go into one map.
+- `python design/layout.py` (search), then `python design/draw.py` (pictures).
 
 **João, 2026-12-28, second answer:** he likes it, but it has to be made really good and carefully. The jails could also be well designed jails, "we can see which works better". If monsters are the jails, **they must be jailed themselves**: a free monster makes no sense. Secrets must be balanced: if the prisoners easily pick up things, rounds end in 10 seconds. So **three tiers** (below, his idea).
 
@@ -57,6 +79,8 @@ For 30 people with 1 guard for 2 to 3 prisoners, about 20 to 23 prisoners.
 **All twelve are sculpted and stand in a gallery in the game (2026-12-28), João has to judge them:** `../games/monsters/NOTES.md`
 ![monsters](concepts/monsters_ingame.jpg)
 
+**The jails around them, part 1 (ideas, reference pictures, toys inside):** `JAILS.md`
+
 ## Four levels
 | Level | Height | What |
 |---|---|---|
@@ -80,7 +104,7 @@ One rule for the eye: the plaza floor and the games stay calm, the sky around th
 
 ## Secrets: three tiers (idea of João, numbers are a proposal)
 **Rules for all, so that no round ends in 10 seconds**
-1. **Nothing in the prison and nothing in sight of the plaza gives a weapon.** The first gun is at least 25 s of way from the docks. So nobody has one the moment the doors open.
+1. **Nothing in the prison and nothing in sight of the plaza gives a weapon**, except the prizes of the jail minigames (João, 2026-12-28, `JAILS.md`), and those come later. The first gun is at least 25 s of way from the docks. So nobody has one the moment the doors open.
 2. **Every round only a part is active**, by chance. Nobody can run the same way every round.
 3. **One budget for the whole round:** at most 2 guns from tier 1 and 1 strong thing from tier 2. When it is used up, the other places give small things (health, armor, a smoke, a joke).
 4. **Leaving the group is the price.** Every secret is off the way of an order, and takes time while guards can count.

@@ -1,26 +1,24 @@
 """The big monsters of the prisons for four people: Titan hand, Kraken, Whale. (The Dragon is design/concepts/dragon_head.py)"""
 from forge import *
-@monster("hand", lo=(-225, -190, -215), hi=(150, 215, 262), cell=1.5, mirror=False, way=(1, -.6, .22))
+@monster("hand", lo=(-222, -222, -290), hi=(128, 222, 292), cell=1.5, mirror=False, way=(1, -.6, .22))
 def hand(c, H):
-    R = np.random.default_rng(3); wrist = (0, 0, -215, 64); fingers = []
-    c.rope([wrist, (0, 0, -150, 58), (-6, 0, -95, 64)], "skin", 14)
-    for i, y in enumerate((-88, -31, 28, 84)):
-        k = (.90, 1.04, 1.08, .97)[i]; b = np.array((-78, y, -14)); P = [(*b, 30), (-142, y * 1.18, 30 * k, 27), (-172, y * 1.27, 104 * k, 24), (-150, y * 1.2, 172 * k, 20), (-96, y * 1.05, 214 * k, 13.5)]; fingers.append(P); c.rope([(-4, y * .35, -110, 46), (-40, y * .7, -62, 44), (*b, 34)], "skin", 16)
-    thumb = [(28, 92, -48, 36), (66, 142, 6, 31), (84, 152, 74, 27), (62, 128, 138, 17)]; fingers.append(thumb); c.rope([(6, 24, -110, 48), (20, 62, -80, 42), (28, 92, -48, 36)], "skin", 16); c.ball((42, -62, -70), (46, 52, 44), "skin", 20)
+    R = np.random.default_rng(3); fingers = []; c.rope([(0, 0, -215, 64), (0, 0, -150, 58), (0, 0, -95, 70)], "skin", 14); c.ball((0, 0, -58), (112, 112, 40), "skin", 20)
+    for a, k, f in ((74, .92, 1), (127, 1.05, .98), (180, 1.1, 1), (233, 1.03, .98), (-74, .8, 1.14)):          # five fingers around the cage, the last one is the thumb. +x stays free for the door
+        w = np.array((math.cos(math.radians(a)), math.sin(math.radians(a)), 0)); at = lambda r, z, q: (*(w * r)[:2], z, q * f); P = [at(134, -34, 33), at(168, 34, 28), at(178, 108 * k, 25), at(150, 180 * k, 20.5), at(100, 222 * k, 13.5)]; fingers.append(P); c.rope([(*(w * 24)[:2], -112, 50), (*(w * 84)[:2], -78, 46), (*(w * 134)[:2], -34, 36 * f)], "skin", 18)
     for P in fingers:
         c.rope(P, "skin", 9, n=6)
         for p in P[1:-1]: c.ball(p[:3], p[3] * 1.16, "skin", 7)
         a, b = np.array(P[-2][:3]), np.array(P[-1][:3]); d = unit(b - a); o = unit(np.cross(np.cross(d, unit(b * (1, 1, 0))), d)); n = b + o * 5; c.rope([(*(n - d * 16), 9.5), (*(n + d * 6), 10), (*(n + d * 27 - o * 3), 4), (*(n + d * 44 - o * 9), .8)], "nail", 1.5)
         for j in range(len(P) - 2):        # tendons on the outside
             p, q = np.array(P[j]), np.array(P[j + 1]); w = unit((p + q)[:3] * (1, 1, 0)); c.rope([(*(p[:3] + w * p[3] * .85), 5), (*((p + q)[:3] / 2 + w * p[3] * .9), 7), (*(q[:3] + w * q[3] * .9), 5)], "skin", 6)
-    c.ball((-2, 4, 62), (92, 96, 92), "skin", 12, cut=True); [c.rope([(60 * math.cos(a), 60 * math.sin(a), -100, 6), (62 * math.cos(a + .1), 62 * math.sin(a + .1), -150, 8), (66 * math.cos(a), 66 * math.sin(a), -214, 9)], "skin", 9) for a in np.arange(7) * .9]
-    for i in range(26): a = i * 2.4; z = -112 - R.uniform(0, 95); w = np.array((math.cos(a), math.sin(a), 0)); k = R.uniform(.8, 1.9); p = w * 58 + (0, 0, z); c.rope([(*p, 7 * k), (*(p + w * 13 * k + (0, 0, 7 * k)), 5 * k), (*(p + w * 21 * k + (0, 0, 21 * k)), .6)], "rock", 5)
+    c.ball((0, 0, 70), (150, 150, 80), "skin", 10, cut=True); [c.rope([(60 * math.cos(a), 60 * math.sin(a), -100, 6), (62 * math.cos(a + .1), 62 * math.sin(a + .1), -150, 8), (66 * math.cos(a), 66 * math.sin(a), -214, 9)], "skin", 9) for a in np.arange(7) * .9]
+    for i in range(26): a = i * 2.4; z = -112 - R.uniform(0, 95); w = np.array((math.cos(a), math.sin(a), 0)); k = R.uniform(.8, 1.9); p = w * 58 + (0, 0, z); -196 < z < -138 or c.rope([(*p, 7 * k), (*(p + w * 13 * k + (0, 0, 7 * k)), 5 * k), (*(p + w * 21 * k + (0, 0, 21 * k)), .6)], "rock", 5)
     for P in fingers:
-        a, b = np.array(P[1]), np.array(P[2]); m = a + (b - a) * (.5 if len(P) == 4 else (.30, .62, .34, .62)[fingers.index(P)]); d = (b - a)[:3]; H.collar(m[:3], d, m[3] + 4, 8, 14); out = unit(m[:3] * (1, 1, 0)); H.chain(m[:3] + out * (m[3] + 6), (*(m[:2] + out[:2] * 95), -262), 7, out, .02)
-    H.collar((0, 0, -168), (0, 0, 1), 76, 17, 18); [H.chain((math.cos(a) * 79, math.sin(a) * 79, -168), (math.cos(a) * 185, math.sin(a) * 185, -262), 9, (math.cos(a), math.sin(a), 0)) for a in (-.45, .45)]
+        S = np.array(spline(P, 6)); i = 6 + round(6 * (.30, .55, .34, .55, .40)[fingers.index(P)]); m = S[i]; d = (S[i + 1] - S[i - 1])[:3]; on = H.band(c, m[:3], d, m[3] * 1.15, 8, 14); out = unit(m[:3] * (1, 1, 0)); H.chain(on(out), (*(m[:2] + out[:2] * 34), -262), 7, out, .01)
+    on = H.band(c, (0, 0, -168), (0, 0, 1), 72, 17, 18); [H.chain(on((math.cos(a), math.sin(a), 0)), (math.cos(a) * 185, math.sin(a) * 185, -262), 9, (math.cos(a), math.sin(a), 0)) for a in (-.45, .45)]
     s1, s2 = stone((.13, .14, .165), (.36, .37, .40), 40, (1, .42, .08), .7), hide((.13, .14, .165), (.36, .36, .39), 2.6, 20, .7)
     def skin(q):
-        h1, k1, r, g = s1(q); h2, k2, _, _ = s2(q); palm = step(70, 100, np.linalg.norm(q.V - np.array((-2, 4, 62), f4), axis=1)); lines = 1 - step(0, .09, np.abs(noise(q.V / 60 + q.warp * .15, 19, 2))); h = 1.5 * h1 * palm + h2 - 2.6 * lines * (1 - palm); return h, (k1 * .55 + k2 * .45) * (1 - .5 * lines * (1 - palm))[:, None], r, g * palm
+        h1, k1, r, g = s1(q); h2, k2, _, _ = s2(q); palm = step(128, 152, np.linalg.norm(q.V - np.array((0, 0, 70), f4), axis=1)); lines = 1 - step(0, .09, np.abs(noise(q.V / 60 + q.warp * .15, 19, 2))); h = 1.5 * h1 * palm + h2 - 2.6 * lines * (1 - palm); return h, (k1 * .55 + k2 * .45) * (1 - .5 * lines * (1 - palm))[:, None], r, g * palm
     return dict(skin=skin, nail=horn((.05, .045, .05), (.30, .26, .22), 3, 0, 1.4), rock=stone((.10, .10, .12), (.30, .30, .33), 16, (1, .42, .08)))
 @monster("kraken", lo=(-190, 0, -95), hi=(190, 190, 215), cell=1.35, way=(1, -.45, .32))
 def kraken(c, H):
@@ -64,9 +62,9 @@ def whale(c, H):
     for s in (-1, 1):
         for i in range(15): t = (i + .3) / 15.5; p = A[int(t * (len(A) - 1))]; l = (34 if i in (1, 4, 8) else 17) * R.uniform(.8, 1.2) * (1 - .4 * t); H.tooth((p[0], s * p[1], p[2] + 3), (.10, s * R.uniform(-.05, .14), -1), l + 4, 1.7 + l * .10)
         for i in range(13): t = (i + .3) / 13.5; p = B[int(t * (len(B) - 1))]; l = (38 if i in (0, 3, 7) else 18) * R.uniform(.8, 1.2) * (1 - .45 * t); H.tooth((p[0], s * p[1], p[2] - 3), (.22, s * R.uniform(-.05, .14), 1), l + 4, 1.7 + l * .10)
-    H.collar((70, 0, 10), (1, 0, 0), 82, 9, 22); H.collar((-72, 0, 18), (1, 0, 0), 56, 9, 16)
-    for s in (-1, 1): H.chain((70, s * 83 * .6, 10 - 83 * .8), (60, s * 92, -176), 7, (0, s * .6, -.8), .01); H.chain((-72, s * 57 * .6, 18 - 57 * .8), (-84, s * 66, -176), 7, (0, s * .6, -.8), .01)
-    H.chain((211, 0, -94), (190, 0, -176), 7, (.2, 0, -1), .01)
+    A_, B_ = H.band(c, (62, 0, 10), (1, 0, 0), 66, 8, 22, gap=2.6), H.band(c, (-76, 0, 18), (1, 0, 0), 46, 9, 16)
+    for s in (-1, 1): o = (0, s * .6, -.8); H.chain(A_(o), (60, s * 92, -176), 7, o, .01); H.chain(B_(o), (-84, s * 66, -176), 7, o, .01)
+    o = unit((-.35, 0, -1)); H.turned((206, 0, -94), o, [(.01, -7), (10, -7), (11, 0), (8, 3), (.01, 3)]); H.chain(np.array((206, 0, -94)) + o * 3, (137, 0, -162), 7, o, .01)          # plate under the chin, its chain ends on the ridge of the roof
     for x, y, z, k in ((30, 34, 72, 1), (-112, -16, 46, .9), (-40, -30, 56, 1)):       # harpoons with ropes of light
         o = unit((.25, y / 45, 1.2)); p = np.array((x, y, z), float); H.bar(p - o * 14, p + o * 70 * k, 2.6); H.turned(p + o * 4, o, [(.01, -3), (7, -3), (9, 0), (7, 3), (.01, 3)]); H.ring(p + o * 73 * k, (0, 1, 0), 6, 1.8); H.bar(p + o * 78 * k, p + o * 78 * k + (30, y * 1.4, 120), 1.2, "rune")
     base = hide((.010, .014, .022), (.075, .10, .125), 1.5, 24, .24)
