@@ -128,4 +128,21 @@ def falls(g, name, x, y, z, yaw, wide, deep, out=30):
     ox, oy = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); ux, uy = -oy, ox; path = [(-70, 3), (out - 10, 1), (out + 12, -26), (out + 26, -140), (out + 40, -deep)]
     for (d0, z0), (d1, z1) in zip(path, path[1:]):
         P = lambda s, d, h: (x + ux * s * wide / 2 + ox * d, y + uy * s * wide / 2 + oy * d, z + h); q = [P(-1, d0, z0), P(-1, d1, z1), P(1, d1, z1), P(1, d0, z0)]; q = q if sum(a * b for a, b in zip(normal(q), (ox, oy, .5))) > 0 else q[::-1]; art.sheet(g, name, q, art.FALL, (ux, uy, 0, -(x * ux + y * uy) + wide / 2), (0, 0, -1, z), wide, 420)
+def lobby(g, room, podium, z):
+    """waiting room and podium, the same for every game (core.js: lobby). Everything looks to the north (+y): the gate of the room, the front of the podium. z = floor, it must already be there.
+    room = (x0, y0, x1, y1), at least 400 x 300. podium = (x, y) of its middle, free space of 500 x 330 in front. Returns MAP.room"""
+    CLIP = "materials/tools/toolsplayerclip.vmat"; x0, y0, x1, y1 = room; cx = (x0 + x1) / 2; D = 60; W = 10
+    for a, b, c, d in ((x0, y0, x1, y0 + W), (x0, y0 + W, x0 + W, y1 - W), (x1 - W, y0 + W, x1, y1 - W), (x0, y1 - W, cx - D, y1), (cx + D, y1 - W, x1, y1)):       # low walls, everybody can look in and out. Over them it is closed for players
+        g.block((a, b, z), (c, d, z + 40), MARBLE); g.b.link(g.cubes([((a - 2, b - 2, z + 40), (c + 2, d + 2, z + 46))], GOLD)); g.block((a + 1, b + 1, z + 46), (c - 1, d - 1, z + 420), CLIP)
+    g.block((cx - D, y1 - W + 1, z + 128), (cx + D, y1 - 1, z + 420), CLIP)
+    for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1), (cx - D - 8, y1), (cx + D + 8, y1)): column(g, x, y, z, 150, 13)
+    for a, b, c, d in ((x0 - 12, y0 - 12, x1 + 12, y0 + 12), (x0 - 12, y1 - 12, x1 + 12, y1 + 12), (x0 - 12, y0 + 12, x0 + 12, y1 - 12), (x1 - 12, y0 + 12, x1 + 12, y1 - 12)): g.b.link(g.cubes([((a, b, z + 150), (c, d, z + 162))], GOLD))
+    g.brush("room_gate", [g.cube((cx - D + 5 + 18 * i, y1 - 7, z + 1), (cx - D + 11 + 18 * i, y1 - 2, z + 126), GOLD) for i in range(7)], on=False)
+    g.block((cx - 190, y1 - 5, z + 163), (cx + 190, y1 + 5, z + 275), M("dark")); g.b.link(g.cubes([((cx - 196, y1 - 8, z + 275), (cx + 196, y1 + 8, z + 283))], GOLD))
+    for i, (h_, px, col) in enumerate(((252, .5, "255 205 100 255"), (223, .32, "150 255 170 255"), (199, .25, "255 255 255 255"), (178, .25, "255 255 255 255"))): g.text("", (cx, y1 + 6.5, z + h_), 90, px, col, f"room_{i}", 64)
+    px, py = podium; steps = ((px, 60), (px + 95, 40), (px - 95, 24))
+    for i, (x, high) in enumerate(steps): g.block((x - 46, py - 40, z), (x + 46, py + 40, z + high), MARBLE); g.b.link(g.cubes([((x - 47.4, py - 41.4, z + high - 7), (x + 47.4, py + 41.4, z + high + .6))], GOLD)); g.text(str(i + 1), (x, py + 42.5, z + (high - 7) / 2), 90, (.62, .42, .24)[i], "196 138 40 255", "", 64)
+    torus(g, (px, py - 62, z + 190), 86, 7, (0, 1, 0), SHINE, 40, 10); [column(g, px + s * 170, py - 50, z, 200, 14) for s in (-1, 1)]
+    slots = [(round(x0 + 50 + (x1 - x0 - 100) * i / 7), round(y0 + 50 + (y1 - y0 - 120) * j / 3), z + 4) for j in range(4) for i in range(8)]
+    return dict(box=[x0, y0, x1, y1, z], gate=[cx, y1 - 5, z], slots=slots, podium=[(x, py, z + high + 4) for x, high in steps], front=[(px - 240 + 60 * i, py + 120 + 60 * j, z + 4) for j in range(3) for i in range(9)])
 SUN = dict(brightness="2.0", color="255 220 164", skyintensity="1.35")

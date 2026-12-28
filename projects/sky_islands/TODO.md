@@ -57,8 +57,8 @@ Order is a suggestion:
 - [ ] Sky climb: version 2 (2026-12-27): the tower, on top of it a second harder climb up to the moon, with a real ladder climb and a real song. Played, then: difficulty up to insane, feathers solid everywhere, more room between the parts, F for the music. Third round: "impossible", shortcuts, springs, three star ways, harder tower, hop and wind, **(J)** play it again (`games/climb/NOTES.md`)
 - [ ] Hide and run: version 3 (2026-12-27), seven kinds of moving zones, bullets tested by João. **(J)** a whole round with people (`games/hiderun/NOTES.md`)
 - [ ] Timer deathrace (green and blue blocks): Race played, he likes it, **(J)** try the walls and the calm platform. Then the modes Survival and One life
-- [ ] Arenas 1v1 and 2v2, up to 20 people: version 1 played (2026-12-27). Next: more and bigger arenas behind a portal, **(J)** says yes to the proposal in `games/arenas/NOTES.md`
-- [ ] **For every game (João, 2026-12-27):** a waiting room the guard can lock and start the game from, and a place for the winners. Same proposal
+- [ ] Arenas, up to 30 people: version 2 (2026-12-27) with five big arenas and four new modes, **(J)** play it (`games/arenas/NOTES.md`)
+- [ ] **For every game (João, 2026-12-27):** a waiting room the guard can lock and start the game from, and a place for the winners. Made as shared code, Arenas has it. **(J)** say if it is right, then the other games one by one
 - [ ] Wipeout, race with six parts (frog river too) and last one standing: version 1 played, changed after it, **(J)** play it again (`games/wipeout/NOTES.md`)
 - [ ] Sky race with the flying bomb and rings
 - [x] Slither. Played and accepted by João 2026-12-27 (`games/slither/NOTES.md`). 30 GIANTS: 350+ fps, so no Plan B. Later: eating sound, music, names that turn with the view

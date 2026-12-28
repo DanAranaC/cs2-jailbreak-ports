@@ -2,6 +2,11 @@
 
 **Changing the PC:** on the old one commit and push, on the new one `git switch main`, `git pull`, then the steps below. The branch `chess` is old, do not use it. Work on one PC at a time.
 
+**Stopped here (2026-12-27, evening, felipe):** Arenas 2 is built and its simulator is ok (586). Open, in this order:
+1. Look at the waiting room once in the game: it was moved between two columns after the first pictures, the new pictures were not looked at. `bash projects/sky_islands/games/pictures/pictures.sh arenas OUT` builds and takes them.
+2. **The hub is NOT rebuilt with Arenas 2 yet** and its new test (`hub/hub.sim.mjs`, waiting room) has never run. Build all games on the new PC first, then `build.sh hub fine`. The Workshop version still has Arenas 1.
+3. **(J)** plays Arenas 2. Then room and podium for the other games. Also open: hub signs that say "a guard starts it", pictures in the portals.
+
 **Only on felipe, not in git:**
 - the song of the climb: copy `climb/song.wav` into the same folder (`song.wav.txt` is in git). Without it the climb builds, but has no music
 - the built maps: `build_games.sh` makes them again
@@ -15,7 +20,7 @@
 |---|---|---|
 | Colors | `map_workshop jail_sky_games colors` | done |
 | Timer deathrace 4 | `map_workshop jail_sky_games deathrace` | played 2026-12-27, he likes it. New: walls in the sky climb, no surf speed in the last part. **(J)** play these two |
-| Arenas 1 | `map_workshop jail_sky_games arenas` | played 2026-12-27. He wants more and bigger arenas, more options, and a waiting room for every game: proposal at the end of `arenas/NOTES.md`, wait for his yes |
+| Arenas 2 | `map_workshop jail_sky_games arenas` | version 2 (2026-12-27): waiting room, podium, five big arenas, cup, king of the hill, teams, all against all (`arenas/NOTES.md`). **(J)** play it. Then the room and podium for the other games |
 | **Hub of the minigames** | `map_workshop jail_sky_games hub` | since 2026-12-27: all games in one map, portals both ways (`hub/HUB.md`). Build a changed game first, then the hub |
 | Hub for jailbreak | `map_workshop jail_sky_games hub_jail` (build it first) | kept for later: look of map and HUD approved, the HUD shows example texts |
 | Wipeout 1 | `map_workshop jail_sky_games wipeout` | played 2026-12-27, "really cool". New: own eyes, balls and fists without chance, three blades, middle closed, marble and gold instead of toys. **(J)** play it again |

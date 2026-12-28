@@ -34,12 +34,29 @@ function result(p, good, text, why = "", seconds = 1.6) { say(p, "resulttext", t
 function hint(p, text, seconds = 3) { say(p, "hinttext", text); message(p, "hint", seconds); }
 function card(p, on) { p.card = on; if (on) game_.help.forEach((t, i) => say(p, `help${i}`, t)); css(p, "card", "Off", !on); }
 
+// the waiting room and the podium (heaven.lobby). Only for a game whose map has MAP.room, all others do not notice it. In the room = in the next game
+const lobby = { locked: false, until: 0, at: 0, text: "" }, guarded = () => players.some(q => q.team === 3 && !q.bot);
+const inLobby = p => { const r = MAP.room?.box; return !!r && p.at[0] > r[0] && p.at[1] > r[1] && p.at[0] < r[2] && p.at[1] < r[3] && Math.abs(p.at[2] - r[4]) < 90; };
+const lobbyList = () => players.filter(p => p.alive && near(p) && (inLobby(p) || p.bot));       // bots of a test do not walk: they always count
+const toLobby = (p, i) => { const s = MAP.room.slots[i % MAP.room.slots.length]; move(p, s, 90); };
+function lockLobby(on) {        // without a guard anybody can press the button, so then it opens by itself: nobody can lock people up
+    if (!MAP.room) return; const [x, y, z] = MAP.room.gate; if (on) players.filter(p => p.alive && Math.abs(p.at[0] - x) < 84 && Math.abs(p.at[1] - y) < 28 && Math.abs(p.at[2] - z) < 90).forEach((p, i) => toLobby(p, i));       // nobody gets stuck in the gate
+    lobby.locked = on; lobby.until = on && !guarded() ? now + 60 : 0; lobby.at = 0; show("room_gate", on);
+}
+/** the end of a game. list = everybody, best first. The first three on the podium, who is safe in front of it, the others in the room. With a guard the room is locked then */
+function toPodium(list, safe) { const { podium, front } = MAP.room; list.forEach((p, i) => i < safe ? i < 3 ? move(p, podium[i], 90) : move(p, front[(i - 3) % front.length], 270) : toLobby(p, i - safe)); if (guarded() && list.length > safe) lockLobby(true); }
+function runLobby() {
+    if (lobby.until && now > lobby.until) lockLobby(false); if (now < lobby.at) return; lobby.at = now + .3; const names = lobbyList().map(p => p.name.slice(0, 12)), text = `${lobby.locked}|${names.join()}`; if (text === lobby.text) return; lobby.text = text;
+    const lines = [lobby.locked ? "LOCKED" : "WAITING ROOM", names.length ? `${names.length} IN THE NEXT GAME` : "walk in to play", names.slice(0, 5).join("  "), names.length > 10 ? names.slice(5, 9).join("  ") + `  and ${names.length - 9} more` : names.slice(5, 10).join("  ")]; lines.forEach((t, i) => tell("room_" + i, "SetMessage", t)); refreshMenus();
+}
+const lobbyNames = () => { const n = lobbyList().map(p => p.name.slice(0, 12)); return n.length ? `In the room (${n.length}): ${n.slice(0, 6).join(", ")}${n.length > 6 ? " ..." : ""}. ` : "Nobody is in the waiting room. "; };
+
 // settings and the desk. A line = [id, name, values, value at the start]
 const DAMAGES = { none: 0, 25: 25, 50: 50, deadly: 1000 }, defaults = list => Object.fromEntries(list.map(([id, , values, first]) => [id, first ?? values[0]]));
 const options = { play: defaults(PLAY), adv: defaults(ADV), mods: new Set() };
 const allowed = p => p.team === 3 || !players.some(q => q.team === 3 && !q.bot), TABS = ["play", "adv", "mods", "test"];
 function menuText(p) {
-    const tab = p.tab ??= "play"; css(p, "tab_test", "Off", !DEBUG); for (const k of TABS) { css(p, "page_" + k, "Off", k !== tab); css(p, "tab_" + k, "On", k === tab); }
+    const tab = p.tab ??= "play"; if (MAP.room) say(p, "locktext", lobby.locked ? "OPEN ROOM" : "LOCK ROOM"); css(p, "tab_test", "Off", !DEBUG); for (const k of TABS) { css(p, "page_" + k, "Off", k !== tab); css(p, "tab_" + k, "On", k === tab); }
     if (tab === "play") { PLAY.forEach(([id, name], i) => { say(p, "pn" + i, name); say(p, "p" + i, options.play[id]); }); say(p, "about", game_.about()); }
     if (tab === "adv") ADV.forEach(([id, name], i) => { say(p, "an" + i, name); say(p, "a" + i, options.adv[id]); });
     if (tab === "mods") MODS.forEach(([id, name, info], i) => { say(p, "mt" + i, name); say(p, "mi" + i, info); css(p, "m" + i, "On", options.mods.has(id)); });
@@ -51,6 +68,7 @@ const toggle = (set, id) => { if (!set.delete(id)) set.add(id); };
 function click(p, id) {
     if (!p.menu || !allowed(p)) return menu(p, false); const [what, way] = id.split("_"), q = what.match(/^([pam])(\d+)$/); sound("click", p.at);
     if (id === "close") return menu(p, false); if (id === "start") { menu(p, false); return game_.start(p); } if (id === "end") { menu(p, false); return game_.stop(); }
+    if (id === "lock") { lockLobby(!lobby.locked); return refreshMenus(); }
     if (what === "t") { if (!DEBUG) return; menu(p, false); return way === "bots" ? addBots(8) : way === "kick" ? Console.ServerCommand("bot_kick") : game_.tests[way]?.(p); }
     if (what === "tab") p.tab = way; else if (id === "defaults") { options.adv = defaults(ADV); game_.changed(); }
     else if (q?.[1] === "m") { const m = MODS[q[2]]; if (m) { toggle(options.mods, m[0]); game_.changed(m[0]); } }
@@ -83,12 +101,12 @@ function celebrate(winner, small) { sound("win"); sound("party"); big(undefined,
 // events
 function clean() {
     forget("game"); forget("party"); found.clear(); for (const p of people.values()) { menu(p, false); camera(p, 0); card(p, false); } hud()?.Reset(); for (const p of people.values()) { p.told = false; p.sent = {}; }
-    safely("abort", game_.abort); game_.reset(); later(1, game_.reset, "refresh"); later(3, game_.reset, "refresh");      // an input at the moment of the round start can get lost
+    safely("abort", game_.abort); lobby.text = ""; lockLobby(false); game_.reset(); later(1, game_.reset, "refresh"); later(3, game_.reset, "refresh");      // an input at the moment of the round start can get lost
 }
 function tick() {
     Instance.SetNextThink(Instance.GetGameTime()); const dt = clamp(Instance.GetGameTime() - now, 0, .1); now = Instance.GetGameTime(); players = [];
     for (const c of Instance.GetAllPlayerControllers()) { const pawn = c?.GetPlayerPawn(); if (pawn?.IsValid() && c.IsConnected()) players.push(personOf(pawn)); }
-    safely("waiting", runWaiting); for (const [name, f] of Object.entries(game_.tick)) safely(name, () => f(dt)); safely("keys", runKeys);
+    safely("waiting", runWaiting); for (const [name, f] of Object.entries(game_.tick)) safely(name, () => f(dt)); safely("keys", runKeys); if (MAP.room) safely("lobby", runLobby);
 }
 function settings() { for (const [k, v] of Object.entries(SETTINGS)) safely("setting " + k, () => Console.SetConvar(k, v)); }
 function run() {

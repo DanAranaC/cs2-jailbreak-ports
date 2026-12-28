@@ -1,13 +1,13 @@
-"""Arenas, own test map: 10 small arenas for 1 against 1. The wall between two of them goes down for 2 against 2 (four wide places). People watch from the walls. Look: heaven.py.
+"""Arenas, own test map: 10 small arenas for 1 against 1, a waiting room and a podium on the terrace in the south, five big arenas in the west (places.py). The wall between two of them goes down for 2 against 2 (four wide places). People watch from the walls. Look: heaven.py.
     python build_arenas.py [--script]      then build.sh arenas"""
 import math, os, random, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from common import *
-import art, ui, heaven as h
+import art, ui, places, heaven as h
 from heaven import MARBLE, GOLD, PAVE, PLAZA, IVORY, SHINE, P2
 g = Game("arenas"); R = random.Random(5); CLIP = "materials/tools/toolsplayerclip.vmat"
 W, X, Y0, Y1, TOP, OUT_X, OUT_Y, THICK = 300, 750, 34, 714, 190, 860, 830, 8        # one arena, end of the arenas, from and to in y, height of the walls = floor of the people who watch, end of the island, half of a wall
-CELLS = [((c - 2) * W, s * (Y0 + Y1) / 2) for s in (1, -1) for c in range(5)]; WIDE = [[0, 1], [2, 3], [5, 6], [7, 8]]; START = 285
+CELLS = [((c - 2) * W, s * (Y0 + Y1) / 2) for s in (1, -1) for c in range(5)]; WIDE = [[0, 1], [2, 3], [5, 6], [7, 8]]; START = 285; GATE = 640        # GATE = half of the way to the terrace
 def rim(lo, hi): g.b.link(g.cubes([((lo[0] - 3, lo[1] - 3, hi[2]), (hi[0] + 3, hi[1] + 3, hi[2] + 5))], GOLD))
 # ---------------------------------------------------------------- floor, walls, the way on top
 g.block((-OUT_X, -OUT_Y, -40), (OUT_X, OUT_Y, 0), PAVE)
@@ -20,8 +20,13 @@ for s in (1, -1):
         else: g.block((x - THICK, y0, 0), (x + THICK, y1, TOP), MARBLE); rim((x - THICK, y0, 0), (x + THICK, y1, TOP - 4.5))
     g.block((-X, y0, TOP + 2), (X, y1, TOP + 12), CLIP)        # nobody drops in or climbs out, bullets and eyes go through
 for x0, y0, x1, y1 in ((-X, Y1, X, Y1 + 8), (-X, -Y1 - 8, X, -Y1), (-X - 8, -Y1 - 8, -X, Y1 + 8), (X, -Y1 - 8, X + 8, Y1 + 8), (-X, Y0 - 8, X, Y0), (-X, -Y0, X, -Y0 + 8)): g.b.link(g.cubes([((x0, y0, TOP - .5), (x1, y1, TOP + 3))], GOLD))        # golden edge: here it goes down
-for x0, y0, x1, y1 in ((-OUT_X, OUT_Y - 14, OUT_X, OUT_Y), (-OUT_X, -OUT_Y, OUT_X, -OUT_Y + 14), (-OUT_X, -OUT_Y + 14, -OUT_X + 14, OUT_Y - 14), (OUT_X - 14, -OUT_Y + 14, OUT_X, OUT_Y - 14)):
+for x0, y0, x1, y1 in ((-OUT_X, OUT_Y - 14, OUT_X, OUT_Y), (-OUT_X, -OUT_Y, -GATE, -OUT_Y + 14), (GATE, -OUT_Y, OUT_X, -OUT_Y + 14), (-OUT_X, -OUT_Y + 14, -OUT_X + 14, OUT_Y - 14), (OUT_X - 14, -OUT_Y + 14, OUT_X, OUT_Y - 14)):
     g.block((x0, y0, TOP), (x1, y1, TOP + 36), MARBLE); rim((x0, y0, 0), (x1, y1, TOP + 36)); g.block((x0, y0, TOP + 42), (x1, y1, TOP + 420), CLIP)
+# the terrace: waiting room, desk, podium
+TX, TY = 730, -1340; g.block((-TX, TY, TOP - 30), (TX, -OUT_Y, TOP), PAVE)
+for x0, y0, x1, y1 in ((-TX, TY, TX, TY + 14), (-TX, TY + 14, -TX + 14, -OUT_Y), (TX - 14, TY + 14, TX, -OUT_Y)): g.block((x0, y0, TOP), (x1, y1, TOP + 36), MARBLE); rim((x0, y0, 0), (x1, y1, TOP + 36)); g.block((x0, y0, TOP + 42), (x1, y1, TOP + 420), CLIP)
+ROOM = h.lobby(g, (-532, -1300, -92, -960), (400, -1240), TOP)
+for x in (-560, -190, 190, 560): h.cloud(g, x, -1230, TOP - 130, 210, R, balls=5)
 # numbers and start plates
 for i, (x, y) in enumerate(CELLS):
     for s in (-1, 1): g.b.link(g.cubes([((x - 60, y + s * START - 26, -.5), (x + 60, y + s * START + 26, .8))], GOLD)); g.b.link(g.cubes([((x - 55, y + s * START - 21, .2), (x + 55, y + s * START + 21, 1.2))], h.SOFT))
@@ -50,8 +55,9 @@ LINES = 9
 for k, s in enumerate((-1, 1)):
     x = s * (OUT_X + 6); g.block((x - 8, -330, TOP + 70), (x + 8, 330, TOP + 330), M("dark")); [g.b.link(g.cubes([(lo, hi)], GOLD)) for lo, hi in (((x - 11, -342, TOP + 330), (x + 11, 342, TOP + 344)), ((x - 11, -342, TOP + 56), (x + 11, 342, TOP + 70)), ((x - 11, -342, TOP + 70), (x + 11, -330, TOP + 330)), ((x - 11, 330, TOP + 70), (x + 11, 342, TOP + 330)))]
     for i in range(LINES): g.text("", (x - s * 10, 0, TOP + 308 - 27 * i), 180 if s > 0 else 0, .41 if i else .5, "255 205 100 255" if not i else "255 255 255 255", f"board_{k}_{i}", 64)
-DESKS = [(x, 0, TOP + 42) for x in (-805, 805)]
-for i, (x, y, z) in enumerate(DESKS): h.desk(g, x, y, z - 42, 180 if x < 0 else 0)        # used from the side of the arenas, the board is behind it (João, 2026-12-27)
+DESKS = [(x, 0, TOP + 42) for x in (-805, 805)] + [(40, -1060, TOP + 42)]
+for i, (x, y, z) in enumerate(DESKS): h.desk(g, x, y, z - 42, (180, 0, 270)[i])        # used from the side of the arenas, the board is behind it (João, 2026-12-27)
+for q in places.PLACES: places.build(g, q, R)
 SEATS = [(x, s * 772, TOP + 4, -90 * s) for x in range(-640, 641, 128) for s in (1, -1)] + [(s * 800, y, TOP + 4, 90 + 90 * s) for s in (1, -1) for y in range(-600, 601, 150) if abs(y) > 80] + [(x, 0, TOP + 4, 90) for x in range(-600, 601, 150)]
 # ---------------------------------------------------------------- light, effects, sounds, screens
 art.sky(g, (0, 0), tint="255 236 214", haze="255 226 190")
@@ -61,7 +67,11 @@ for n, f, far, v, p in (("beep", "ui/counter_beep", 3500, .5, .9), ("go", "ui/co
 T, BARS = ui.T, 20
 side = lambda who, name, hp: f'<Panel class="Side {who}">{T(name, "Name")}<Panel class="Bars">{"".join(f"""<Panel id="{hp}{i}" class="Bar" />""" for i in (range(BARS) if who == "Foe" else range(BARS - 1, -1, -1)))}</Panel>{T("myhp" if who == "Me" else "foehp", "Hp")}</Panel>'
 extra = f'<Panel id="duel" class="Duel Off" hittest="false">{side("Me", "mine", "me")}<Panel class="Mid">{T("clock", "Clock")}{T("arena", "Where")}</Panel>{side("Foe", "foe", "fo")}</Panel>'
-css = """.Duel { horizontal-align: center; margin-top: 96px; padding: 8px 18px; flow-children: right; BOX opacity: 1; transform: translateY(0px); SOFT }
+extra += f'<Panel id="friendbox" class="Friend Off" hittest="false">{T("friend", "FriendName")}</Panel>'
+css = """.Friend { horizontal-align: center; vertical-align: center; margin-top: 90px; opacity: 1; }
+.Friend.Off { opacity: 0; }
+.FriendName { font-size: 22px; font-weight: bold; color: #7dff9a; text-shadow: 0px 0px 6px 4.0 #000000; }
+.Duel { horizontal-align: center; margin-top: 96px; padding: 8px 18px; flow-children: right; BOX opacity: 1; transform: translateY(0px); SOFT }
 .Duel.Off { opacity: 0; transform: translateY(-70px); }
 .Side { width: 400px; flow-children: down; }
 .Name { font-size: 25px; font-weight: bold; }
@@ -78,8 +88,8 @@ css = """.Duel { horizontal-align: center; margin-top: 96px; padding: 8px 18px; 
 .Clock { horizontal-align: center; font-size: 46px; font-weight: bold; color: #ffd86a; }
 .Where { horizontal-align: center; font-size: 18px; color: #b9c0d8; }
 """
-TESTS = (("bots", "8 BOTS"), ("kick", "KICK BOTS"), ("win", "I WIN"), ("all", "END ALL FIGHTS"), ("cover", "NEXT COVER"), ("seat", "TO A SEAT")); g.hud("arenas", ui.layout("arenas", "ARENAS", 6, 6, 4, extra, TESTS), ui.style(css))
-g.b.probe((-OUT_X - 20, -OUT_Y - 20, -20), (OUT_X + 20, OUT_Y + 20, 620), 64); g.b.cubemap((0, 0, 330), (-OUT_X - 200, -OUT_Y - 200, -60), (OUT_X + 200, OUT_Y + 200, 1200), 1)
+TESTS = (("bots", "8 BOTS"), ("kick", "KICK BOTS"), ("win", "I WIN"), ("all", "END ALL FIGHTS"), ("cover", "NEXT COVER"), ("seat", "TO A SEAT"), ("room", "TO THE ROOM"), ("walk", "NEXT BIG ARENA")); g.hud("arenas", ui.layout("arenas", "ARENAS", 7, 7, 4, extra, TESTS, room=True), ui.style(css))
+g.b.probe((-TX, TY, TOP - 10), (TX, -OUT_Y - 20, TOP + 330), 64); g.b.probe((-OUT_X - 20, -OUT_Y - 20, -20), (OUT_X + 20, OUT_Y + 20, 620), 64); g.b.cubemap((0, 0, 330), (-OUT_X - 200, -OUT_Y - 200, -60), (OUT_X + 200, OUT_Y + 200, 1200), 1)
 if __name__ == "__main__":
-    if "--script" not in sys.argv: lit("dark", (30, 38, 56), line=1); glow("white"); art.materials(); h.materials()
-    g.finish(dict(cells=CELLS, wide=WIDE, start=START, seats=SEATS, covers=COVERS, doors=[TOP + 6] * 4, kinds=KINDS, desks=DESKS, lines=LINES, bars=BARS, low=-120, size=[W, X, Y0, Y1, TOP, THICK]), SEATS[:16], SEATS[24:34], moon=h.SUN, sun=(52, 128))
+    if "--script" not in sys.argv: lit("dark", (30, 38, 56), line=1); glow("white"); lit("h_ice", (176, 214, 238), line=.9, every=128, rough=.06); lit("h_roof", (196, 92, 62), line=.8, every=64, rough=.7); art.materials(); h.materials()
+    g.finish(dict(cells=CELLS, wide=WIDE, start=START, seats=SEATS, covers=COVERS, doors=[TOP + 6] * 4, kinds=KINDS, desks=DESKS, lines=LINES, bars=BARS, low=-120, big=places.data(), room=ROOM, size=[W, X, Y0, Y1, TOP, THICK]), [(*p, 90) for p in ROOM["slots"][:16]], SEATS[24:34], moon=h.SUN, sun=(52, 128))

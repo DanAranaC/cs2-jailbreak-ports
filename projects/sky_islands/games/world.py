@@ -10,7 +10,7 @@ BOX = (-2000, -2000, 2000, 2000)
 row = lambda xs, ys, z, yaw: [(x, y, z, yaw) for y in ys for x in xs]
 GAMES = {
     "colors": dict(title="COLORS", info="do what the floor says", angle=112.5, home=(-420, -640, 0, 45), arrive=row(range(-240, 281, 80), (-560, -640), 4, 90)),
-    "arenas": dict(title="ARENAS", info="1 against 1, 2 against 2", angle=157.5, home=(796, -752, 190, 135), arrive=row(range(-640, 385, 128), (-772,), 194, 90)),
+    "arenas": dict(title="ARENAS", info="duels, teams, cup, all against all", angle=157.5, dx=700, box=(-3750, -1890, 2000, 1890), home=(796, -752, 190, 135), arrive=row(range(-640, 385, 128), (-772,), 194, 90)),
     "slither": dict(title="SLITHER", info="eat, grow, cut them off", angle=202.5, home=(-222, -870, 4, 0), arrive=row((-150, -100, -50, 50, 100, 150, 200), (-905, -835), 8, 90)),
     "hiderun": dict(title="HIDE AND RUN", info="run while the angel is blind", angle=247.5, box=(-2000, -2800, 2000, 2800), home=(470, 1790, 0, 270), arrive=row(range(-540, 421, 120), (1645, 1705), 4, 270)),
     "deathrace": dict(title="DEATHRACE", info="jump with the music", angle=292.5, dx=-1300, box=(-1500, -1700, 4100, 1700), home=(-794, -602, 0, 0), r=42, arrive=[(x, -585 + 43 * k, 4, 0) for k in range(5) for x in (-712, -644)]),

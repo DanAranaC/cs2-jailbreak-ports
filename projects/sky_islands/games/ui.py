@@ -11,14 +11,15 @@ def checked(xml):
 def plain(xml): return re.sub(r'(<Label[^>]* text="[^"{]*[^\W\d_][^"{]*)"', '\\1\u00a0"', xml)        # the same as `plain` in core.js: CS2 does not translate it by accident
 T = lambda i, c: f'<Label id="{i}" class="{c}" text="{{s:{i}}}" />'
 W = lambda t, c="BtnText": f'<Label class="{c}" text="{t}" />'
-def layout(name, title, play, adv, mods, extra="", tests=()):
-    """play, adv, mods = how many lines"""
+def layout(name, title, play, adv, mods, extra="", tests=(), room=False):
+    """play, adv, mods = how many lines. room = the game has a waiting room: a button locks it"""
     row = lambda i, n: f'<Panel class="Row">{T(n, "OptName")}<Button id="{i}_less" class="Turn">{W("-", "TurnText")}</Button>{T(i, "OptValue")}<Button id="{i}_more" class="Turn">{W("+", "TurnText")}</Button></Panel>'
     many = lambda n, k, f: "".join('<Panel class="Row">' + "".join(f(i) for i in range(a, min(n, a + k))) + "</Panel>" for a in range(0, n, k)); half = (adv + 1) // 2
     pages = dict(play="".join(row(f"p{i}", f"pn{i}") for i in range(play)) + T("about", "About"),
         adv='<Panel class="Row"><Panel class="Col">' + "".join(row(f"a{i}", f"an{i}") for i in range(half)) + '</Panel><Panel class="Col">' + "".join(row(f"a{i}", f"an{i}") for i in range(half, adv)) + f'</Panel></Panel><Panel class="Row"><Button id="defaults" class="Small">{W("DEFAULTS")}</Button></Panel>',
         mods=many(mods, 2, lambda i: f'<Button id="m{i}" class="Mod">{T(f"mt{i}", "ModText")}{T(f"mi{i}", "ModInfo")}</Button>'),
         test=W("Only while the map is being made.", "About") + many(len(tests), 5, lambda i: f'<Button id="t_{tests[i][0]}" class="Small">{W(tests[i][1])}</Button>'))
+    lock = f'<Button id="lock" class="Go Lock">{T("locktext", "BtnText")}</Button>' if room else ""
     return f"""<root>
 	<styles><include src="file://{{resources}}/styles/custom_game/{name}.css" /></styles>
 	<Panel class="Root">
@@ -30,7 +31,7 @@ def layout(name, title, play, adv, mods, extra="", tests=()):
 		<Panel id="card" class="Card Off" hittest="false"><Label class="Title" text="{title}" />{"".join(T(f"help{i}", "Help") for i in range(6))}</Panel>
 		<Panel id="menu" class="Menu Off"><Panel class="Row Top"><Label class="Title" text="{title}" />{"".join(f'<Button id="tab_{i}" class="Tab">{W(t)}</Button>' for i, t in (("play", "PLAY"), ("adv", "ADVANCED"), ("mods", "MODIFIERS"), ("test", "TEST")))}</Panel>
 			{"".join(f'<Panel id="page_{i}" class="Page{" Off" if i != "play" else ""}">{q}</Panel>' for i, q in pages.items())}
-			<Panel class="Row Bottom"><Button id="start" class="Go">{W("START")}</Button><Button id="end" class="Go Stop">{W("STOP")}</Button><Button id="close" class="Go Close">{W("CLOSE")}</Button></Panel>
+			<Panel class="Row Bottom"><Button id="start" class="Go">{W("START")}</Button><Button id="end" class="Go Stop">{W("STOP")}</Button>{lock}<Button id="close" class="Go Close">{W("CLOSE")}</Button></Panel>
 		</Panel>
 	</Panel>
 </root>
@@ -88,6 +89,8 @@ Label { font-family: Stratum2, 'Arial Unicode MS'; color: white; }
 .Go:hover { background-color: #2cc95b; }
 .Go.Stop { background-color: #a82436; }
 .Go.Stop:hover { background-color: #d9334a; }
+.Go.Lock { background-color: #a8761c; }
+.Go.Lock:hover { background-color: #d99a2b; }
 .Go.Close { background-color: #2a3150; }
 .Go.Close:hover { background-color: #4a5690; }
 """
