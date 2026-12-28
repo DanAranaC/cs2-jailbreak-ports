@@ -36,7 +36,7 @@ function runDraw() {
 function setDetail(n) { tv.most = Math.max(0, Math.min(1400, n)); tv.picture.maxFronts = tv.fronts.length ? tv.most : 0; tv.picture.forget(); box.nextPicture = 0; if(!box.snes) idleScreen(); Console.Log(`snes: at most ${tv.picture.maxFronts} pieces in front`); }
 
 const test = { on: false, step: 0, from: 0, gaps: [], ms: 0, n: 0, last: 0, at: 0, snes: undefined, lines: [], text: "" };
-const splitAll = () => { for(let w = 0; w < tv.wides.length; w++) if(tv.whole[w]) split(w); };
+const splitAll = () => { for(let w = 0; w < tv.wides.length; w++) { if(tv.whole[w] === 1) split(w); if(tv.whole[w]) wideOff(w); } };
 function startTest() {
   if(test.on || drawing.on || !tv.valid) return; splitAll(); const rom = roms.find(r => !r.head.chip); Object.assign(test, { on: true, step: 0, from: Date.now(), last: Date.now(), gaps: [], ms: 0, n: 0, lines: [], snes: rom && safely("test", () => new Snes(rom.bytes)) }); Console.Log(`snes: speed test, half a minute. Do not move, watch the TV. WebAssembly: ${typeof WebAssembly}`);          // "undefined" = V8 runs without its compiler
 }

@@ -37,5 +37,6 @@ function cluster(points, K) {
   return c;
 }
 const often = m => [...m].sort((a, b) => b[1] - a[1]), backs = cluster(often(greys).map(([k, n]) => ({ v: [...k].map(d => d / 7), n })), BACKS - 1).map(v => { const top = Math.max(...v); return [...v].map(l => Math.round(l / top * 255).toString(16).padStart(2, "0")).join(""); });
-const list = often(masks), fronts = [...new Set([...list.slice(0, 200).map(l => l[0]), ...cluster(list.map(([k, n]) => ({ v: Array.from({ length: 16 }, (_, i) => k >> i & 1), n })), FRONTS).map(v => v.reduce((m, l, i) => m | (l > .5 ? 1 << i : 0), 0)), ...list.map(l => l[0])])].filter(m => m && m !== 0xffff).slice(0, FRONTS);
+const list = often(masks), fronts = [...new Set([...list.slice(0, 200).map(l => l[0]), ...cluster(list.map(([k, n]) => ({ v: Array.from({ length: 16 }, (_, i) => k >> i & 1), n })), FRONTS).map(v => v.reduce((m, l, i) => m | (l > .5 ? 1 << i : 0), 0)), ...list.map(l => l[0])])].filter(m => m && m !== 0xffff).slice(0, FRONTS)
+  .map(m => m.toString(2).replaceAll("0", "").length > 8 ? ~m & 0xffff : m);          // the piece in front is always the smaller part: at its edges a hair of the piece behind shows, and that must be the color of the surroundings
 fs.writeFileSync(path.join(HERE, "patterns.json"), JSON.stringify({ backs: ["ff".repeat(16), ...backs], fronts }) + "\n"); console.log(`${greys.size} different grey pictures -> ${backs.length + 1}, ${masks.size} masks -> ${fronts.length}`);

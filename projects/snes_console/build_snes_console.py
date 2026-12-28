@@ -59,8 +59,9 @@ def room(g):
     base = dict(classname="prop_dynamic", solid=0, disableshadows=1, skin=0, fademindist=-1, fademaxdist=0, fadescale=1, renderamt=255)
     for i in range(64 * 56):
         at = ((i % 64 - 31.5) * CX, y, TV[2] + (27.5 - i // 64) * CZ); g.b.point({**base, "targetname": f"back_{i}", "model": "models/snes_console/back.vmdl", "StartDisabled": 0, "rendercolor": "16 18 60"}, at)
-        if not SIMPLE: g.b.point({**base, "targetname": f"front_{i}", "model": "models/snes_console/front.vmdl", "StartDisabled": 1, "skin": len(FRONTS), "rendercolor": "255 255 255"}, (at[0], at[1] - .15, at[2]))
-    for i in range(8 * 28): g.b.point({**base, "targetname": f"wide_{i}", "model": "models/snes_console/wide.vmdl", "StartDisabled": 1, "rendercolor": "16 18 60"}, ((i % 8 - 3.5) * CX * 8, y, TV[2] + (13.5 - i // 8) * CZ * 2))
+        if not SIMPLE: g.b.point({**base, "targetname": f"front_{i}", "model": "models/snes_console/front.vmdl", "StartDisabled": 1, "skin": len(FRONTS), "rendercolor": "255 255 255"}, (at[0], at[1] - .1, at[2]))
+    # the wide ones lie a little behind the small ones: for a moment both are there
+    for i in range(8 * 28): g.b.point({**base, "targetname": f"wide_{i}", "model": "models/snes_console/wide.vmdl", "StartDisabled": 1, "rendercolor": "16 18 60"}, ((i % 8 - 3.5) * CX * 8, y + .15, TV[2] + (13.5 - i // 8) * CZ * 2))
     # the console on its table. Nobody can walk between the table and the TV, so nobody stands in the picture
     g.block((-170, 78, 0), (170, 118, 36), WOOD); g.block((-34, 84, 36), (34, 114, 46), M("snes_grey")); g.block((-15, 92, 46), (15, 104, 58), M("snes_cart")); g.block((-28, 86, 46), (-20, 90, 48), M("snes_violet")); g.block((20, 86, 46), (28, 90, 48), M("snes_violet")); g.block((-W, 78, 0), (W, 82, TOP), CLIP)
     seats = []

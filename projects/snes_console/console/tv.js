@@ -1,7 +1,8 @@
 // The picture on the pieces: 3584 flat models (back_0 ...) and as many in front of them (front_0 ...), 64 per line, from the top left. They never move, only color and skin change, and only so many per tick.
 // Drawing them is what costs the players most. So there are also 224 wide ones (wide_0 ..., 8 x 2 cells): where 16 cells have shown the same plain color for a second, one wide piece takes their place.
-const WIDES = CELLS / 16, CALM = 1, EMPTY = MAP.patterns.fronts.length, IDLE = .5;         // the last mask shows nothing. After half a second without use a piece in front is switched off
-const tv = { picture: new Picture(MAP.patterns), backs: [], fronts: [], color: new Int32Array(CELLS), skin: new Int16Array(CELLS), color2: new Int32Array(CELLS), skin2: new Int16Array(CELLS), used: new Float64Array(CELLS), wides: [], whole: new Uint8Array(WIDES), plainAt: new Float64Array(WIDES).fill(-1), wideColor: new Int32Array(WIDES), look: false, at: 0, most: 900, sent: 0, done: true, valid: false };
+// A piece that is switched on needs some pictures until the players see it. So the old ones stay for a moment (OVERLAP), otherwise there are black holes (seen on 2026-12-28). whole = 0 small pieces, 1 the wide one, 2 and 3 both: on the way to the wide one, and back.
+const WIDES = CELLS / 16, CALM = 1, OVERLAP = .3, EMPTY = MAP.patterns.fronts.length, IDLE = .5;         // the last mask shows nothing. After half a second without use a piece in front is switched off
+const tv = { picture: new Picture(MAP.patterns), backs: [], fronts: [], color: new Int32Array(CELLS), skin: new Int16Array(CELLS), color2: new Int32Array(CELLS), skin2: new Int16Array(CELLS), used: new Float64Array(CELLS), wides: [], whole: new Uint8Array(WIDES), turnedAt: new Float64Array(WIDES), plainAt: new Float64Array(WIDES).fill(-1), wideColor: new Int32Array(WIDES), look: false, at: 0, most: 900, sent: 0, done: true, valid: false };
 
 /** after the start of a round the pieces are new ones: find them again and send everything */
 function findPieces(restarted) {
@@ -14,21 +15,22 @@ const far = (a, b) => a < 0 || Math.abs((a >> 16) - (b >> 16)) + Math.abs((a >> 
 const colorOf = v => ({ r: v >> 16, g: v >> 8 & 255, b: v & 255 });
 
 const cellOf = (w, k) => (w >> 3) * 128 + (k >> 3) * 64 + (w & 7) * 8 + (k & 7);          // cell k (0-15) of wide piece w
-/** the 16 small pieces come back, with the picture of now, and the wide one goes */
+/** the 16 small pieces come back, with the picture of now. The wide one goes a moment later */
 function split(w) {
-  const p = tv.picture; tv.whole[w] = 0; tv.plainAt[w] = -1;
+  const p = tv.picture; tv.whole[w] = 3; tv.turnedAt[w] = now; tv.plainAt[w] = -1;
   for(let k = 0; k < 16; k++) { const c = cellOf(w, k), e = tv.backs[c]; if(tv.skin[c] !== p.backSkin[c]) e.FireInput({ input: "Skin", value: tv.skin[c] = p.backSkin[c] }); if(tv.color[c] !== p.back[c]) e.SetColor(colorOf(tv.color[c] = p.back[c])); e.FireInput({ input: "Enable" }); }
-  tv.wides[w].FireInput({ input: "Disable" });
 }
+function wideOff(w) { tv.wides[w].FireInput({ input: "Disable" }); tv.whole[w] = 0; tv.plainAt[w] = -1; }
 /** after every new picture: which wide pieces fit? Returns how many cells it changed */
 function sortWides() {
   if(!tv.look || !tv.wides.length) return 0; const p = tv.picture; let did = 0, waits = false;
   for(let w = 0; w < WIDES; w++) {
+    if(tv.whole[w] === 3) { waits = true; if(now - tv.turnedAt[w] >= OVERLAP) { wideOff(w); did++; } continue; }
     const color = p.back[cellOf(w, 0)]; let plain = true; for(let k = 0; k < 16; k++) { const c = cellOf(w, k); if(p.back[c] !== color || p.backSkin[c] !== 0 || p.frontSkin[c] >= 0) { plain = false; break; } }
-    if(!plain) { tv.plainAt[w] = -1; if(tv.whole[w]) { split(w); did += 17; } continue; }
-    if(tv.whole[w]) { if(tv.wideColor[w] !== color) { tv.wides[w].SetColor(colorOf(tv.wideColor[w] = color)); did++; } continue; }
+    if(!plain) { tv.plainAt[w] = -1; if(tv.whole[w] === 1) { split(w); did += 17; waits = true; } else if(tv.whole[w] === 2) { wideOff(w); did++; } continue; }
+    if(tv.whole[w]) { if(tv.wideColor[w] !== color) { tv.wides[w].SetColor(colorOf(tv.wideColor[w] = color)); did++; } if(tv.whole[w] === 2) { waits = true; if(now - tv.turnedAt[w] >= OVERLAP) { for(let k = 0; k < 16; k++) tv.backs[cellOf(w, k)].FireInput({ input: "Disable" }); tv.whole[w] = 1; did += 16; } } continue; }
     if(tv.plainAt[w] < 0) tv.plainAt[w] = now; if(now - tv.plainAt[w] < CALM || did > 100) { waits = true; continue; }          // not too many at once
-    tv.wides[w].SetColor(colorOf(tv.wideColor[w] = color)); tv.wides[w].FireInput({ input: "Enable" }); for(let k = 0; k < 16; k++) tv.backs[cellOf(w, k)].FireInput({ input: "Disable" }); tv.whole[w] = 1; did += 17;
+    tv.wides[w].SetColor(colorOf(tv.wideColor[w] = color)); tv.wides[w].FireInput({ input: "Enable" }); tv.whole[w] = 2; tv.turnedAt[w] = now; did += 2; waits = true;
   }
   tv.look = waits; return did;
 }
@@ -38,7 +40,7 @@ function sendPieces() {
   if(!tv.valid) return; const p = tv.picture; if(p.fresh) { p.fresh = false; tv.look = true; } const wide = sortWides(); if(wide) { pace.busy = true; tv.sent += wide; } let left = Math.max(20, pace.budget - wide);
   for(let n = 0; n < CELLS && left > 0; n++) {
     const c = tv.at; tv.at = c + 1 === CELLS ? 0 : c + 1; const back = tv.backs[c], front = tv.fronts[c]; let did = false;
-    if(tv.whole[(c >> 7) * 8 + (c >> 3 & 7)] === 0) {          // not under a wide piece
+    if(tv.whole[(c >> 7) * 8 + (c >> 3 & 7)] !== 1) {          // not under a wide piece
       if(tv.skin[c] !== p.backSkin[c]) { back.FireInput({ input: "Skin", value: tv.skin[c] = p.backSkin[c] }); did = true; }
       if(far(tv.color[c], p.back[c])) { back.SetColor(colorOf(tv.color[c] = p.back[c])); did = true; }
     }
