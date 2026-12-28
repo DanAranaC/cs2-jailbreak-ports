@@ -132,6 +132,7 @@ bash projects/sky_islands/games/models/build_models.sh [NAME or GROUP]   Own mod
 python tools/map_size.py ADDON [ADDON ...]                how heavy is a map? Limit for our own map: 2 GB (João)
 node projects/sky_islands/games/GAME/GAME.sim.mjs         rope, lasers, dodge, tower, kart: 12 parts side by side, 10 s. Shared fake engine: survive.sim.mjs
 python projects/sky_islands/games/pictures/show.py GAME OUT   pictures of a RUNNING new game (map loaded by pictures.sh)
+python tools/source2.py ents WORKSHOP_ID [TEXT]           entities of an installed (compiled) map. Study of 16 jail maps: projects/sky_islands/research/RESEARCH.md, commands at its end
 node projects/sky_islands/games/chess/chess.sim.mjs      Board games: script test, 10 s. Rules alone: engine.sim.mjs, tables.sim.mjs in the same folder
 ```
 Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's importer only: do not use it for these tools.

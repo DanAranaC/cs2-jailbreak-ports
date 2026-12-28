@@ -17,7 +17,7 @@ Marks: `[ ]` open, `[x]` done, **(J)** João decides or tests.
 
 **Hub of the minigames (João, 2026-12-27, jailbreak waits):** all games in one map with portals, `games/hub/HUB.md`. **(J)** play the second build. Then: pictures in the portals, fps with everything in one map
 
-## Step 1: freeze while the islands move  <- NOW
+## Step 1: freeze while the islands move
 - [x] everybody stands still while islands fly, and can move again when they have landed
 - [x] take out the old riding code (holding, no jumping). Less code, fewer bugs
 - [x] who stands on a flying island goes along on exactly the same spot. Wild roads and falling rocks wait too
@@ -27,13 +27,14 @@ Marks: `[ ]` open, `[x]` done, **(J)** João decides or tests.
 ## Step 2: learn from other maps
 Installed in the Workshop folder: Clouds, Peanut, Oasis, Summer, Moti, Tropico, Minecraft, Umbrella, Spy vs Spy, Papa's Kingdom and more. Undertale, Arcade and Electric we know from inside. Ideas and numbers only, no copied parts.
 - [ ] **(J)** name 3 to 5 favourites, and what is good in each
-- [ ] measure: size of yard, cells and games, distance between games, how many players
-- [ ] how games and secrets share one place, what is in between
+- [x] measure: size of yard, cells and games, distance between games, how many players
+- [x] how games and secrets share one place, what is in between
 - [ ] climbs: which kinds of obstacles, how the difficulty grows
 - [ ] games like Hide and run: width, length, distance between covers
-- [ ] write it down in `RESEARCH.md`, one short page
+- [x] write it down: `research/RESEARCH.md` (2026-12-28: 16 maps measured, 10 with pictures from the game. Glow is missing, needs a link from João)
 
-## Step 3: think the map through again, on paper
+## Step 3: think the map through again, on paper  <- NOW (João, 2026-12-28)
+**The idea of João (monster prisons that come down from the sky, very vertical, everything moves, many secrets) and the proposal with drawings: `design/DESIGN.md`. (J)** says yes or changes it. Places of the games: end of `research/RESEARCH.md`.
 No blocks before João says yes to the drawing.
 - [ ] which games live together on the big island, which need an own place
 - [ ] what still flies every round when most games are on the big island: how many islands, how big, what is on them
@@ -69,7 +70,7 @@ Order is a suggestion:
 **Before the jailbreak map (João, 2026-12-28): more minigames first.** João, 2026-12-28: start right away, ask only what is really important. More names will come from him.
 - [x] (made 2026-12-28, waits for the play test) Jump rope, advanced
 - [x] (made 2026-12-28, waits for the play test) Dodge course
-- [ ] **NOW: Puzzle tower** (João, 2026-12-28, after he saw the Crystal workshop and did not like it): press buttons that open and move blocks for some time, to reach the top. In co-op also pressure plates where somebody has to stay. More mechanics are free to choose: lever, carry a ball onto a plate, and so on. Teams 1x1 to 4x4 and a difficulty, as before
+- [x] (made 2026-12-28, waits for the play test) Puzzle tower (João, 2026-12-28, after he saw the Crystal workshop and did not like it): press buttons that open and move blocks for some time, to reach the top. In co-op also pressure plates where somebody has to stay. More mechanics are free to choose: lever, carry a ball onto a plate, and so on. Teams 1x1 to 4x4 and a difficulty, as before
 - [x] (Crystal workshop, **João did not like it**, replaced by the Puzzle tower) Puzzle game: team against team, 1x1 to 4x4, with a difficulty setting. Inspiration: the Overcooked map (João, 2026-12-28): look it up before designing
 - [x] (made 2026-12-28, waits for the play test) Kart race: a pure race, no items (João, 2026-12-28). First a small driving test
 - [x] (made 2026-12-28, waits for the play test) Laser game, advanced
