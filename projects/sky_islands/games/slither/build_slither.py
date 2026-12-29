@@ -81,7 +81,11 @@ DESKS = [(0, -870, TOP + 42)]
 for i, (x, y, z) in enumerate(DESKS): h.desk(g, x, y, z - 42, 90)
 LINES = 8; BY = 850; g.block((-300, BY, TOP + 70), (300, BY + 14, TOP + 340), M("dark")); [g.b.link(g.cubes([q], GOLD)) for q in (((-308, BY - 3, TOP + 62), (308, BY + 17, TOP + 70)), ((-308, BY - 3, TOP + 340), (308, BY + 17, TOP + 348)), ((-308, BY - 3, TOP + 70), (-300, BY + 17, TOP + 340)), ((300, BY - 3, TOP + 70), (308, BY + 17, TOP + 340)))]
 for i in range(LINES): g.text("", (0, BY - 2, TOP + 314 - 32 * i), 270, .5 if i else .6, "255 215 90 255" if not i else "255 255 255 255", f"board_{i}", 64)
-[h.wing(g, (s * 300, BY + 40, TOP + 40), s, 620, face=-1) for s in (-1, 1)]
+# our own models (models/set_slither.py), only to look at: nothing solid, nothing over the field. The big serpent has the wings that stood behind the board before
+g.turning("ouroboros", "ouroboros", (0, 0, TOP + 446), "z", 3); g.model("serpent", (0, 1100, 120), 270, 1.25, solid=False)
+for a in range(0, 360, 60): g.model("column_snake", (*P2(OUTER + 40, a), 0), a + 180, solid=False)
+for i, a in enumerate((45, 135, 225, 315)): g.model("apple_tree", (*P2(1240, a), -30 + 26 * (i % 2)), 70 * i, 1.15 + .15 * (i % 2), solid=False)
+for s in (-1, 1): g.model("snake_eggs", (s * 236, -SOUTH - 6, TOP + 39), 40 * s, solid=False)
 SEATS = [[round(v, 1) for v in P2(728, 90 + 360 * (i + .5) / 36)] + [TOP + 3, round((270 + 360 * (i + .5) / 36) % 360, 1)] for i in range(36)]
 CT = [(x, y, TOP + 4, 90) for y in (-905, -835) for x in range(-200, 201, 50) if abs(x) > 40]
 for x in range(-900, 901, 360):

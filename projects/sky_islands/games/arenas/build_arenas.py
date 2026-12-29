@@ -25,8 +25,14 @@ for x0, y0, x1, y1 in ((-OUT_X, OUT_Y - 14, OUT_X, OUT_Y), (-OUT_X, -OUT_Y, -GAT
 # the terrace: waiting room, desk, podium
 TX, TY = 730, -1340; g.block((-TX, TY, TOP - 30), (TX, -OUT_Y, TOP), PAVE)
 for x0, y0, x1, y1 in ((-TX, TY, TX, TY + 14), (-TX, TY + 14, -TX + 14, -OUT_Y), (TX - 14, TY + 14, TX, -OUT_Y)): g.block((x0, y0, TOP), (x1, y1, TOP + 36), MARBLE); rim((x0, y0, 0), (x1, y1, TOP + 36)); g.block((x0, y0, TOP + 42), (x1, y1, TOP + 420), CLIP)
-ROOM = h.lobby(g, (-532, -1300, -92, -960), (400, -1240), TOP)
+ROOM = h.lobby(g, (-532, -1300, -92, -960), (400, -1240), TOP, halo=False)        # the cup stands there
 for x in (-560, -190, 190, 560): h.cloud(g, x, -1230, TOP - 130, 210, R, balls=5)
+# our own models (models/set_arenas.py): the cup floats behind the podium, the rest stands at the edge of the terrace, away from the room, the desk and the places in front of the podium
+MR = random.Random(77); g.model("champion_cup", (400, -1470, TOP - 70), 90, 2, solid=False)
+for dx in (-90, 0, 90): h.cloud(g, 400 + dx, -1470, TOP - 175, 170, MR, balls=4)
+for x in (165, 635): g.model("brazier", (x, -1303, TOP), 90)
+g.model("gong", (-690, -1150, TOP), 0); g.model("weapon_rack", (694, -1150, TOP), 180)
+for x, y, yaw in ((-692, -1290, 0), (692, -1290, 180)): g.model("armor", (x, y, TOP), yaw)
 # numbers and start plates
 for i, (x, y) in enumerate(CELLS):
     for s in (-1, 1): g.b.link(g.cubes([((x - 60, y + s * START - 26, -.5), (x + 60, y + s * START + 26, .8))], GOLD)); g.b.link(g.cubes([((x - 55, y + s * START - 21, .2), (x + 55, y + s * START + 21, 1.2))], h.SOFT))
@@ -58,6 +64,12 @@ for k, s in enumerate((-1, 1)):
 DESKS = [(x, 0, TOP + 42) for x in (-805, 805)] + [(40, -1060, TOP + 42)]
 for i, (x, y, z) in enumerate(DESKS): h.desk(g, x, y, z - 42, (180, 0, 270)[i])        # used from the side of the arenas, the board is behind it (João, 2026-12-27)
 for q in places.PLACES: places.build(g, q, R)
+# one landmark for each big arena (models/set_arenas_big.py), outside of its walls and not solid. North and south hang the names of the arenas, so there the thing floats above them
+g.model("balloon", (-1850, 2020, 345), 270, 2.2, solid=False); g.model("moon", (-1850, -2030, 345), 90, 2.8, solid=False)
+g.model("bull", (-3830, 1250, 150), 0, 3, solid=False); g.model("ice_castle", (-3850, -1250, 130), 0, 2.9, solid=False)
+g.model("windmill", (-3240, 0, 100), 0, 2.4, solid=False); g.turning("mill_sails", "mill_sails", (-3240 + 41 * 2.4, 0, 100 + 122 * 2.4), "x", 14, size=2.4)
+for x, y, z, r in ((-3830, 1250, 150, 190), (-3850, -1250, 130, 230), (-3240, 0, 100, 170)):
+    for k in range(5): a = math.radians(72 * k + 20); h.cloud(g, x + .62 * r * math.cos(a), y + .62 * r * math.sin(a), z - .62 * r, r * .8, MR, balls=4)
 SEATS = [(x, s * 772, TOP + 4, -90 * s) for x in range(-640, 641, 128) for s in (1, -1)] + [(s * 800, y, TOP + 4, 90 + 90 * s) for s in (1, -1) for y in range(-600, 601, 150) if abs(y) > 80] + [(x, 0, TOP + 4, 90) for x in range(-600, 601, 150)]
 # ---------------------------------------------------------------- light, effects, sounds, screens
 art.sky(g, (0, 0), tint="255 236 214", haze="255 226 190")
@@ -89,7 +101,7 @@ css = """.Friend { horizontal-align: center; vertical-align: center; margin-top:
 .Where { horizontal-align: center; font-size: 18px; color: #b9c0d8; }
 """
 TESTS = (("bots", "8 BOTS"), ("kick", "KICK BOTS"), ("win", "I WIN"), ("all", "END ALL FIGHTS"), ("cover", "NEXT COVER"), ("seat", "TO A SEAT"), ("room", "TO THE ROOM"), ("walk", "NEXT BIG ARENA")); g.hud("arenas", ui.layout("arenas", "ARENAS", 7, 7, 4, extra, TESTS, room=True), ui.style(css))
-g.b.probe((-TX, TY, TOP - 10), (TX, -OUT_Y - 20, TOP + 330), 64); g.b.probe((-OUT_X - 20, -OUT_Y - 20, -20), (OUT_X + 20, OUT_Y + 20, 620), 64); g.b.cubemap((0, 0, 330), (-OUT_X - 200, -OUT_Y - 200, -60), (OUT_X + 200, OUT_Y + 200, 1200), 1)
+g.b.probe((-4150, -2350, -100), (-900, 2350, 1000), 256); g.b.probe((-TX, TY, TOP - 10), (TX, -OUT_Y - 20, TOP + 330), 64); g.b.probe((-OUT_X - 20, -OUT_Y - 20, -20), (OUT_X + 20, OUT_Y + 20, 620), 64); g.b.cubemap((0, 0, 330), (-OUT_X - 200, -OUT_Y - 200, -60), (OUT_X + 200, OUT_Y + 200, 1200), 1)
 if __name__ == "__main__":
     if "--script" not in sys.argv: lit("dark", (30, 38, 56), line=1); glow("white"); lit("h_ice", (176, 214, 238), line=.9, every=128, rough=.06); lit("h_roof", (196, 92, 62), line=.8, every=64, rough=.7); art.materials(); h.materials()
     g.finish(dict(cells=CELLS, wide=WIDE, start=START, seats=SEATS, covers=COVERS, doors=[TOP + 6] * 4, kinds=KINDS, desks=DESKS, lines=LINES, bars=BARS, low=-120, big=places.data(), room=ROOM, size=[W, X, Y0, Y1, TOP, THICK]), [(*p, 90) for p in ROOM["slots"][:16]], SEATS[24:34], moon=h.SUN, sun=(52, 128))

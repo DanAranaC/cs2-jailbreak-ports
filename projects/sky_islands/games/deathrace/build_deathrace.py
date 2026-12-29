@@ -275,7 +275,9 @@ for x0, y0, x1, y1, z in PLATFORMS2: h.torus(g, (Q + (x0 + x1) / 2, (y0 + y1) / 
 for s in (-1, 1):
     for y in (-1, 1): h.column(g, s * 850, y * 850, -60, 420, 26); h.torus(g, (s * 850, y * 850, 410), 40, 5, (0, 0, 1), HALO, 32, 8)
     h.wing(g, (Q - 495 + s * 30, 850, 300), s, 520, face=-1)        # the end of the sky climb
-    h.wing(g, (Q + s * 40, -372, 640), s, 360, face=-1)        # the gallery in the middle
+# our own models (models/set_deathrace.py), nothing solid and nothing over the lanes. The sun comes from +x +y, so the high ones stand on the other side: no shadow on the blocks
+g.model("hourglass", (-1230, 0, -40), 0, 2.1, solid=False); g.turning("hour_ring", "hour_ring", (-1230, 0, 275), "x", 6, size=2.1); g.turning("minute_ring", "minute_ring", (-1230, 0, 275), "x", 11, size=2.1, back=True)
+for x, y, yaw, n in ((-640, -885, 90, "metronome"), (640, -885, 90, "gramophone")): g.model(n, (x, y, 60), yaw, 1.5, solid=False)        # only a few things: it was overloaded (João, 2026-12-28)
 import scenery; scenery.make(g, Q, A, FRAMES[1], PLATFORMS2, GALLERY)
 # ---------------------------------------------------------------- light, effects, sounds
 for k, (x, y) in enumerate(((-400, -300), (400, -300), (400, 300), (-400, 300))): g.lamp((x, y, 240), 500, 900, "150 170 255", f"live_{k}", True)

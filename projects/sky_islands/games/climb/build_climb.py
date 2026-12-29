@@ -245,11 +245,18 @@ thing("halo", own(lambda: h.torus(g, (0, 0, 0), 210, 12, (0, 0, 1), SHINE, 72, 1
 for s in (-1, 1): h.wing(g, (s * 850, 190, BALL_Z - 700), s, 1900, .10); show(w.tube([(s * 585, -150, BALL_Z - 400), (s * 740, -40, BALL_Z - 440), (s * 880, 190, BALL_Z - 420)], [30, 24, 34], (0, 0, 1), "yellow", 14))
 for i in range(10): a = 36 * i + 10; x, y = P2(R.uniform(840, 1500), a); h.cloud(g, x, y, R.uniform(300, 2300), R.uniform(120, 260), R, balls=6)
 # ---------------------------------------------------------------- the desk, the board, where people stand
+# our own models (models/set_show.py, set_shared.py) at the edge of the plaza: the star sphere with its turning rings and the telescope
+def sphere(x, y, z, q):
+    g.model("sphere_stand", (x, y, z), 0, q)
+    for n, axis, speed, back in (("a", "x", 26, False), ("b", "y", 34, True), ("c", "x", 46, False), ("star", "z", 30, False)): g.turning("model_sphere_" + n, "sphere_" + n, (x, y, z + 100 * q), axis, speed, size=q, back=back)
+sphere(*P2(PLAZA_R - 100, 225), 0, 1.5); g.model("telescope", (*P2(PLAZA_R - 95, 195), 0), 195)        # the prisoners start between 244 and 294 degrees, the guards between 92 and 122
 DESKS = [[*P2(640, 78), 42]]; x, y, z = DESKS[0]; h.desk(g, x, y, 0, 258)
 LINES = 9; BY = -700; g.block((290, BY - 8, 60), (610, BY + 8, 350), M("dark")); show(w.tube([(450 + x, BY, zz) for x, zz in w.round_rect(-166, 54, 166, 356, 16, 4)], 9, (0, 1, 0), "yellow", 10, True)); [show(w.tube([(450 + x, BY, 0), (450 + x, BY, 50)], 14, (1, 0, 0), "white", 12)) for x in (-120, 120)]
 for i in range(LINES): g.text("", (450, BY + 9.5, 330 - 31 * i), 90, .40 if i else .56, "255 215 90 255" if not i else "255 255 255 255", f"board_{i}", 64)
 for i in range(LINES): g.text("", (450, BY - 9.5, 330 - 31 * i), 270, .40 if i else .56, "255 215 90 255" if not i else "255 255 255 255", f"board_{i}", 64)
-SEATS = [[round(v, 1) for v in P2(rr, a)] + [3, 90] for rr in (560, 625, 690) for a in range(244, 297, 5) if not (rr > 600 and a > 290)][:32]; CT = [[round(v, 1) for v in P2(rr, a)] + [3, 270] for rr in (590, 700) for a in (92, 98, 104, 110, 116, 122)]
+SEATS = [[round(v, 1) for v in P2(rr, a)] + [3, round((a + 90) % 360, 1)] for a in range(-24, -73, -8) for rr in (330, 378, 426, 474, 522)][:32]        # right behind the gate THE TOWER (angle -7, radius 400), everybody looks through it (João, 2026-12-28)
+for x, y, *_ in SEATS: assert all(math.hypot(x - q[1], y - q[2]) > q[3] + 24 or q[4] > 76 for q in SOLID if q[0] != "plaza"), ("something stands on a start place", x, y)
+CT = [[round(v, 1) for v in P2(rr, a)] + [3, 270] for rr in (590, 700) for a in (92, 98, 104, 110, 116, 122)]
 # the storm: a dark cloud that climbs after the players
 art.sheet(g, "storm_a", [(-1500, -1500, 0), (1500, -1500, 0), (1500, 1500, 0), (-1500, 1500, 0)], M("c_storm"), (1, 0, 0, 1500), (0, -1, 0, 1500), 3000, 3000); art.sheet(g, "storm_b", [(-1500, -1500, -26), (1500, -1500, -26), (1500, 1500, -26), (-1500, 1500, -26)], M("c_storm"), (.8, .6, 0, 900), (.6, -.8, 0, 300), 2100, 2100)
 # ---------------------------------------------------------------- is anything in the way? The body of a jumping player against everything solid

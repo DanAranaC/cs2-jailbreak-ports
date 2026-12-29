@@ -21,13 +21,15 @@ def make(g, Q, A, frames, plats, gallery):
                 P = lambda s, dd, z: (mx + ux * s * w * wide + ox * dd, my + uy * s * w * wide + oy * dd, z); pts = [P(-1, d0, z0), P(-1, d1, z1), P(1, d1, z1), P(1, d0, z0)]; pts = pts if sum(a * b for a, b in zip(normal(pts), (ox, oy, .5))) > 0 else pts[::-1]
                 art.sheet(g, f"fall_{i}", pts, FALLS[k], (ux, uy, 0, -(mx * ux + my * uy) + w * wide), (0, 0, -1, 60), 2 * w * wide, 420)
     def on_land(j, t):
-        a, b, c = wall[j], (hill[j][0], hill[j][1]), edge[j]; p = (a, b, 62, hill[j][2], t * 2) if t < .5 else (b, c, hill[j][2], 30, t * 2 - 1); return (p[0][0] + (p[1][0] - p[0][0]) * p[4], p[0][1] + (p[1][1] - p[0][1]) * p[4], p[2] + (p[3] - p[2]) * p[4])
+        a, b, c = wall[j], (hill[j][0], hill[j][1]), edge[j]; p = (a, b, 62, hill[j][2], t * 2) if t < .5 else (b, c, hill[j][2], 30, t * 2 - 1); x, y, z = (p[0][0] + (p[1][0] - p[0][0]) * p[4], p[0][1] + (p[1][1] - p[0][1]) * p[4], p[2] + (p[3] - p[2]) * p[4])
+        if abs(abs(x) - 640) < 170 and abs(y) > 800: x += math.copysign(170 - abs(abs(x) - 640), abs(x) - 640) * math.copysign(1, x)        # here stand the metronomes and gramophones: plants move aside
+        return x, y, z
     for j in range(n):
         x, y, _ = on_land(j, .6); shady = x + y > 250           # the sun comes from +x +y: only low plants there, or the shadows of the palms lie on the lanes
-        if j % 3 == 0 and not shady: art.plant(g, R.choice(("tall", "tall2", "palm", "palm2", "palm")), on_land(j, R.uniform(.4, .75)), R, (.75, 1.1), 8, 7)
-        if shady and j % 4 == 0: art.plant(g, R.choice(("palm", "palm2")), on_land(j, .85), R, (.7, .9), 8, 7)
-        for k in range(2): art.plant(g, R.choice(("leaf", "fern", "hosta", "sago", "small", "banana", "leaf")), on_land(j, R.uniform(.2, .85)), R, (1, 1.8), 4)
-        if j % 6 == 2: art.plant(g, "stone", on_land(j, R.uniform(.45, .7)), R, (.7, 1.2), 14)
+        if j % 7 == 0 and not shady: art.plant(g, R.choice(("tall", "tall2", "palm", "palm2", "palm")), on_land(j, R.uniform(.4, .75)), R, (.75, 1.1), 8, 7)
+        if shady and j % 9 == 0: art.plant(g, R.choice(("palm", "palm2")), on_land(j, .85), R, (.7, .9), 8, 7)
+        for k in range(j % 2): art.plant(g, R.choice(("leaf", "fern", "hosta", "sago", "small", "banana", "leaf")), on_land(j, R.uniform(.2, .85)), R, (1, 1.8), 4)
+        if j % 13 == 2: art.plant(g, "stone", on_land(j, R.uniform(.45, .7)), R, (.7, 1.2), 14)
     # ---- sky climb: every platform is the top of its own little island. It grows only to the sides where nobody runs
     def busy(r, z):         # is a stage in the way of this piece of land?
         for f in frames:
@@ -44,7 +46,7 @@ def make(g, Q, A, frames, plats, gallery):
         c = ((x0 + x1) / 2, (y0 + y1) / 2); far = [p for p in o if not (x0 - 22 < p[0] < x1 + 22 and y0 - 22 < p[1] < y1 + 22)]
         for k, p in enumerate(far):
             t = R.uniform(.05, .35); x, y = p[0] + (min(max(p[0], x0), x1) - p[0]) * t, p[1] + (min(max(p[1], y0), y1) - p[1]) * t
-            if k % 6 == 2: art.plant(g, R.choice(("palm", "tall", "palm2")), (x, y, z - 14), R, (.8, 1.05), 8, 8)
-            elif k % 2: art.plant(g, R.choice(("leaf", "fern", "sago", "small", "hosta")), (x, y, z - 14), R, (.8, 1.3), 3)
+            if k == 2: art.plant(g, R.choice(("palm", "tall", "palm2")), (x, y, z - 14), R, (.8, 1.05), 8, 8)
+            elif k % 5 == 0: art.plant(g, R.choice(("leaf", "fern", "sago", "small", "hosta")), (x, y, z - 14), R, (.8, 1.3), 3)
     # ---- far away
-    for k, (x, y, z, w) in enumerate(((-2900, 1500, -420, 620), (-2300, -2300, 260, 420), (900, 3400, -200, 760), (3300, 3000, 420, 380), (5600, 900, -350, 700), (4700, -2600, 150, 520), (1300, -2900, -500, 640), (-900, 3000, 520, 300), (1350, 1500, -620, 260))): art.far_island(g, x, y, z, w, 40 + k, 4 + w // 90)
+    for k, (x, y, z, w) in enumerate(((-2900, 1500, -420, 620), (-2300, -2300, 260, 420), (900, 3400, -200, 760), (3300, 3000, 420, 380), (5600, 900, -350, 700))): art.far_island(g, x, y, z, w, 40 + k, 4 + w // 90)

@@ -131,6 +131,11 @@ for k, (y, face, z) in enumerate(((YARD - 5, 270, 306), (REST + 4, 90, 110))):
     s = -1 if face == 270 else 1
     if not k: g.b.link(g.cubes([((-330, YARD - 4, 118), (330, YARD - .5, 322))], M("dark")))
     for i in range(LINES if not k else 1): g.text("", (0, y + s * 2, z - 28 * i), face, (.9 if k else .5) if not i else .4, "255 205 100 255" if not i else "255 255 255 255", f"board_{k}_{i}", 64)
+# our own models (models/set_hiderun.py): big masks look over the side walls into the lane, lights between them
+MR = random.Random(77)
+for s in (-1, 1):
+    for i, (y, n, size) in enumerate(((-750, "mask_laugh", 2.7), (0, "candle_tree", 2.1), (750, "mask_cry", 2.7))):
+        n = n if s > 0 or n == "candle_tree" else ("mask_cry" if n == "mask_laugh" else "mask_laugh"); g.model(n, (s * 910, y, 90), 180 if s > 0 else 0, size, solid=False); h.cloud(g, s * 925, y, -30, 150, MR, balls=5)
 DESKS = [(0, 1786, 42), (0, BACK + 60, BALCONY + 42)]
 for i, (x, y, z) in enumerate(DESKS): h.desk(g, x, y, z - 42, (90, 270)[i])
 STARTS = [(x, y) for y in (1575, 1645, 1715) for x in range(-540, 541, 120)]; ENDS = [(x, y) for y in (-1560, -1640, -1720) for x in range(-540, 541, 120)]

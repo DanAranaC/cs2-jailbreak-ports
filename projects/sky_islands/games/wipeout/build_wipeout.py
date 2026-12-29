@@ -143,6 +143,11 @@ for x in range(-900, 901, 300):
     for y0 in (-1, 1): h.cloud(g, x, y0 * 1000 - (90 if y0 < 0 else 0), -400, 230, R, balls=5); h.cloud(g, y0 * 1010, x, -400, 230, R, balls=5)
 for k, (x, y, z, s) in enumerate(((-6200, 3600, 300, 640), (6600, 2300, -300, 760), (-5200, -4800, -500, 700), (4800, -5600, 200, 560))): art.far_island(g, x, y, z, s, 80 + k, 6)
 # ---------------------------------------------------------------- light, effects, sounds, screens
+# our own models (models/set_wipeout.py), on clouds around the course, only to look at
+MR = random.Random(77)
+for n, x, y, z, yaw, size in (("fish_fountain", -1480, 0, -40, 0, 2), ("cannon", 1200, -1200, 40, 135, 3), ("cannon", -1200, -1200, 40, 45, 3), ("swan", 1380, -330, 30, 160, 3), ("start_bell", 640, -1230, 90, 90, 2)):
+    g.model(n, (x, y, z), yaw, size, solid=False)
+    for k in range(4 if n == "fish_fountain" else 2): a = 90 * k + 20; q = 150 if n == "fish_fountain" else 60; h.cloud(g, x + q * math.cos(math.radians(a)) * (1 if k % 2 == 0 else -1), y + q * math.sin(math.radians(a)), z - (80 if n == "fish_fountain" else 62), 190, MR, balls=5)
 art.sky(g); g.b.probe((-1000, -1100, -60), (1000, 1000, 640), 72); g.b.probe((-2400, -2500, -400), (2500, 2500, 1300), 192); g.b.cubemap((0, -200, 420), (-1100, -1200, -340), (1100, 1100, 1500), 1)
 for k in range(4): g.lamp((-300 if k % 2 else 300, -300 if k < 2 else 300, 260), 240, 1000, "255 244 220", f"live_{k}", True)
 for i in range(6): g.fx(f"confetti_{i}", "particles/pet_photo/confetti/photo_confetti.vpcf")
