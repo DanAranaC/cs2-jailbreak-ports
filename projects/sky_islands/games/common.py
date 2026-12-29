@@ -34,9 +34,16 @@ def song_mp3(wav, game, kbit=192):
     if os.path.exists(out) and os.path.getmtime(out) > os.path.getmtime(wav): return
     subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(ROOT, "tools", "to_mp3.ps1"), wav, out, str(kbit)], check=True)
 
+def own_models():
+    """size, triangles and collision of every own model, written by models/build_models.sh"""
+    global OWN
+    if OWN is None: OWN = json.load(open(os.path.join(HERE, "models", "models.json"), encoding="utf8"))
+    return OWN
+OWN = None
+
 class Game:
     def __init__(self, name, sky="materials/skybox/sky_rain_night_01.vmat"):
-        self.name = name; self.sky = sky; self.skylight = ".6"; self.watch = (-700, -700, 320); self.b = Builder(os.path.join(TEMPLATE, "maps", "xxx_mapname_xxx.vmap")); self.E = self.b.E; self.sounds = {}; self.say = "Games" if name == "colors" else name.capitalize()       # first part of the sound names: all games share one sound file
+        self.name = name; self.sky = sky; self.skylight = ".6"; self.watch = (-700, -700, 320); self.models = []; self.b = Builder(os.path.join(TEMPLATE, "maps", "xxx_mapname_xxx.vmap")); self.E = self.b.E; self.sounds = {}; self.say = "Games" if name == "colors" else name.capitalize()       # first part of the sound names: all games share one sound file
         self.b.keep({"info_map_parameters", "env_sky", "light_environment", "post_processing_volume", "info_player_start", "team_select", "end_of_match", "info_player_terrorist", "info_player_counterterrorist"})
     def cube(self, lo, hi, mat): return self.b.mesh(box(lo, hi), [mat], "convex_single")
     def cubes(self, many, mat): return self.b.mesh([f for lo, hi in many for f in box(lo, hi)], [mat], "none")        # only to look at
@@ -56,6 +63,19 @@ class Game:
     def prop(self, model, pos, yaw=0, size=1.0, tilt=(0, 0), color="255 255 255", probed=False):
         """a model only to look at, baked light. probed = light of the probes instead of the lightmap: smaller map, for plants near the players (needs a probe volume around it)"""
         import struct; k = self.b.point(dict(classname="prop_static", model=model, solid=0, rendercolor=color, **(dict(bakelighting=0, baketoworld=1) if probed else {})), pos, (tilt[0], yaw, tilt[1])); self.E[k]["a"]["scales"][1] = struct.pack("<3f", size, size, size); return k
+    def model(self, name, pos, yaw=0, size=1.0, solid=None, color="255 255 255", probed=True, tilt=(0, 0), sink=0):
+        """one of our own models (models/set_*.py, models/models.json). yaw = the way its front looks. solid None = when the model has collision. The place is checked: the foot of the model stands at pos, sink = so much deeper"""
+        q = own_models()[name]; k = self.prop(f"models/sky/{name}.vmdl", (pos[0], pos[1], pos[2] - sink), yaw, size, tilt, color, probed); setp(self.E, self.E[k], "solid", 6 if (q["hulls"] and solid is None) or solid else 0); self.models.append((name, tuple(pos), yaw, size)); return k
+    def turning(self, name, model, pos, axis="z", speed=20, yaw=0, size=1.0, color="255 255 255", back=False, pitch=0):
+        """one of our own models that turns by itself, smooth and without the script (func_rotating with an invisible cube, the model hangs on it). speed = degrees per second. pitch and yaw lean the axis: only with axis x it still turns around its own middle line. Never solid"""
+        cube = self.cubes([(tuple(v - 2 for v in pos), tuple(v + 2 for v in pos))], "materials/tools/toolsnodraw.vmat")
+        k = self.b.link(self.b.brush_entity(dict(classname="func_rotating", targetname=name, maxspeed=speed, fanfriction=0, spawnflags=1 + 64 + dict(z=0, x=4, y=8)[axis] + (2 if back else 0), dmg=0, solidbsp=0, volume=0, rendercolor="255 255 255", renderamt=255, disableshadows=1), [cube])); set_origin(self.E[k], *pos); set_angles(self.E[k], pitch, yaw, 0)
+        import struct; k = self.b.point(dict(classname="prop_dynamic", targetname=name + "_model", parentname=name, model=f"models/sky/{model}.vmdl", solid=0, disableshadows=0, StartDisabled=0, skin=0, fademindist=-1, fademaxdist=0, fadescale=1, rendercolor=color, renderamt=255), pos, (pitch, yaw, 0)); self.E[k]["a"]["scales"][1] = struct.pack("<3f", size, size, size); self.models.append((model, tuple(pos), yaw, size)); return k
+    def seraph(self, name, pos, yaw=0, size=1.0):
+        """the seraph with its three wheels that turn around the eye"""
+        k = self.model("angel_seraph", pos, yaw, size); eye = (pos[0], pos[1], pos[2] + 138 * size)
+        for part, pitch, side, speed, back in (("a", -18, 24, 24, False), ("b", -18, -24, 18, True), ("c", -52, 0, 12, False)): self.turning(f"{name}_{part}", "seraph_" + part, eye, "x", speed, yaw + side, size, back=back, pitch=pitch)
+        return k
     def lamp(self, pos, lumens, reach=900, color="255 255 255", name="", live=False):
         """live = the script can change color and brightness while playing. Otherwise baked"""
         return self.b.point({**OMNI, "targetname": name, "directlight": 2 if live else 1, "bouncelight": 0 if live else 1, "castshadows": 0 if live else 2, "color": color, "brightness_lumens": lumens, "range": reach}, pos)

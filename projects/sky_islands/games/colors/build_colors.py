@@ -51,6 +51,10 @@ for s in (-1, 1):
 # the angel stands behind the STAR
 g.block((-64, 806, -44), (64, 926, 430), MARBLE); rim((-64, 806, 0), (64, 926, 430), 7); g.prop(h.ANGEL, (0, 866, 435), 270, 1.6); h.torus(g, (0, 866, 965), 56, 6, (0, -.3, 1), SHINE, 40, 10)
 for s in (-1, 1): h.wing(g, (s * 74, 880, 350), s, 640)
+# our own models (models/set_colors.py): the crystal stands behind the MOON, across from the angel, so high that it shows over the wings of the board. The rest is outside of the wall, only to look at
+g.block((-84, -950, -44), (84, -790, 615), MARBLE); rim((-84, -950, 0), (84, -790, 615), 7); g.model("prism", (0, -870, 620), 90, 1.5, solid=False); g.turning("prism_a", "prism_a", (0, -870, 845), "z", 9, size=1.5); g.turning("prism_b", "prism_b", (0, -870, 845), "z", 15, size=1.5, back=True)
+g.model("easel", (624, 862, -44), 270, 2.3, solid=False); g.model("easel", (-862, -624, -44), 0, 2.3, solid=False)
+for x, y, yaw in ((862, -624, 180), (-624, -862, 90)): g.block((x - 95, y - 75, -44) if yaw == 90 else (x - 75, y - 95, -44), (x + 95, y + 75, 36) if yaw == 90 else (x + 75, y + 95, 36), MARBLE); g.model("paint_pots", (x, y, 36), yaw, 2.1, solid=False)
 # ---------------------------------------------------------------- four towers with a sign each: something to turn to
 SIGNS = dict(STAR=("...##...", "...##...", "########", ".######.", "..####..", ".######.", ".##..##.", "##....##"), HEART=(".##..##.", "########", "########", "########", ".######.", "..####..", "...##...", "........"),
              MOON=("..####..", ".###....", "###.....", "###.....", "###.....", "####...#", ".######.", "..####.."), BOLT=("...####.", "..####..", ".####...", "#######.", "...###..", "..###...", ".##.....", "#......."))

@@ -14,6 +14,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | Surf ramps, bhop, gravity, push | `docs/7-surf-and-movement.md` |
 | How each minigame was made | `docs/8-minigames.md` |
 | Own models, sounds, animations by script, clicking on the world, computer players | `docs/10-own-assets-and-games.md` |
+| **Own models with Blender by script** (scale, axes, normals, collision, all measured) | `docs/11-blender-models.md` |
 | **Our own map: islands in the sky** (started 2026-12-26, felipe only) | `projects/sky_islands/TODO.md` (one step at a time), then `PLAN.md` and `map/NOTES.md` |
 | **Games of our own map, one by one** (test maps, addon `jail_sky_games`, both PCs: everything is made by the scripts in the repo) | **`projects/sky_islands/games/README.md`: where every game stands**, then `projects/sky_islands/games/GAME/NOTES.md`, ideas and new CS2 features: `projects/sky_islands/CS2_FEATURES.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
@@ -130,7 +131,11 @@ node sim/arcade3.test.mjs                               third match: agar.io, Tr
 node sim/arcade4.test.mjs                               fourth match: button pictures, dropper, low gravity, words, typing, tutorial pages
 node sim/arcade5.test.mjs                               fifth match: winner steps, auto bhop, cell games and rewards, secrets
 bash projects/sky_islands/games/chess/build.sh           Board games (own addon jail_sky_chess): generate, simulate, build, check, 1 minute. CS2 may be open with another addon
+bash projects/sky_islands/games/models/build_models.sh [NAME or GROUP]   Own models: Blender, checks, compile, contact sheet (TEMP/sky_models/sheet.jpg)
 python tools/map_size.py ADDON [ADDON ...]                how heavy is a map? Limit for our own map: 2 GB (João)
+node projects/sky_islands/games/GAME/GAME.sim.mjs         rope, lasers, dodge, tower, kart: 12 parts side by side, 10 s. Shared fake engine: survive.sim.mjs
+python projects/sky_islands/games/pictures/show.py GAME OUT   pictures of a RUNNING new game (map loaded by pictures.sh)
+python tools/source2.py ents WORKSHOP_ID [TEXT]           entities of an installed (compiled) map. Study of 16 jail maps: projects/sky_islands/research/RESEARCH.md, commands at its end
 node projects/sky_islands/games/chess/chess.sim.mjs      Board games: script test, 10 s. Rules alone: engine.sim.mjs, tables.sim.mjs in the same folder
 bash projects/snes_console/build.sh [good|nolight|script]  SNES console (own addon snes_console): generate, simulate, build, check. script = only code and cartridges, no map build
 bash projects/snes_console/tests/all.sh                 SNES console: all tests without the game, half a minute

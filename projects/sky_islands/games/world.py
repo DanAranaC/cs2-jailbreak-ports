@@ -10,12 +10,12 @@ BOX = (-2000, -2000, 2000, 2000)
 row = lambda xs, ys, z, yaw: [(x, y, z, yaw) for y in ys for x in xs]
 GAMES = {
     "colors": dict(title="COLORS", info="do what the floor says", angle=112.5, home=(-420, -640, 0, 45), arrive=row(range(-240, 281, 80), (-560, -640), 4, 90)),
-    "arenas": dict(title="ARENAS", info="duels, teams, cup, all against all", angle=157.5, dx=700, box=(-3750, -1890, 2000, 1890), home=(796, -752, 190, 135), arrive=row(range(-640, 385, 128), (-772,), 194, 90)),
+    "arenas": dict(title="ARENAS", info="duels, teams, cup, all against all", angle=157.5, dx=700, box=(-4300, -2400, 2000, 2400), home=(796, -752, 190, 135), arrive=row(range(-640, 385, 128), (-772,), 194, 90)),
     "slither": dict(title="SLITHER", info="eat, grow, cut them off", angle=202.5, home=(-222, -870, 4, 0), arrive=row((-150, -100, -50, 50, 100, 150, 200), (-905, -835), 8, 90)),
     "hiderun": dict(title="HIDE AND RUN", info="run while the angel is blind", angle=247.5, box=(-2000, -2800, 2000, 2800), home=(470, 1790, 0, 270), arrive=row(range(-540, 421, 120), (1645, 1705), 4, 270)),
     "deathrace": dict(title="DEATHRACE", info="jump with the music", angle=292.5, dx=-1300, box=(-1500, -1700, 4100, 1700), home=(-794, -602, 0, 0), r=42, arrive=[(x, -585 + 43 * k, 4, 0) for k in range(5) for x in (-712, -644)]),
     "wipeout": dict(title="WIPEOUT", info="the water is waiting", angle=337.5, home=(-416, -1010, 180, 0), arrive=row(range(-275, 386, 55), (-1050, -1012), 184, 90)),
-    "climb": dict(title="SKY CLIMB", info="up to the moon", angle=22.5, box=(-2300, -2300, 2300, 2300), home=(-359, -436, 0, 300), arrive=[(-201, -523, 3, 90), (-154, -538, 3, 90), (-107, -550, 3, 90), (-58, -557, 3, 90), (-10, -560, 3, 90), (39, -559, 3, 90), (88, -553, 3, 90), (136, -543, 3, 90), (182, -530, 3, 90), (228, -512, 3, 90), (-172, -601, 3, 90), (-119, -614, 3, 90), (-65, -622, 3, 90)]),
+    "climb": dict(title="SKY CLIMB", info="up to the moon", angle=22.5, box=(-2300, -2300, 2300, 2300), home=(-359, -436, 0, 300), arrive=[(300, -188, 3, 58), (341, -213, 3, 58), (382, -238, 3, 58), (422, -264, 3, 58), (237, -263, 3, 42), (269, -299, 3, 42), (301, -334, 3, 42), (333, -370, 3, 42), (155, -318, 3, 26), (176, -361, 3, 26), (197, -404, 3, 26), (218, -448, 3, 26)]),        # behind the gate THE TOWER, like the start (João, 2026-12-28)
     "chess": dict(title="BOARD GAMES", info="chess, checkers and more", angle=67.5, addon="jail_sky_chess", at=(0, 0, 10300), home=(-660, -620, 170, 45), arrive=row(range(-520, 601, 80), (-740,), 174, 90)),
 }
 # the board games have their own night sky, a ball of radius 6000, and pieces that float 3700 away (João, 2026-12-27: "too close to the others"). So they are high over the hub, where nothing else is inside that ball

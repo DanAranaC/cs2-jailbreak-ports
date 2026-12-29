@@ -41,6 +41,7 @@ He wanted: more arenas, really custom ones, some bigger, more options, a room wh
 - Rounds: king of the hill ends when somebody has so many wins, at the latest after two turns for everybody. The cup ignores it.
 - Everybody looks the same (no changed player models), so aiming at somebody of your own team shows FRIEND and the name.
 - Fixed: "Even fights: both go down" did nothing in version 1.
-- In the hub the island stands 700 closer and its area goes 3750 to the west (`world.py`).
+- In the hub the island stands 700 closer and its area goes 4300 to the west and 2400 north and south, so the landmarks come along (`world.py`).
+- **Landmarks (2026-12-28):** balloon, moon, minotaur, ice castle and windmill (`../models/set_arenas_big.py`) stand outside of the walls of the five big arenas, never solid. The ring over the podium is gone here (`lobby(..., halo=False)`): the cup stands there.
 
 **Only the game can show:** is a big arena too big for 2 or too small for 20? Is the ice fun or annoying? Can you follow a fight from the gallery? Is the room too small for 30?

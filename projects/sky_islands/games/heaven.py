@@ -128,9 +128,9 @@ def falls(g, name, x, y, z, yaw, wide, deep, out=30):
     ox, oy = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); ux, uy = -oy, ox; path = [(-70, 3), (out - 10, 1), (out + 12, -26), (out + 26, -140), (out + 40, -deep)]
     for (d0, z0), (d1, z1) in zip(path, path[1:]):
         P = lambda s, d, h: (x + ux * s * wide / 2 + ox * d, y + uy * s * wide / 2 + oy * d, z + h); q = [P(-1, d0, z0), P(-1, d1, z1), P(1, d1, z1), P(1, d0, z0)]; q = q if sum(a * b for a, b in zip(normal(q), (ox, oy, .5))) > 0 else q[::-1]; art.sheet(g, name, q, art.FALL, (ux, uy, 0, -(x * ux + y * uy) + wide / 2), (0, 0, -1, z), wide, 420)
-def lobby(g, room, podium, z):
+def lobby(g, room, podium, z, halo=True):
     """waiting room and podium, the same for every game (core.js: lobby). Everything looks to the north (+y): the gate of the room, the front of the podium. z = floor, it must already be there.
-    room = (x0, y0, x1, y1), at least 400 x 300. podium = (x, y) of its middle, free space of 500 x 330 in front. Returns MAP.room"""
+    room = (x0, y0, x1, y1), at least 400 x 300. podium = (x, y) of its middle, free space of 500 x 330 in front. halo = the ring over the podium, not when a showpiece stands behind it. Returns MAP.room"""
     CLIP = "materials/tools/toolsplayerclip.vmat"; x0, y0, x1, y1 = room; cx = (x0 + x1) / 2; D = 60; W = 10
     for a, b, c, d in ((x0, y0, x1, y0 + W), (x0, y0 + W, x0 + W, y1 - W), (x1 - W, y0 + W, x1, y1 - W), (x0, y1 - W, cx - D, y1), (cx + D, y1 - W, x1, y1)):       # low walls, everybody can look in and out. Over them it is closed for players
         g.block((a, b, z), (c, d, z + 40), MARBLE); g.b.link(g.cubes([((a - 2, b - 2, z + 40), (c + 2, d + 2, z + 46))], GOLD)); g.block((a + 1, b + 1, z + 46), (c - 1, d - 1, z + 420), CLIP)
@@ -142,7 +142,28 @@ def lobby(g, room, podium, z):
     for i, (h_, px, col) in enumerate(((252, .5, "255 205 100 255"), (223, .32, "150 255 170 255"), (199, .25, "255 255 255 255"), (178, .25, "255 255 255 255"))): g.text("", (cx, y1 + 6.5, z + h_), 90, px, col, f"room_{i}", 64)
     px, py = podium; steps = ((px, 60), (px + 95, 40), (px - 95, 24))
     for i, (x, high) in enumerate(steps): g.block((x - 46, py - 40, z), (x + 46, py + 40, z + high), MARBLE); g.b.link(g.cubes([((x - 47.4, py - 41.4, z + high - 7), (x + 47.4, py + 41.4, z + high + .6))], GOLD)); g.text(str(i + 1), (x, py + 42.5, z + (high - 7) / 2), 90, (.62, .42, .24)[i], "196 138 40 255", "", 64)
-    torus(g, (px, py - 62, z + 190), 86, 7, (0, 1, 0), SHINE, 40, 10); [column(g, px + s * 170, py - 50, z, 200, 14) for s in (-1, 1)]
+    if halo: torus(g, (px, py - 62, z + 190), 86, 7, (0, 1, 0), SHINE, 40, 10)
+    [column(g, px + s * 170, py - 50, z, 200, 14) for s in (-1, 1)]
     slots = [(round(x0 + 50 + (x1 - x0 - 100) * i / 7), round(y0 + 50 + (y1 - y0 - 120) * j / 3), z + 4) for j in range(4) for i in range(8)]
     return dict(box=[x0, y0, x1, y1, z], gate=[cx, y1 - 5, z], slots=slots, podium=[(x, py, z + high + 4) for x, high in steps], front=[(px - 240 + 60 * i, py + 120 + 60 * j, z + 4) for j in range(3) for i in range(9)])
+def terrace(g, y1, R, X=820, deep=520):
+    """the place in the south of a game of survive.js: waiting room, podium, desk at the rail in the north (y1). Returns dict(room, desks, watch, spawn_t, spawn_ct)"""
+    CLIP = "materials/tools/toolsplayerclip.vmat"; y0 = y1 - deep; gold = lambda lo, hi: g.b.link(g.cubes([(lo, hi)], GOLD)); g.block((-X, y0, -50), (X, y1, 0), PAVE); gold((-X - 5, y0 - 5, -62), (X + 5, y1 + 5, -50.4))
+    for lo, hi in (((-X, y1 - 14), (X, y1)), ((-X, y0), (X, y0 + 14)), ((-X, y0 + 14), (-X + 14, y1 - 14)), ((X - 14, y0 + 14), (X, y1 - 14))): g.block((*lo, 0), (*hi, 34), MARBLE); gold((lo[0] - 3, lo[1] - 3, 34), (hi[0] + 3, hi[1] + 3, 40)); g.block((*lo, 40), (*hi, 700), CLIP)
+    room = lobby(g, (-740, y0 + 40, -300, y0 + 360), (440, y0 + 90), 0); disc(g, (0, y0 + 230), 118, -.5, 1.2, PLAZA, GOLD, 40, True); art.island(g, art.ring(-X - 30, y0 - 40, X + 30, y1 + 20, 36, 4, .03, cut=1.3), -62.5, 900, 6, IVORY, rock=IVORY)
+    for x in range(-780, 781, 260): cloud(g, x, y0 - 50, -110, 190, R, balls=4)
+    for s in (-1, 1): column(g, s * (X + 34), y1 - 20, -62, 400, 22); torus(g, (s * (X + 34), y1 - 20, 356), 38, 4, (0, 0, 1), SHINE, 28, 8); cloud(g, s * (X + 60), y0 + 280, -110, 200, R, balls=5)
+    desk(g, 0, y1 - 70, 0, 90); return dict(room=room, desks=[(0, y1 - 70, 42)], watch=[(x, y1 - 40, 4) for x in range(-760, 761, 80) if abs(x) > 70], spawn_t=[(*p, 90) for p in room["slots"][:16]], spawn_ct=[(x, y0 + 280, 4, 90) for x in range(-180, 181, 40)])
+def board(g, y, R, rock=40, clouds=90):
+    """the board of survive.js in the north on its own rock, looks to the south. Returns how many lines it has"""
+    gold = lambda lo, hi: g.b.link(g.cubes([(lo, hi)], GOLD)); g.block((-300, y, 110), (300, y + 26, 420), M("dark")); gold((-308, y - 5, 420), (308, y + 31, 434)); gold((-308, y - 5, 98), (308, y + 31, 110))
+    for s in (-1, 1): column(g, s * 326, y + 13, -140, 590, 26); torus(g, (s * 326, y + 13, 486), 42, 5, (0, 0, 1), SHINE, 28, 8)
+    for i in range(7): g.text("", (0, y - 1.5, 376 - (0 if not i else 22 + 34 * i)), 270, 1.0 if not i else .5, "255 205 100 255" if not i else "255 255 255 255", f"board_{i}", 64)
+    art.island(g, [(x, y + rock + q * .42) for x, q in [P2(430, 360 / 28 * k) for k in range(28)]], -140, 620, 9, IVORY, rock=IVORY)
+    for x in (-300, -100, 100, 300): cloud(g, x, y + clouds, -165, 170, R, balls=4)
+    return 7
+def finale(g):
+    """effects and the sounds that every game of survive.js has"""
+    for i in range(6): g.fx(f"confetti_{i}", "particles/pet_photo/confetti/photo_confetti.vpcf"); g.fx(f"spark_{i}", "particles/impact_fx/impact_spark_spray_large.vpcf")
+    for n, f, far, v, p in (("beep", "ui/counter_beep", 5000, .5, .9), ("go", "ui/counter_beep_done", 5000, .7, 1), ("hit", "ui/armsrace_kill_01", 1500, .7, 1), ("out", "ui/armsrace_kill_01", 3000, .8, .7), ("win", "ui/armsrace_level_up_e", 5000, .8, 1), ("party", "ui/chickens/photobooth_fx_confetti_01", 5000, .6, 1), ("click", "ui/menu_accept", 500, .6, 1)): g.sound(n, f, far, v, p)
 SUN = dict(brightness="2.0", color="255 220 164", skyintensity="1.35")
